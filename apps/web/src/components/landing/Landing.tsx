@@ -96,7 +96,7 @@ function SectionHeading({ eyebrow, title, text, id }: { eyebrow: string; title: 
   );
 }
 
-function Header({ user }: LandingProps) {
+export function LandingHeader({ user }: LandingProps) {
   return (
     <Box
       component="header"
@@ -561,19 +561,17 @@ function FinalCta({ user }: LandingProps) {
   );
 }
 
-export default function Landing({ user }: LandingProps) {
+/** The page body: every section of the landing. `src/app/page.tsx` wraps it in the page's <main id="main"> landmark. */
+export function LandingSections({ user }: LandingProps) {
   return (
     <>
-      <Header user={user} />
-      <Box component="main" id="main" data-page="platform-landing" sx={{ flexGrow: 1 }}>
-        <Hero user={user} />
-        <Features />
-        <Themes user={user} />
-        <MadeForIran />
-        <Steps />
-        <Faq />
-        <FinalCta user={user} />
-      </Box>
+      <Hero user={user} />
+      <Features />
+      <Themes user={user} />
+      <MadeForIran />
+      <Steps />
+      <Faq />
+      <FinalCta user={user} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Box from "@mui/material/Box";
-import Landing from "@/components/landing/Landing";
+import { LandingHeader, LandingSections } from "@/components/landing/Landing";
 import SiteFooter from "@/components/SiteFooter";
 import SkipLink from "@/components/SkipLink";
 import { getCurrentUser } from "@/modules/auth/session";
@@ -19,11 +19,15 @@ export const metadata: Metadata = {
  */
 export default async function HomePage() {
   const user = await getCurrentUser();
+  const visitor = user ? { name: user.name } : null;
   return (
     <ThemeRegistry>
       <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <SkipLink />
-        <Landing user={user ? { name: user.name } : null} />
+        <LandingHeader user={visitor} />
+        <Box component="main" id="main" data-page="platform-landing" sx={{ flexGrow: 1 }}>
+          <LandingSections user={visitor} />
+        </Box>
         <SiteFooter />
       </Box>
     </ThemeRegistry>
