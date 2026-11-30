@@ -24,7 +24,7 @@ test.describe("production stack through Caddy", () => {
     // A forged X-Forwarded-Host must not select a store: the application only trusts the raw Host (and Caddy removes the header).
     const forged = await request.get(`${root}/`, { headers: { "x-forwarded-host": `${label}.localhost:${PORT}` } });
     expect(forged.status()).toBe(200);
-    expect(await forged.text()).toContain("فروشگاه اینترنتی خود را در چند دقیقه بسازید"); // the platform landing page, never a store
+    expect(await forged.text()).toContain('data-page="platform-landing"'); // the platform landing page, never a store
   });
 
   test("register, sign in, create a store and a product, claim a subdomain, publish and read the live store over its wildcard host", async ({ page }) => {

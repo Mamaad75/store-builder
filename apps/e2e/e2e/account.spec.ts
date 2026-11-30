@@ -69,6 +69,26 @@ test.describe("landing, legal, errors and accessibility", () => {
     await expect(page.getByTestId("legal-draft")).toBeVisible();
   });
 
+  test("a signed-in person sees a way back to the dashboard on the landing page, and /login and /register send them there", async ({ page }) => {
+    await signUpAndIn(page);
+    await page.goto("/");
+    await expect(page.getByTestId("landing-signed-in")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "حساب کاربری" }).getByRole("link", { name: "ورود" })).toHaveCount(0);
+    await page.getByTestId("landing-dashboard").click();
+    await page.waitForURL(/\/dashboard$/);
+    await page.goto("/login");
+    await page.waitForURL(/\/dashboard$/);
+    await page.goto("/register");
+    await page.waitForURL(/\/dashboard$/);
+    // A stale cookie is not a session: the landing shows the sign-in buttons and /login shows the form (no redirect loop).
+    await page.context().clearCookies();
+    await page.context().addCookies([{ name: "sb_session", value: "not-a-valid-token", url: page.url() }]);
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "حساب کاربری" }).getByRole("link", { name: "ورود" })).toBeVisible();
+    await page.goto("/login");
+    await expect(page.locator("input[name=username]")).toBeVisible();
+  });
+
   test("an unknown page is a real 404 with a way back", async ({ page }) => {
     const res = await page.goto("/no-such-page");
     expect(res!.status()).toBe(404);

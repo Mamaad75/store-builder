@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
+import { getCurrentUser } from "@/modules/auth/session";
 import { LoginForm } from "@/components/BoundForms";
 
 export const metadata: Metadata = { title: "ورود", robots: { index: false, follow: false } };
@@ -17,6 +19,8 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ registered?: string; callbackUrl?: string; notice?: string }>;
 }) {
+  // Already signed in (validated by the API, so a stale cookie cannot loop): no second sign-in form.
+  if (await getCurrentUser()) redirect("/dashboard");
   const { registered, callbackUrl, notice } = await searchParams;
   const noticeText = notice ? NOTICES[notice] : undefined;
   return (

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
+import { getCurrentUser } from "@/modules/auth/session";
 import { RegisterForm } from "@/components/BoundForms";
 import { callApi } from "@/lib/api-client";
 
@@ -19,6 +21,8 @@ async function registrationMode(): Promise<"invite" | "open"> {
 }
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ invite?: string; ref?: string }> }) {
+  // Already signed in (validated by the API, so a stale cookie cannot loop): no second sign-in form.
+  if (await getCurrentUser()) redirect("/dashboard");
   const [mode, { invite, ref }] = await Promise.all([registrationMode(), searchParams]);
   // A friend's referral code: only shown (and only if it looks like one); the new owner enters it under Finance > Invite friends after making a store.
   const refCode = typeof ref === "string" && /^[A-HJ-NP-Za-hj-np-z2-9]{8}$/.test(ref) ? ref.toUpperCase() : "";
