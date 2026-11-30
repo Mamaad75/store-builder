@@ -8,6 +8,7 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { LinkButton, TextLink } from "@/components/NextLinks";
 import type { Onboarding as OnboardingData } from "@store-builder/shared/modules/stores/onboarding";
+import { color, palette } from "@/theme/tokens";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
 
@@ -25,10 +26,10 @@ export default function Onboarding({ data }: { data: OnboardingData }) {
       component="section"
       aria-labelledby="onboarding-h"
       data-testid="onboarding"
-      sx={{ p: { xs: 2.5, md: 3.5 }, borderRadius: 4, borderColor: "#dfe3f7", background: "linear-gradient(135deg, #f5f6ff 0%, #ffffff 55%)" }}
+      sx={{ p: { xs: 2.5, md: 3.5 }, borderRadius: 4, borderColor: color.borderTint, background: `linear-gradient(135deg, ${color.surfaceTint} 0%, ${color.surface} 55%)` }}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", mb: 2.5 }}>
-        <Box sx={{ width: 44, height: 44, borderRadius: 3, bgcolor: "#4f46e5", color: "#fff", display: "grid", placeItems: "center" }}>
+        <Box sx={{ width: 44, height: 44, borderRadius: 3, bgcolor: color.primary, color: "#fff", display: "grid", placeItems: "center" }}>
           <RocketLaunchOutlined />
         </Box>
         <Box sx={{ flex: 1, minWidth: 200 }}>
@@ -41,7 +42,7 @@ export default function Onboarding({ data }: { data: OnboardingData }) {
         </Box>
         <Chip label={`${fa(data.doneCount)} از ${fa(total)} مرحله انجام شده است`} color={data.doneCount === total ? "success" : "primary"} variant="outlined" sx={{ fontWeight: 600 }} />
       </Box>
-      <LinearProgress variant="determinate" value={percent} aria-label="پیشرفت راه‌اندازی" sx={{ height: 8, borderRadius: 4, mb: 3.5, bgcolor: "#e6e8fb", "& .MuiLinearProgress-bar": { borderRadius: 4 } }} />
+      <LinearProgress variant="determinate" value={percent} aria-label="پیشرفت راه‌اندازی" sx={{ height: 8, borderRadius: 4, mb: 3.5, bgcolor: palette.indigo[100], "& .MuiLinearProgress-bar": { borderRadius: 4 } }} />
       <Box component="ol" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: { xs: "column", md: "row" }, gap: { xs: 0, md: 0 } }}>
         {data.steps.map((s, i) => {
           const current = i === currentIndex;
@@ -60,7 +61,7 @@ export default function Onboarding({ data }: { data: OnboardingData }) {
                   aria-hidden
                   sx={{
                     position: "absolute",
-                    bgcolor: s.done ? "#16a34a" : "#d7dbf3",
+                    bgcolor: s.done ? color.success : color.borderTint,
                     // vertical rail under the circle on phones; on wide screens a horizontal rail from this circle towards the next one
                     insetInlineStart: { xs: 19, md: "calc(50% + 20px)" },
                     top: { xs: 42, md: 19 },
@@ -81,10 +82,10 @@ export default function Onboarding({ data }: { data: OnboardingData }) {
                   fontWeight: 800,
                   position: "relative",
                   zIndex: 1,
-                  bgcolor: s.done ? "#16a34a" : current ? "#4f46e5" : "#fff",
-                  color: s.done || current ? "#fff" : "#6b7280",
+                  bgcolor: s.done ? color.success : current ? color.primary : "#fff",
+                  color: s.done || current ? "#fff" : color.textMuted,
                   border: "2px solid",
-                  borderColor: s.done ? "#16a34a" : current ? "#4f46e5" : "#d7dbf3",
+                  borderColor: s.done ? color.success : current ? color.primary : color.borderTint,
                   boxShadow: current ? "0 0 0 6px rgba(79,70,229,0.16)" : "none",
                 }}
               >

@@ -21,6 +21,7 @@ import { cancelInvitation, changeMemberRole, getTeam, inviteStaff, removeMember,
 import { planLimitMessage } from "@store-builder/shared/modules/billing/errors";
 import { failText } from "@/components/orders/labels";
 import { MAX_STAFF_PER_STORE, ROLE_LABELS, type StaffRole } from "@store-builder/shared/modules/access/permissions";
+import { color } from "@/theme/tokens";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
 const day = (iso: string) => new Date(iso).toLocaleDateString("fa-IR", { dateStyle: "medium" });
@@ -167,7 +168,7 @@ export default function TeamManager({ storeId }: { storeId: string }) {
           <Box component="ul" aria-label="اعضای تیم" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.5 }}>
             {team.members.map((m) => (
               <Box key={m.userId} component="li" data-testid={`member-${m.username}`} sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", p: 1.5, borderRadius: 2.5, bgcolor: "#f8f9ff" }}>
-                <Avatar aria-hidden sx={{ bgcolor: "#4f46e5", width: 40, height: 40 }}>{(m.name || m.username).slice(0, 1)}</Avatar>
+                <Avatar aria-hidden sx={{ bgcolor: color.primary, width: 40, height: 40 }}>{(m.name || m.username).slice(0, 1)}</Avatar>
                 <Box sx={{ flex: "1 1 160px", minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 700 }} noWrap>{m.name}</Typography>
                   <Typography variant="body2" color="text.secondary" dir="ltr" sx={{ textAlign: "start" }}>@{m.username}</Typography>
@@ -206,14 +207,14 @@ export default function TeamManager({ storeId }: { storeId: string }) {
           <Typography id="pending-h" component="h3" sx={{ fontWeight: 700, mb: 2 }}>دعوت‌های در انتظار پاسخ</Typography>
           <Box component="ul" aria-label="دعوت‌های در انتظار" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.5 }}>
             {team.invitations.map((i) => (
-              <Box key={i.id} component="li" data-testid={`invitation-${i.username}`} sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", p: 1.5, borderRadius: 2.5, bgcolor: "#fffbeb" }}>
+              <Box key={i.id} component="li" data-testid={`invitation-${i.username}`} sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", p: 1.5, borderRadius: 2.5, bgcolor: color.warningSoft }}>
                 <Box sx={{ flex: "1 1 160px", minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 700 }} noWrap>{i.name}</Typography>
                   <Typography variant="body2" color="text.secondary">
                     <span dir="ltr">@{i.username}</span> · {ROLE_LABELS[i.role]} · معتبر تا {day(i.expiresAt)}
                   </Typography>
                 </Box>
-                <Button size="small" color="inherit" sx={{ color: "#9a3412", fontWeight: 700 }} disabled={busy} onClick={() => void act(() => cancelInvitation(storeId, i.id), "دعوت لغو شد.")} aria-label={`لغو دعوت ${i.name}`}>
+                <Button size="small" color="inherit" sx={{ color: color.warning, fontWeight: 700 }} disabled={busy} onClick={() => void act(() => cancelInvitation(storeId, i.id), "دعوت لغو شد.")} aria-label={`لغو دعوت ${i.name}`}>
                   لغو دعوت
                 </Button>
               </Box>
@@ -222,7 +223,7 @@ export default function TeamManager({ storeId }: { storeId: string }) {
         </Paper>
       )}
 
-      <Paper variant="outlined" component="section" aria-labelledby="roles-h" sx={{ p: { xs: 2, md: 3 }, borderRadius: 3, bgcolor: "#fafbff" }}>
+      <Paper variant="outlined" component="section" aria-labelledby="roles-h" sx={{ p: { xs: 2, md: 3 }, borderRadius: 3, bgcolor: color.surfaceTint }}>
         <Typography id="roles-h" component="h3" sx={{ fontWeight: 700, mb: 1.5 }}>هر نقش چه کاری می‌تواند بکند؟</Typography>
         <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.25 }}>
           {ROLE_HELP.map((r) => (

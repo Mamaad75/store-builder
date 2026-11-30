@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { compact, dayLabel, fa, fullDayLabel } from "./format";
+import { chart } from "@/theme/tokens";
 
 export interface ChartPoint {
   day: string;
@@ -12,7 +13,7 @@ export interface ChartPoint {
   value2?: number;
 }
 
-const GRID = "#e5e7eb";
+const GRID = chart.track;
 /** A "nice" top for the value axis so ticks are round numbers. */
 function niceMax(max: number): number {
   if (max <= 0) return 1;
@@ -44,7 +45,7 @@ interface ChartProps {
  * text (axis, tooltip) is plain HTML so it stays crisp, translated and right-to-left on phones. The picture is announced by `summary`; the
  * same numbers are available as a table below it for anyone who cannot use the picture.
  */
-export function TrendChart({ points, kind, color, label, label2, color2 = "#0891b2", format = fa, summary, height = 190 }: ChartProps) {
+export function TrendChart({ points, kind, color, label, label2, color2 = chart.cyan, format = fa, summary, height = 190 }: ChartProps) {
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
   const n = points.length;
@@ -104,7 +105,7 @@ export function TrendChart({ points, kind, color, label, label2, color2 = "#0891
                 top: -8,
                 insetInlineStart: `${100 - xOf(hover, n)}%`,
                 transform: `translate(${xOf(hover, n) > 50 ? "50%" : "-50%"}, -100%)`,
-                bgcolor: "#141a33",
+                bgcolor: chart.tooltipBg,
                 color: "#fff",
                 px: 1.25,
                 py: 0.75,
@@ -119,11 +120,11 @@ export function TrendChart({ points, kind, color, label, label2, color2 = "#0891
             >
               <div style={{ opacity: 0.8 }}>{fullDayLabel(hp.day)}</div>
               <div>
-                <span style={{ color: "#a5b4fc" }}>●</span> {label}: <strong>{format(hp.value)}</strong>
+                <span style={{ color: chart.tooltipMarker1 }}>●</span> {label}: <strong>{format(hp.value)}</strong>
               </div>
               {label2 && hp.value2 !== undefined && (
                 <div>
-                  <span style={{ color: "#67e8f9" }}>●</span> {label2}: <strong>{format(hp.value2)}</strong>
+                  <span style={{ color: chart.tooltipMarker2 }}>●</span> {label2}: <strong>{format(hp.value2)}</strong>
                 </div>
               )}
             </Box>

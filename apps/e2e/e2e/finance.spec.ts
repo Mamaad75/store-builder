@@ -33,8 +33,8 @@ test("finance: plan, referral code, first purchase with the 10% discount, the in
   const code = (await page.getByTestId("referral-code").innerText()).trim();
   await expect(page.getByTestId("referral-count")).toHaveText("۰");
   await clean(page, "referrals");
-  // the sidebar group is open on finance pages
-  await expect(page.getByRole("button", { name: "مالی" })).toHaveAttribute("aria-expanded", "true");
+  // the sidebar's finance group shows this page as the current one
+  await expect(page.getByRole("list", { name: "مالی و اشتراک" }).getByRole("link", { name: "دعوت از دوستان" })).toHaveAttribute("aria-current", "page");
 
   // the invited store: the link shows the banner, then the code is entered under Finance
   const { context: invCtx, page: invited } = await shopper(browser);

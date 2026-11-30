@@ -15,7 +15,6 @@ import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWall
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import CardGiftcardOutlined from '@mui/icons-material/CardGiftcardOutlined';
 import GavelOutlined from '@mui/icons-material/GavelOutlined';
-import WebOutlined from '@mui/icons-material/WebOutlined';
 import HistoryRounded from '@mui/icons-material/HistoryRounded';
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
@@ -24,8 +23,6 @@ import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined';
 import type { Permission } from '@store-builder/shared/modules/access/permissions';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
-import ExpandLess from '@mui/icons-material/ExpandLess';
-import ExpandMore from '@mui/icons-material/ExpandMore';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import MenuRounded from '@mui/icons-material/MenuRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
@@ -39,17 +36,16 @@ import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import Collapse from '@mui/material/Collapse';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { color, gradient, radius, sidebar } from '@/theme/tokens';
 
 export interface StoreShellProps {
   store: {
@@ -71,141 +67,90 @@ const STATUS = {
   UNPUBLISHED: { label: 'لغو انتشار', color: 'warning' },
 } as const;
 
-const SIDEBAR_WIDTH = 272;
-const INK = '#141a33';
-const INK_SOFT = '#1d2547';
-const TEXT = '#e8eaf8';
-const TEXT_MUTED = '#b4bad8';
-const ACCENT = '#a5b4fc';
+const SIDEBAR_WIDTH = 280;
+const INK = sidebar.bg;
 
 type Item = {
   label: string;
   href: string;
   icon: ReactNode;
+  /** Active on this page (default: the path starts with href). */
   match?: (p: string) => boolean;
-  children?: {
-    label: string;
-    href: string;
-    icon: ReactNode;
-    exact?: boolean;
-  }[];
 };
+type Group = { id: string; label: string | null; items: Item[] };
 
-function buildNav(base: string): Item[] {
+/**
+ * The store admin's information architecture: labelled groups, every page one click away (no hidden flyouts), the same structure in
+ * the desktop sidebar and the phone drawer. Groups follow the merchant's mental model: daily work first, then catalogue, the site,
+ * getting paid and shipping, money, the store's people and settings, help.
+ */
+function buildNav(base: string): Group[] {
+  const item = (label: string, path: string, icon: ReactNode, match?: (p: string) => boolean): Item => ({ label, href: `${base}${path}`, icon, match });
   return [
     {
-      label: 'داشبورد',
-      href: `${base}/dashboard`,
-      icon: <DashboardOutlined />,
-      match: (p) => p.startsWith(`${base}/dashboard`),
-    },
-    {
-      label: 'سفارش‌ها',
-      href: `${base}/orders`,
-      icon: <ReceiptLongOutlined />,
-      match: (p) => p.startsWith(`${base}/orders`),
-    },
-    {
-      label: 'مشتری‌ها',
-      href: `${base}/customers`,
-      icon: <PeopleAltOutlined />,
-      match: (p) => p.startsWith(`${base}/customers`),
-    },
-    {
-      label: 'محصولات',
-      href: `${base}/products`,
-      icon: <Inventory2Outlined />,
-      match: (p) => p.startsWith(`${base}/products`),
-    },
-    {
-      label: 'دسته‌بندی‌ها',
-      href: `${base}/categories`,
-      icon: <CategoryOutlined />,
-      match: (p) => p.startsWith(`${base}/categories`),
-    },
-    {
-      label: 'روش‌های ارسال',
-      href: `${base}/shipping`,
-      icon: <LocalShippingOutlined />,
-      match: (p) => p.startsWith(`${base}/shipping`),
-    },
-    {
-      label: 'روش‌های پرداخت',
-      href: `${base}/payments`,
-      icon: <CreditCardOutlined />,
-      match: (p) => p.startsWith(`${base}/payments`),
-    },
-    {
-      label: 'کدهای تخفیف',
-      href: `${base}/discounts`,
-      icon: <LocalOfferOutlined />,
-      match: (p) => p.startsWith(`${base}/discounts`),
-    },
-    {
-      label: 'پیامک سفارش',
-      href: `${base}/sms`,
-      icon: <SmsOutlined />,
-      match: (p) => p.startsWith(`${base}/sms`),
-    },
-    {
-      label: 'سایت و تم‌ها',
-      href: `${base}/pages`,
-      icon: <WebOutlined />,
-      match: (p) => ['pages', 'appearance', 'reviews', 'blog', 'info-pages'].some((x) => p.startsWith(`${base}/${x}`)),
-      children: [
-        { label: 'صفحه‌ها', href: `${base}/pages`, icon: <ArticleOutlined fontSize='small' /> },
-        { label: 'ظاهر', href: `${base}/appearance`, icon: <PaletteOutlined fontSize='small' /> },
-        { label: 'نظرات', href: `${base}/reviews`, icon: <RateReviewOutlined fontSize='small' /> },
-        { label: 'وبلاگ', href: `${base}/blog`, icon: <EditNoteOutlined fontSize='small' /> },
-        { label: 'قوانین و اطلاعات', href: `${base}/info-pages`, icon: <GavelOutlined fontSize='small' /> },
+      id: 'daily',
+      label: null,
+      items: [
+        item('داشبورد', '/dashboard', <DashboardOutlined />),
+        item('سفارش‌ها', '/orders', <ReceiptLongOutlined />),
+        item('مشتری‌ها', '/customers', <PeopleAltOutlined />),
       ],
     },
     {
-      label: 'مالی',
-      href: `${base}/billing`,
-      icon: <AccountBalanceWalletOutlined />,
-      match: (p) => ['billing', 'wallet', 'referrals'].some((x) => p.startsWith(`${base}/${x}`)),
-      children: [
-        { label: 'اشتراک‌ها', href: `${base}/billing`, icon: <WorkspacePremiumOutlined fontSize='small' /> },
-        { label: 'کیف پول', href: `${base}/wallet`, icon: <AccountBalanceWalletOutlined fontSize='small' /> },
-        { label: 'دعوت از دوستان', href: `${base}/referrals`, icon: <CardGiftcardOutlined fontSize='small' /> },
+      id: 'catalog',
+      label: 'محصولات و فروش',
+      items: [
+        item('محصولات', '/products', <Inventory2Outlined />),
+        item('دسته‌بندی‌ها', '/categories', <CategoryOutlined />),
+        item('کدهای تخفیف', '/discounts', <LocalOfferOutlined />),
       ],
     },
     {
-      label: 'انتشار',
-      href: `${base}/publish`,
-      icon: <RocketLaunchOutlined />,
-      match: (p) => p.startsWith(`${base}/publish`),
+      id: 'site',
+      label: 'سایت و ظاهر',
+      items: [
+        item('ظاهر', '/appearance', <PaletteOutlined />),
+        item('صفحه‌ها', '/pages', <ArticleOutlined />),
+        item('وبلاگ', '/blog', <EditNoteOutlined />),
+        item('نظرات', '/reviews', <RateReviewOutlined />),
+        item('قوانین و اطلاعات', '/info-pages', <GavelOutlined />),
+        item('انتشار', '/publish', <RocketLaunchOutlined />),
+      ],
     },
     {
-      label: 'تیم',
-      href: `${base}/team`,
-      icon: <GroupsOutlined />,
-      match: (p) => p.startsWith(`${base}/team`),
+      id: 'checkout',
+      label: 'پرداخت و ارسال',
+      items: [
+        item('روش‌های پرداخت', '/payments', <CreditCardOutlined />),
+        item('روش‌های ارسال', '/shipping', <LocalShippingOutlined />),
+        item('پیامک سفارش', '/sms', <SmsOutlined />),
+      ],
     },
     {
-      label: 'گزارش فعالیت‌ها',
-      href: `${base}/activity`,
-      icon: <HistoryRounded />,
-      match: (p) => p.startsWith(`${base}/activity`),
+      id: 'finance',
+      label: 'مالی و اشتراک',
+      items: [
+        item('اشتراک‌ها', '/billing', <WorkspacePremiumOutlined />),
+        item('کیف پول', '/wallet', <AccountBalanceWalletOutlined />),
+        item('دعوت از دوستان', '/referrals', <CardGiftcardOutlined />),
+      ],
     },
     {
-      label: 'تنظیمات',
-      href: base,
-      icon: <SettingsOutlined />,
-      match: (p) => p === base,
+      id: 'manage',
+      label: 'مدیریت فروشگاه',
+      items: [
+        item('تیم', '/team', <GroupsOutlined />),
+        item('گزارش فعالیت‌ها', '/activity', <HistoryRounded />),
+        item('تنظیمات', '', <SettingsOutlined />, (p) => p === base),
+      ],
     },
     {
-      label: 'راهنما و پشتیبانی',
-      href: `${base}/support`,
-      icon: <HelpOutlineRounded />,
-      match: (p) => p.startsWith(`${base}/support`),
-    },
-    {
-      label: 'درخواست پشتیبانی',
-      href: `${base}/tickets`,
-      icon: <SupportAgentOutlined />,
-      match: (p) => p.startsWith(`${base}/tickets`),
+      id: 'help',
+      label: 'راهنما',
+      items: [
+        item('راهنما و پشتیبانی', '/support', <HelpOutlineRounded />),
+        item('درخواست پشتیبانی', '/tickets', <SupportAgentOutlined />),
+      ],
     },
   ];
 }
@@ -220,7 +165,6 @@ const NAV_PERMISSION: Record<string, Permission> = {
   'کدهای تخفیف': 'discounts.manage',
   'پیامک سفارش': 'store.settings',
   نظرات: 'content.manage',
-  مالی: 'billing.manage',
   'اشتراک‌ها': 'billing.manage',
   'کیف پول': 'billing.manage',
   'دعوت از دوستان': 'billing.manage',
@@ -234,46 +178,48 @@ const NAV_PERMISSION: Record<string, Permission> = {
   'درخواست پشتیبانی': 'support.write',
 };
 const allowed = (label: string, permissions: readonly Permission[] | null) => permissions === null || !NAV_PERMISSION[label] || permissions.includes(NAV_PERMISSION[label]!);
-const visibleNav = (items: Item[], permissions: readonly Permission[] | null): Item[] =>
-  items
-    .filter((i) => allowed(i.label, permissions))
-    .map((i) => (i.children ? { ...i, children: i.children.filter((c) => allowed(c.label, permissions)) } : i))
-    .filter((i) => !i.children || i.children.length > 0);
+/** Groups with the items this person may use; a group left empty disappears with its label. */
+const visibleNav = (groups: Group[], permissions: readonly Permission[] | null): Group[] =>
+  groups.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.label, permissions)) })).filter((g) => g.items.length > 0);
+
+const isActive = (i: Item, pathname: string) => (i.match ? i.match(pathname) : pathname === i.href || pathname.startsWith(`${i.href}/`));
 
 const rowSx = (active: boolean) => ({
-  borderRadius: 2.5,
-  mb: 0.5,
-  px: 1.5,
-  py: 1,
-  color: active ? '#fff' : TEXT_MUTED,
-  bgcolor: active ? 'rgba(165,180,252,0.16)' : 'transparent',
-  position: 'relative' as const,
-  '&::before': active
-    ? {
-        content: '""',
-        position: 'absolute',
-        insetInlineStart: 0,
-        top: 10,
-        bottom: 10,
-        width: 3,
-        borderRadius: 3,
-        bgcolor: ACCENT,
-      }
-    : undefined,
-  '&:hover': {
-    bgcolor: active ? 'rgba(165,180,252,0.22)' : 'rgba(255,255,255,0.06)',
-    color: '#fff',
-  },
-  '&.Mui-focusVisible': { outline: '3px solid #ffffff', outlineOffset: '-2px' },
-  '& .MuiListItemIcon-root': {
-    color: active ? ACCENT : 'inherit',
-    minWidth: 40,
-  },
-  '& .MuiListItemText-primary': {
-    fontWeight: active ? 700 : 500,
-    fontSize: 15,
-  },
+  borderRadius: `${radius.md}px`,
+  px: 1,
+  py: 0.5,
+  gap: 1.5,
+  color: active ? sidebar.text : sidebar.textMuted,
+  bgcolor: active ? sidebar.active : 'transparent',
+  transition: 'background-color 150ms ease, color 150ms ease',
+  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+  '&:hover': { bgcolor: active ? sidebar.active : sidebar.hover, color: sidebar.text },
+  '&.Mui-focusVisible': { outline: `3px solid ${sidebar.focus}`, outlineOffset: '-2px', bgcolor: sidebar.hover },
+  '& .MuiListItemText-root': { m: 0 },
+  '& .MuiListItemText-primary': { fontWeight: active ? 700 : 500, fontSize: 15 },
 });
+
+function IconTile({ active, children }: { active: boolean; children: ReactNode }) {
+  return (
+    <Box
+      aria-hidden
+      sx={{
+        width: 32,
+        height: 32,
+        flexShrink: 0,
+        borderRadius: `${radius.sm + 2}px`,
+        display: 'grid',
+        placeItems: 'center',
+        color: active ? '#fff' : sidebar.textMuted,
+        bgcolor: active ? sidebar.iconTileActive : sidebar.iconTile,
+        boxShadow: active ? '0 6px 16px rgba(99,102,241,0.45)' : 'none',
+        '& svg': { fontSize: 19 },
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
 
 function Sidebar({
   store,
@@ -289,9 +235,6 @@ function Sidebar({
   onNavigate?: () => void;
 }) {
   const nav = visibleNav(buildNav(base), permissions);
-  const [open, setOpen] = useState<Record<string, boolean>>({
-    محصولات: pathname.startsWith(`${base}/products`),
-  });
   return (
     <Box
       component='nav'
@@ -300,140 +243,66 @@ function Sidebar({
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        bgcolor: INK,
-        backgroundImage: `linear-gradient(180deg, ${INK_SOFT} 0%, ${INK} 38%)`,
-        color: TEXT,
+        bgcolor: sidebar.bg,
+        backgroundImage: `linear-gradient(180deg, ${sidebar.bgTop} 0%, ${sidebar.bg} 32%)`,
+        color: sidebar.text,
       }}
     >
-      <Box
-        sx={{
-          px: 2.5,
-          pt: 3,
-          pb: 2.5,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1.5,
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
-        }}
-      >
+      <Box sx={{ px: 2.5, pt: 2.5, pb: 2, display: 'flex', alignItems: 'center', gap: 1.5, borderBottom: `1px solid ${sidebar.divider}` }}>
         <Avatar
           src={store.logoUrl ?? undefined}
           alt=''
           variant='rounded'
-          sx={{
-            width: 44,
-            height: 44,
-            bgcolor: '#4f46e5',
-            color: '#fff',
-            fontWeight: 800,
-          }}
+          sx={{ width: 44, height: 44, borderRadius: `${radius.md}px`, background: gradient.brand, color: '#fff', fontWeight: 800 }}
         >
           {store.logoUrl ? null : <StorefrontOutlined />}
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
-          <Typography
-            noWrap
-            sx={{ fontWeight: 800, color: '#fff', lineHeight: 1.4 }}
-          >
+          <Typography noWrap sx={{ fontWeight: 800, color: sidebar.text, lineHeight: 1.4 }}>
             {store.name}
           </Typography>
-          <Typography variant='caption' sx={{ color: TEXT_MUTED }}>
+          <Typography variant='caption' sx={{ color: sidebar.textMuted }}>
             پنل مدیریت فروشگاه
           </Typography>
         </Box>
       </Box>
-      <List
-        sx={{
-          px: 1.5,
-          pt: 2,
-          flex: 1,
-          overflowY: 'auto',
-          scrollbarWidth: 'none',
-        }}
-      >
-        {nav.map((item) => {
-          const active = item.match?.(pathname) ?? false;
-          if (!item.children) {
-            return (
-              <ListItem key={item.href} disablePadding>
-                <ListItemButton
-                  component={Link}
-                  href={item.href}
-                  onClick={onNavigate}
-                  aria-current={active ? 'page' : undefined}
-                  sx={rowSx(active)}
-                >
-                  <ListItemIcon>{item.icon}</ListItemIcon>
-                  <ListItemText primary={item.label} />
-                </ListItemButton>
-              </ListItem>
-            );
-          }
-          const expanded = open[item.label] ?? active;
+      <Box sx={{ px: 1.5, py: 2, flex: 1, overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: `${sidebar.groupBorder} transparent` }}>
+        {nav.map((g) => {
+          const labelId = `nav-group-${g.id}`;
           return (
-            <ListItem key={item.href} disablePadding sx={{ display: 'block' }}>
-              <ListItemButton
-                onClick={() =>
-                  setOpen((o) => ({ ...o, [item.label]: !expanded }))
-                }
-                aria-expanded={expanded}
-                sx={rowSx(active)}
+            <Box key={g.id} sx={{ mb: 1.75 }}>
+              {g.label && (
+                <Typography id={labelId} sx={{ px: 1.25, mb: 0.75, fontSize: 12.5, fontWeight: 700, color: sidebar.groupLabel }}>
+                  {g.label}
+                </Typography>
+              )}
+              <List
+                disablePadding
+                aria-labelledby={g.label ? labelId : undefined}
+                sx={{ p: 0.75, borderRadius: `${radius.lg}px`, bgcolor: sidebar.group, border: `1px solid ${sidebar.groupBorder}`, display: 'grid', gap: 0.25 }}
               >
-                <ListItemIcon>{item.icon}</ListItemIcon>
-                <ListItemText primary={item.label} />
-                {expanded ? (
-                  <ExpandLess fontSize='small' />
-                ) : (
-                  <ExpandMore fontSize='small' />
-                )}
-              </ListItemButton>
-              <Collapse in={expanded} timeout='auto' unmountOnExit>
-                <List disablePadding sx={{ pe: 1, ps: 3.5, pb: 0.5 }}>
-                  {item.children.map((c) => {
-                    const childActive = c.exact
-                      ? pathname === c.href
-                      : pathname.startsWith(c.href);
-                    return (
-                      <ListItem key={c.href} disablePadding>
-                        <ListItemButton
-                          component={Link}
-                          href={c.href}
-                          onClick={onNavigate}
-                          aria-current={childActive ? 'page' : undefined}
-                          sx={{
-                            ...rowSx(childActive),
-                            py: 0.75,
-                            '&::before': undefined,
-                          }}
-                        >
-                          <ListItemIcon sx={{ minWidth: 34 }}>
-                            {c.icon}
-                          </ListItemIcon>
-                          <ListItemText
-                            primary={c.label}
-                            slotProps={{ primary: { sx: { fontSize: 14 } } }}
-                          />
-                        </ListItemButton>
-                      </ListItem>
-                    );
-                  })}
-                </List>
-              </Collapse>
-            </ListItem>
+                {g.items.map((i) => {
+                  const active = isActive(i, pathname);
+                  return (
+                    <ListItem key={i.href} disablePadding>
+                      <ListItemButton component={Link} href={i.href} onClick={onNavigate} aria-current={active ? 'page' : undefined} sx={rowSx(active)}>
+                        <IconTile active={active}>{i.icon}</IconTile>
+                        <ListItemText primary={i.label} />
+                      </ListItemButton>
+                    </ListItem>
+                  );
+                })}
+              </List>
+            </Box>
           );
         })}
-      </List>
-      <List sx={{ p: 1.5, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+      </Box>
+      <List sx={{ p: 1.5, borderTop: `1px solid ${sidebar.divider}` }}>
         <ListItem disablePadding>
-          <ListItemButton
-            component={Link}
-            href='/dashboard'
-            onClick={onNavigate}
-            sx={rowSx(false)}
-          >
-            <ListItemIcon>
+          <ListItemButton component={Link} href='/dashboard' onClick={onNavigate} sx={rowSx(false)}>
+            <IconTile active={false}>
               <ArrowBackRounded />
-            </ListItemIcon>
+            </IconTile>
             <ListItemText primary='همهٔ فروشگاه‌ها' />
           </ListItemButton>
         </ListItem>
@@ -462,7 +331,7 @@ export default function StoreShell({
         display: 'flex',
         alignItems: 'flex-start',
         minHeight: 'calc(100vh - 64px)',
-        bgcolor: '#f3f4fb',
+        bgcolor: color.background,
       }}
     >
       <Box
@@ -552,7 +421,7 @@ export default function StoreShell({
                       <SearchRounded fontSize='small' />
                     </InputAdornment>
                   ),
-                  sx: { borderRadius: 3, bgcolor: '#f3f4fb' },
+                  sx: { borderRadius: 3, bgcolor: color.surfaceMuted },
                 },
               }}
             />

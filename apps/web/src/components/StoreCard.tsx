@@ -7,11 +7,12 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Typography from "@mui/material/Typography";
 import { LinkCardActionArea } from "@/components/NextLinks";
+import { color as brand, shadow, storeStatus } from "@/theme/tokens";
 
 const STATUS = {
-  DRAFT: { label: "پیش‌نویس", fg: "#475569", bg: "#eef2f7", dot: "#94a3b8" },
-  PUBLISHED: { label: "منتشرشده", fg: "#166534", bg: "#dcfce7", dot: "#16a34a" },
-  UNPUBLISHED: { label: "لغو انتشار", fg: "#92400e", bg: "#fef3c7", dot: "#f59e0b" },
+  DRAFT: { label: "پیش‌نویس", ...storeStatus.DRAFT },
+  PUBLISHED: { label: "منتشرشده", ...storeStatus.PUBLISHED },
+  UNPUBLISHED: { label: "لغو انتشار", ...storeStatus.UNPUBLISHED },
 } as const;
 
 export interface StoreCardProps {
@@ -28,15 +29,15 @@ export interface StoreCardProps {
 /** One store of the owner: brand-coloured header, status, what it sells and which theme it uses; the whole card opens its admin. */
 export default function StoreCard({ id, name, status, category, theme, color, logoUrl }: StoreCardProps) {
   const st = STATUS[status];
-  const accent = color ?? "#4f46e5";
+  const accent = color ?? brand.primary;
   return (
     <Card
       variant="outlined"
-      sx={{ height: "100%", borderRadius: 4, overflow: "hidden", display: "flex", flexDirection: "column", transition: "box-shadow .2s, transform .2s, border-color .2s", "&:hover": { boxShadow: "0 12px 28px rgba(30,41,90,0.12)", transform: "translateY(-2px)", borderColor: accent } }}
+      sx={{ height: "100%", borderRadius: 4, overflow: "hidden", display: "flex", flexDirection: "column", transition: "box-shadow .2s, transform .2s, border-color .2s", "&:hover": { boxShadow: shadow.lg, transform: "translateY(-2px)", borderColor: accent } }}
     >
       <Box sx={{ height: 64, background: `linear-gradient(135deg, ${accent} 0%, ${accent}99 100%)` }} aria-hidden />
       <LinkCardActionArea href={`/dashboard/stores/${id}`} sx={{ flex: 1, px: 2.5, pb: 2, alignItems: "flex-start" }}>
-        <Avatar src={logoUrl ?? undefined} alt="" variant="rounded" sx={{ width: 56, height: 56, mt: -3.5, mb: 1.5, border: "3px solid #fff", bgcolor: "#fff", color: accent, boxShadow: "0 4px 12px rgba(0,0,0,0.12)", fontWeight: 800 }}>
+        <Avatar src={logoUrl ?? undefined} alt="" variant="rounded" sx={{ width: 56, height: 56, mt: -3.5, mb: 1.5, border: "3px solid #fff", bgcolor: "#fff", color: accent, boxShadow: shadow.md, fontWeight: 800 }}>
           {logoUrl ? null : <StorefrontOutlined />}
         </Avatar>
         <Typography sx={{ fontWeight: 800, fontSize: 18, lineHeight: 1.5 }}>{name}</Typography>
@@ -50,8 +51,8 @@ export default function StoreCard({ id, name, status, category, theme, color, lo
           {st.label}
         </Box>
       </LinkCardActionArea>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, py: 1, borderTop: "1px solid", borderColor: "divider", bgcolor: "#fafbff" }}>
-        <Typography variant="body2" sx={{ color: accent === "#4f46e5" ? "primary.main" : "text.primary", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 0.5 }} aria-hidden>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, py: 1, borderTop: "1px solid", borderColor: "divider", bgcolor: brand.surfaceTint }}>
+        <Typography variant="body2" sx={{ color: accent === brand.primary ? "primary.main" : "text.primary", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 0.5 }} aria-hidden>
           مدیریت فروشگاه <ArrowBackRounded sx={{ fontSize: 16 }} />
         </Typography>
         <Button component="a" href={`/preview/${encodeURIComponent(id)}`} target="_blank" rel="noopener" size="small" endIcon={<OpenInNewRounded sx={{ fontSize: 16 }} />} aria-label={`پیش‌نمایش پیش‌نویس ${name}`}>

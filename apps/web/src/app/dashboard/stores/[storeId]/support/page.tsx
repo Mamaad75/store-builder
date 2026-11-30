@@ -12,6 +12,7 @@ import { requireUser } from "@/modules/auth/session";
 import { getStore } from "@/gateway/stores";
 import { NotFoundError } from "@store-builder/shared/modules/stores/errors";
 import { SUPPORT, supportChannels } from "@store-builder/shared/lib/support";
+import { color } from "@/theme/tokens";
 
 export const metadata: Metadata = { title: "راهنما و پشتیبانی" };
 
@@ -73,7 +74,7 @@ export default async function SupportPage({ params }: { params: Promise<{ storeI
         )}
         {SUPPORT.hours && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>ساعت پاسخ‌گویی: {SUPPORT.hours}</Typography>}
         <Typography variant="body2" sx={{ mt: 2, fontWeight: 600 }}>این اطلاعات را همراه پیام خود بفرستید تا سریع‌تر پیگیری شود:</Typography>
-        <Box component="dl" data-testid="support-info" sx={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: 0.5, columnGap: 2, m: 0, mt: 0.5, p: 1.5, borderRadius: 2, bgcolor: "#f3f4fb", fontSize: 14, "& dd": { minWidth: 0, overflowWrap: "anywhere" } }}>
+        <Box component="dl" data-testid="support-info" sx={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: 0.5, columnGap: 2, m: 0, mt: 0.5, p: 1.5, borderRadius: 2, bgcolor: color.surfaceTint, fontSize: 14, "& dd": { minWidth: 0, overflowWrap: "anywhere" } }}>
           <dt>فروشگاه</dt><dd style={{ margin: 0 }}>{store.name}</dd>
           <dt>شناسهٔ فروشگاه</dt><dd style={{ margin: 0 }} dir="ltr"><code>{store.id}</code></dd>
           <dt>نام کاربری شما</dt><dd style={{ margin: 0 }} dir="ltr"><code>{user.username}</code></dd>

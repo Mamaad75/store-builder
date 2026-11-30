@@ -11,11 +11,12 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { BODY_MAX, TICKET_STATUS_LABELS, type TicketStatus } from "@store-builder/shared/modules/support/tickets";
 import { date } from "@/components/orders/labels";
+import { color, palette } from "@/theme/tokens";
 
 export const STATUS_COLOR: Record<TicketStatus, "warning" | "success" | "default"> = { OPEN: "warning", ANSWERED: "success", CLOSED: "default" };
 
 export function StatusChip({ status }: { status: TicketStatus }) {
-  return <Chip size="small" color={STATUS_COLOR[status]} variant={status === "CLOSED" ? "outlined" : "filled"} label={TICKET_STATUS_LABELS[status]} sx={status === "OPEN" ? { bgcolor: "#ffe0b2", color: "#4e2600" } : undefined} />;
+  return <Chip size="small" color={STATUS_COLOR[status]} variant={status === "CLOSED" ? "outlined" : "filled"} label={TICKET_STATUS_LABELS[status]} sx={status === "OPEN" ? { bgcolor: palette.saffron[100], color: color.onAccentSoft } : undefined} />;
 }
 
 export interface ThreadMessage {

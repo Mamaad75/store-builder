@@ -21,6 +21,7 @@ import { refresh } from "@/client/nav";
 import { failText } from "@/components/orders/labels";
 import { ROUNDING_STEPS } from "@store-builder/shared/modules/pricing/pricing";
 import { buildLinkInput, EMPTY_LINK_FORM, formFromLink, previewPrice, type LinkForm } from "./price-link-form";
+import { color } from "@/theme/tokens";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
 const toman = (n: number) => `${fa(n)} تومان`;
@@ -104,7 +105,7 @@ function LinkBody({ storeId, productId, variantId, current, rates, onClose }: { 
           ))}
         </TextField>
 
-        <Box data-testid="link-preview" sx={{ p: 1.5, borderRadius: 2, bgcolor: "#f3f4fb" }} aria-live="polite">
+        <Box data-testid="link-preview" sx={{ p: 1.5, borderRadius: 2, bgcolor: color.surfaceTint }} aria-live="polite">
           {!built.ok ? (
             <Typography variant="body2" color="text.secondary">{built.error}</Typography>
           ) : !preview ? (

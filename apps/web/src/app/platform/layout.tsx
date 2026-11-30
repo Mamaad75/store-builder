@@ -14,6 +14,7 @@ import { getPlatformRole } from "@/gateway/platform";
 import { assertPlatformHost } from "@/lib/host-guard";
 import { requireUser } from "@/modules/auth/session";
 import ThemeRegistry from "@/theme/ThemeRegistry";
+import { color } from "@/theme/tokens";
 
 // Per-request: the session and the platform role are evaluated on the server for every page.
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
             <Typography component="p" sx={{ fontWeight: 800 }}>
               مدیریت پلتفرم
             </Typography>
-            <Chip size="small" label="سوپرادمین" sx={{ bgcolor: "#7a2e00", color: "#fff", fontWeight: 700 }} />
+            <Chip size="small" label="سوپرادمین" sx={{ bgcolor: color.superAdmin, color: "#fff", fontWeight: 700 }} />
             <Box component="nav" aria-label="منوی مدیریت پلتفرم" sx={{ display: "flex", gap: 2, flexGrow: 1, flexWrap: "wrap" }}>
               <TextLink href="/platform">نمای کلی</TextLink>
               <TextLink href="/platform/stores">فروشگاه‌ها</TextLink>

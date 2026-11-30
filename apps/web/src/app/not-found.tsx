@@ -4,13 +4,14 @@
  * platform pages have MUI-styled ones.
  */
 import Link from "next/link";
+import { color } from "@/theme/tokens";
 
 export default function NotFound() {
   return (
-    <main id="main" style={{ maxWidth: 480, margin: "0 auto", padding: "96px 16px", textAlign: "center", fontFamily: '"Vazirmatn Variable", Vazirmatn, Tahoma, sans-serif', color: "#1f2937" }}>
+    <main id="main" style={{ maxWidth: 480, margin: "0 auto", padding: "96px 16px", textAlign: "center", fontFamily: '"Vazirmatn Variable", Vazirmatn, Tahoma, sans-serif', color: color.text }}>
       <h1 style={{ fontSize: "2rem", fontWeight: 800, margin: "0 0 12px" }}>صفحه پیدا نشد</h1>
-      <p style={{ margin: "0 0 16px", color: "#4b5563", lineHeight: 1.9 }}>آدرس واردشده وجود ندارد.</p>
-      <Link href="/" style={{ color: "#4338ca", fontWeight: 600, textDecoration: "underline", display: "inline-block", padding: "8px 0" }}>بازگشت به صفحه اصلی</Link>
+      <p style={{ margin: "0 0 16px", color: color.textSecondary, lineHeight: 1.9 }}>آدرس واردشده وجود ندارد.</p>
+      <Link href="/" style={{ color: color.primaryHover, fontWeight: 600, textDecoration: "underline", display: "inline-block", padding: "8px 0" }}>بازگشت به صفحه اصلی</Link>
     </main>
   );
 }

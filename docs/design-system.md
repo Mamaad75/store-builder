@@ -41,6 +41,41 @@ We are a Persian tool that people trust with their shop and their money. The int
 
 All text colours reach WCAG 2.2 AA (4.5:1) on both white and the page background, unless the table says otherwise. White text reaches 4.5:1 on primary, on secondary and on both ends of the brand gradient.
 
+## Dashboard surfaces, charts and statuses
+
+- **`surfaceTint` / `borderTint`** (`#fafbff` / `#d6dbf3`): a very faint indigo tint for dashboard panels (overview, trends, empty states, onboarding).
+- **`chart.*`** series colours: indigo, green, turquoise, saffron, violet, cyan and red.
+  - Each reaches at least 3:1 against white (graphical objects, WCAG 1.4.11).
+  - Charts always print the numbers too, so colour is never the only way to read them.
+  - Tooltips are dark (`chart.tooltipBg`) with light series markers.
+- **`storeStatus.*`**: the store's publication badge (draft is slate, published is green, unpublished is saffron), each as text + soft background + dot.
+- **`superAdmin`**: the platform super-admin chip (white text, 9:1).
+
+## Store admin sidebar
+
+**Decision:** labelled **groups**, with every page visible and one click away. Flyout sub-menus that open beside the sidebar were rejected for these reasons:
+- **Phones:** our merchants mostly work on phones, and a flyout has no room there. The drawer would need a second, different pattern.
+- **Discoverability:** a hidden second level makes pages hard to find (about 20 destinations, few enough to show).
+- **Keyboard and screen readers:** groups are plain lists named by their visible label, so each group is announced by name.
+- **One structure:** the desktop sidebar and the phone drawer share it.
+
+**The groups:**
+
+| Group | Pages |
+|---|---|
+| (no label: daily work) | داشبورد, سفارش‌ها, مشتری‌ها |
+| محصولات و فروش | محصولات, دسته‌بندی‌ها, کدهای تخفیف |
+| سایت و ظاهر | ظاهر, صفحه‌ها, وبلاگ, نظرات, قوانین و اطلاعات, انتشار |
+| پرداخت و ارسال | روش‌های پرداخت, روش‌های ارسال, پیامک سفارش |
+| مالی و اشتراک | اشتراک‌ها, کیف پول, دعوت از دوستان |
+| مدیریت فروشگاه | تیم, گزارش فعالیت‌ها, تنظیمات |
+| راهنما | راهنما و پشتیبانی, درخواست پشتیبانی |
+
+**Behaviour:**
+- Items a role cannot use are hidden. A group left empty disappears with its label.
+- The active page has a filled indigo icon tile and `aria-current="page"`.
+- The `sidebar.*` tokens define the deep-indigo surface. Text reaches 4.5:1 and the white focus ring 3:1; both are tested.
+
 ## Typography
 
 - **Body and UI text:** Vazirmatn (variable).
