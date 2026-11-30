@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Typography from "@mui/material/Typography";
+import AuthHeading from "@/components/AuthHeading";
 import RecoverForm from "@/components/RecoverForm";
 
 export const metadata: Metadata = { title: "بازیابی حساب", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -9,9 +9,7 @@ export default async function RecoverPage({ searchParams }: { searchParams: Prom
   const { token } = await searchParams;
   return (
     <>
-      <Typography variant="h5" component="h1" gutterBottom sx={{ fontWeight: 800 }}>
-        تعیین رمز عبور تازه
-      </Typography>
+      <AuthHeading title="تعیین رمز عبور تازه" subtitle="پشتیبانی این پیوند را برایتان فرستاده است. رمز تازه‌ای انتخاب کنید؛ پیوند فقط یک بار کار می‌کند." />
       <RecoverForm token={typeof token === "string" ? token : ""} />
     </>
   );

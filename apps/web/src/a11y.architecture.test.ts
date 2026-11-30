@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@store-builder/shared/templates/engine/color";
+import { color } from "./theme/tokens";
 
 /**
  * Accessibility guards for the fixes of the M3 audit (docs/audit-m3-accessibility.md). Each one failed on the code before the fix.
@@ -55,10 +56,11 @@ describe("platform (dashboard, auth, landing, legal)", () => {
 
   it("finding 5: keyboard focus is outlined on every MUI button-like component and link", () => {
     const theme = read("src/theme/theme.ts");
-    expect(theme).toMatch(/MuiButtonBase:[\s\S]*"&\.Mui-focusVisible": \{ outline: "3px solid #4f46e5"/);
-    expect(theme).toMatch(/MuiLink:[\s\S]*"&:focus-visible": \{ outline: "3px solid #4f46e5"/);
-    expect(contrastRatio("#4f46e5", "#ffffff")).toBeGreaterThanOrEqual(3); // non-text contrast of the indicator (1.4.11)
-    expect(contrastRatio("#4f46e5", "#f7f8fa")).toBeGreaterThanOrEqual(3);
+    expect(theme).toContain("export const FOCUS_RING = `3px solid ${color.focus}`;");
+    expect(theme).toMatch(/MuiButtonBase:[\s\S]*"&\.Mui-focusVisible": \{ outline: FOCUS_RING/);
+    expect(theme).toMatch(/MuiLink:[\s\S]*"&:focus-visible": \{ outline: FOCUS_RING/);
+    expect(contrastRatio(color.focus, color.surface)).toBeGreaterThanOrEqual(3); // non-text contrast of the indicator (1.4.11)
+    expect(contrastRatio(color.focus, color.background)).toBeGreaterThanOrEqual(3);
   });
 
   it("finding 8: every platform layout starts with the skip link to a main landmark with id=main", () => {

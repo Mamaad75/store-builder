@@ -101,7 +101,7 @@ test.describe("draft storefront preview", () => {
     const storeId = await createStoreViaUi(owner.page, "خصوصی", "فروشگاه عمومی");
     await page.goto(`/preview/${storeId}`);
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByText("خصوصی")).toHaveCount(0);
+    await expect(page.getByText("خصوصی", { exact: true })).toHaveCount(0); // the store's name (the login footer's «حریم خصوصی» link is not it)
     await owner.context.close();
   });
 

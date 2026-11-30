@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
+import AuthHeading from "@/components/AuthHeading";
+import { TextLink } from "@/components/NextLinks";
 import { getCurrentUser } from "@/modules/auth/session";
 import { RegisterForm } from "@/components/BoundForms";
 import { callApi } from "@/lib/api-client";
@@ -29,17 +30,18 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const code = typeof invite === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(invite) ? invite : "";
   return (
     <>
-      <Typography variant="h5" component="h1" gutterBottom sx={{ fontWeight: 800 }}>
-        ساخت حساب کاربری
-      </Typography>
+      <AuthHeading title="ساخت حساب کاربری" subtitle="حساب بسازید و در چند دقیقه اولین فروشگاه اینترنتی‌تان را راه بیندازید." />
       {refCode && (
         <Alert severity="info" sx={{ mb: 2 }} data-testid="ref-banner">
           شما با کد معرف <bdi dir="ltr">{refCode}</bdi> دعوت شده‌اید. پس از ساخت فروشگاه، این کد را در بخش «مالی ← دعوت از دوستان» ثبت کنید تا ۱۰٪ تخفیف اولین خرید اشتراک را بگیرید.
         </Alert>
       )}
       <RegisterForm invite={{ required: mode === "invite", code }} />
-      <Typography variant="body2" sx={{ mt: 2 }}>
-        قبلاً ثبت‌نام کرده‌اید؟ <Link href="/login">ورود</Link>
+      <Typography sx={{ mt: 3, textAlign: "center", color: "text.secondary" }}>
+        قبلاً ثبت‌نام کرده‌اید؟{" "}
+        <TextLink href="/login">
+          وارد شوید
+        </TextLink>
       </Typography>
     </>
   );

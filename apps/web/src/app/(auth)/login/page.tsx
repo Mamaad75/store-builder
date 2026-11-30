@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
+import AuthHeading from "@/components/AuthHeading";
+import { TextLink } from "@/components/NextLinks";
 import { getCurrentUser } from "@/modules/auth/session";
 import { LoginForm } from "@/components/BoundForms";
 
@@ -25,9 +26,7 @@ export default async function LoginPage({
   const noticeText = notice ? NOTICES[notice] : undefined;
   return (
     <>
-      <Typography variant="h5" component="h1" gutterBottom sx={{ fontWeight: 800 }}>
-        ورود به حساب کاربری
-      </Typography>
+      <AuthHeading title="ورود به حساب کاربری" subtitle="خوش برگشتید! برای مدیریت فروشگاهتان وارد شوید." />
       {registered && (
         <Alert severity="success" sx={{ mb: 2 }}>
           ثبت‌نام انجام شد. اکنون با نام کاربری و رمز عبور خود وارد شوید.
@@ -39,8 +38,11 @@ export default async function LoginPage({
         </Alert>
       )}
       <LoginForm callbackUrl={callbackUrl} />
-      <Typography variant="body2" sx={{ mt: 2 }}>
-        حساب ندارید؟ <Link href="/register">ثبت‌نام</Link>
+      <Typography sx={{ mt: 3, textAlign: "center", color: "text.secondary" }}>
+        حساب ندارید؟{" "}
+        <TextLink href="/register">
+          ثبت‌نام کنید
+        </TextLink>
       </Typography>
     </>
   );

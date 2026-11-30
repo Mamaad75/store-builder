@@ -14,6 +14,7 @@ import SkipLink from "@/components/SkipLink";
 import ThemeRegistry from "@/theme/ThemeRegistry";
 import { assertPlatformHost } from "@/lib/host-guard";
 import { requireUser } from "@/modules/auth/session";
+import { gradient } from "@/theme/tokens";
 
 // Per-request: always evaluates the session on the server.
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         <AppBar data-print="hide" position="sticky" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: "divider", bgcolor: "rgba(255,255,255,0.92)", backdropFilter: "blur(8px)" }}>
           <Toolbar sx={{ minHeight: { xs: 56, sm: 64 }, gap: 1.5 }}>
             <TextLink href="/dashboard" underline="none" aria-label="سایت‌ساز فروشگاهی: فروشگاه‌های من" sx={{ display: "flex", alignItems: "center", gap: 1.25, color: "text.primary", flexGrow: 1, minWidth: 0 }}>
-              <Box aria-hidden sx={{ width: 34, height: 34, borderRadius: 2, display: "grid", placeItems: "center", color: "#fff", background: "linear-gradient(135deg, #4f46e5, #7c3aed)", flexShrink: 0 }}>
+              <Box aria-hidden sx={{ width: 34, height: 34, borderRadius: 2, display: "grid", placeItems: "center", color: "#fff", background: gradient.brand, flexShrink: 0 }}>
                 <StorefrontRounded fontSize="small" />
               </Box>
               <Typography component="span" sx={{ fontWeight: 800, display: { xs: "none", sm: "block" } }}>سایت‌ساز فروشگاهی</Typography>

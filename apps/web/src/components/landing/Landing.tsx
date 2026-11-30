@@ -21,14 +21,15 @@ import StorefrontIcon from "@mui/icons-material/Storefront";
 import TravelExploreIcon from "@mui/icons-material/TravelExplore";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import { LinkButton } from "@/components/NextLinks";
+import { color, gradient, palette, radius, shadow } from "@/theme/tokens";
 
 /**
  * The platform's public landing page (host `/`). Server-rendered; the only per-visitor part is the signed-in state, which swaps the
  * header and call-to-action buttons for a way back to the dashboard. Every claim here describes a feature that exists in the product.
  */
 
-const INDIGO = "#4f46e5";
-const INK = "#0f172a";
+const INDIGO = color.primary;
+const INK = color.text;
 
 export interface LandingProps {
   /** The signed-in person (validated by the API), or null for a visitor. */
@@ -121,7 +122,7 @@ export function LandingHeader({ user }: LandingProps) {
                 display: "grid",
                 placeItems: "center",
                 color: "#fff",
-                background: `linear-gradient(135deg, ${INDIGO}, #7c3aed)`,
+                background: gradient.brand,
                 boxShadow: "0 6px 16px rgba(79,70,229,0.35)",
               }}
             >
@@ -140,7 +141,7 @@ export function LandingHeader({ user }: LandingProps) {
                 key={href}
                 component="a"
                 href={href}
-                sx={{ color: "#334155", textDecoration: "none", fontWeight: 600, fontSize: 15, "&:hover": { color: INDIGO }, "&:focus-visible": { outline: `3px solid ${INDIGO}`, outlineOffset: 2, borderRadius: 1 } }}
+                sx={{ color: palette.slate[700], textDecoration: "none", fontWeight: 600, fontSize: 15, "&:hover": { color: INDIGO }, "&:focus-visible": { outline: `3px solid ${INDIGO}`, outlineOffset: 2, borderRadius: 1 } }}
               >
                 {label}
               </Box>
@@ -148,15 +149,15 @@ export function LandingHeader({ user }: LandingProps) {
           </Stack>
           <Stack component="nav" aria-label="حساب کاربری" direction="row" spacing={1} sx={{ alignItems: "center" }}>
             {user ? (
-              <LinkButton href="/dashboard" variant="contained" data-testid="landing-dashboard" sx={{ borderRadius: 999, px: 2.5 }}>
+              <LinkButton href="/dashboard" variant="contained" data-testid="landing-dashboard" sx={{ borderRadius: radius.pill, px: 2.5 }}>
                 داشبورد من
               </LinkButton>
             ) : (
               <>
-                <LinkButton href="/login" sx={{ borderRadius: 999 }}>
+                <LinkButton href="/login" sx={{ borderRadius: radius.pill }}>
                   ورود
                 </LinkButton>
-                <LinkButton href="/register" variant="contained" sx={{ borderRadius: 999, px: 2.5 }}>
+                <LinkButton href="/register" variant="contained" sx={{ borderRadius: radius.pill, px: 2.5 }}>
                   ثبت‌نام
                 </LinkButton>
               </>
@@ -171,7 +172,7 @@ export function LandingHeader({ user }: LandingProps) {
 function HeroVisual() {
   const floating = {
     position: "absolute" as const,
-    bgcolor: "#fff",
+    bgcolor: color.surface,
     borderRadius: "14px",
     boxShadow: "0 18px 40px rgba(15,23,42,0.16)",
     px: 2,
@@ -190,33 +191,33 @@ function HeroVisual() {
           filter: "blur(10px)",
         }}
       />
-      <Box sx={{ position: "relative", borderRadius: "16px", overflow: "hidden", bgcolor: "#fff", boxShadow: "0 30px 70px rgba(15,23,42,0.22)", border: "1px solid rgba(15,23,42,0.08)" }}>
-        <Stack direction="row" spacing={0.75} sx={{ px: 1.5, py: 1.1, bgcolor: "#f1f5f9", alignItems: "center", direction: "ltr" }}>
-          {["#f87171", "#fbbf24", "#34d399"].map((c) => (
+      <Box sx={{ position: "relative", borderRadius: "16px", overflow: "hidden", bgcolor: color.surface, boxShadow: shadow.xl, border: `1px solid ${color.border}` }}>
+        <Stack direction="row" spacing={0.75} sx={{ px: 1.5, py: 1.1, bgcolor: palette.slate[100], alignItems: "center", direction: "ltr" }}>
+          {["#f87171", "#fbbf24", palette.turquoise[500]].map((c) => (
             <Box key={c} sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: c }} />
           ))}
-          <Box sx={{ flexGrow: 1, mx: 1.5, height: 22, borderRadius: 999, bgcolor: "#fff", fontSize: 12, color: "#64748b", display: "flex", alignItems: "center", px: 1.5 }}>
+          <Box sx={{ flexGrow: 1, mx: 1.5, height: 22, borderRadius: radius.pill, bgcolor: color.surface, fontSize: 12, color: color.textMuted, display: "flex", alignItems: "center", px: 1.5 }}>
             your-store.example
           </Box>
         </Stack>
         <Box component="img" src="/theme-demos/bazaar-layout.webp" alt="" width={640} height={400} fetchPriority="high" sx={{ display: "block", width: "100%", height: "auto" }} />
       </Box>
       <Box sx={{ ...floating, top: { sm: "58%" }, insetInlineEnd: { sm: -24, md: -36 } }}>
-        <Box sx={{ width: 36, height: 36, borderRadius: "10px", bgcolor: "#ecfdf5", color: "#059669", display: "grid", placeItems: "center" }}>
+        <Box sx={{ width: 36, height: 36, borderRadius: "10px", bgcolor: color.successSoft, color: color.success, display: "grid", placeItems: "center" }}>
           <ShoppingBagIcon fontSize="small" />
         </Box>
         <Box>
           <Typography sx={{ fontWeight: 800, fontSize: 14, color: INK }}>سفارش تازه ثبت شد</Typography>
-          <Typography sx={{ fontSize: 12, color: "#64748b" }}>پرداخت آنلاین · ۲ قلم</Typography>
+          <Typography sx={{ fontSize: 12, color: color.textMuted }}>پرداخت آنلاین · ۲ قلم</Typography>
         </Box>
       </Box>
       <Box sx={{ ...floating, top: { sm: "16%" }, insetInlineStart: { sm: -20, md: -40 } }}>
-        <Box sx={{ width: 36, height: 36, borderRadius: "10px", bgcolor: "#eef2ff", color: INDIGO, display: "grid", placeItems: "center" }}>
+        <Box sx={{ width: 36, height: 36, borderRadius: "10px", bgcolor: color.primarySoft, color: INDIGO, display: "grid", placeItems: "center" }}>
           <NotificationsActiveIcon fontSize="small" />
         </Box>
         <Box>
           <Typography sx={{ fontWeight: 800, fontSize: 14, color: INK }}>رسید کارت‌به‌کارت رسید</Typography>
-          <Typography sx={{ fontSize: 12, color: "#64748b" }}>منتظر تأیید شما</Typography>
+          <Typography sx={{ fontSize: 12, color: color.textMuted }}>منتظر تأیید شما</Typography>
         </Box>
       </Box>
     </Box>
@@ -231,7 +232,7 @@ function Hero({ user }: LandingProps) {
       sx={{
         position: "relative",
         overflow: "hidden",
-        background: "linear-gradient(180deg, #eef2ff 0%, #f7f8fa 70%)",
+        background: gradient.heroWash,
       }}
     >
       <Box
@@ -251,7 +252,7 @@ function Hero({ user }: LandingProps) {
               <Stack
                 direction="row"
                 spacing={1}
-                sx={{ alignItems: "center", bgcolor: "#fff", border: "1px solid #e0e7ff", borderRadius: 999, px: 1.75, py: 0.6, color: "#4338ca", fontWeight: 700, fontSize: 13 }}
+                sx={{ alignItems: "center", bgcolor: color.surface, border: "1px solid #e0e7ff", borderRadius: radius.pill, px: 1.75, py: 0.6, color: color.primaryHover, fontWeight: 700, fontSize: 13 }}
               >
                 <AutoAwesomeIcon sx={{ fontSize: 16 }} />
                 <span>فروشگاه‌ساز فارسی، برای کسب‌وکارهای ایرانی</span>
@@ -263,38 +264,38 @@ function Hero({ user }: LandingProps) {
                 sx={{ fontWeight: 900, color: INK, fontSize: { xs: 34, sm: 44, md: 52 }, lineHeight: 1.45 }}
               >
                 فروشگاه اینترنتی خود را{" "}
-                <Box component="span" sx={{ whiteSpace: "nowrap", background: `linear-gradient(90deg, ${INDIGO}, #7c3aed)`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>
+                <Box component="span" sx={{ whiteSpace: "nowrap", background: `linear-gradient(90deg, ${color.primary}, ${palette.violet[600]})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>
                   در چند دقیقه
                 </Box>{" "}
                 بسازید
               </Typography>
-              <Typography sx={{ color: "#475569", fontSize: { xs: 16, md: 19 }, lineHeight: 2, maxWidth: 540 }}>
+              <Typography sx={{ color: color.textSecondary, fontSize: { xs: 16, md: 19 }, lineHeight: 2, maxWidth: 540 }}>
                 قالب را انتخاب کنید، محصولاتتان را اضافه کنید و فروش را شروع کنید. پرداخت آنلاین، کارت‌به‌کارت، ارسال و مدیریت سفارش،
                 همه در یک داشبورد ساده.
               </Typography>
               <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ width: { xs: "100%", sm: "auto" } }}>
                 {user ? (
-                  <LinkButton href="/dashboard" variant="contained" size="large" sx={{ borderRadius: 999, px: 4, py: 1.4, fontSize: 16, boxShadow: "0 12px 28px rgba(79,70,229,0.35)" }}>
+                  <LinkButton href="/dashboard" variant="contained" size="large" sx={{ borderRadius: radius.pill, px: 4, py: 1.4, fontSize: 16, boxShadow: shadow.brand }}>
                     ادامه در داشبورد
                   </LinkButton>
                 ) : (
-                  <LinkButton href="/register" variant="contained" size="large" sx={{ borderRadius: 999, px: 4, py: 1.4, fontSize: 16, boxShadow: "0 12px 28px rgba(79,70,229,0.35)" }}>
+                  <LinkButton href="/register" variant="contained" size="large" sx={{ borderRadius: radius.pill, px: 4, py: 1.4, fontSize: 16, boxShadow: shadow.brand }}>
                     ساخت فروشگاه
                   </LinkButton>
                 )}
-                <LinkButton href="#themes" variant="outlined" size="large" sx={{ borderRadius: 999, px: 4, py: 1.4, fontSize: 16, bgcolor: "#fff" }}>
+                <LinkButton href="#themes" variant="outlined" size="large" sx={{ borderRadius: radius.pill, px: 4, py: 1.4, fontSize: 16, bgcolor: color.surface }}>
                   دیدن قالب‌ها
                 </LinkButton>
               </Stack>
               {user && (
-                <Typography sx={{ color: "#475569", fontSize: 14 }} data-testid="landing-signed-in">
+                <Typography sx={{ color: color.textSecondary, fontSize: 14 }} data-testid="landing-signed-in">
                   {user.name}، شما وارد حساب خود شده‌اید.
                 </Typography>
               )}
-              <Stack direction="row" sx={{ flexWrap: "wrap", gap: 2, justifyContent: { xs: "center", md: "flex-start" }, color: "#334155", fontSize: 14 }}>
+              <Stack direction="row" sx={{ flexWrap: "wrap", gap: 2, justifyContent: { xs: "center", md: "flex-start" }, color: palette.slate[700], fontSize: 14 }}>
                 {["بدون کدنویسی", "پرداخت به حساب خودتان", "پیش‌نویس تا زمان انتشار"].map((t) => (
                   <Stack key={t} direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
-                    <CheckCircleIcon sx={{ fontSize: 18, color: "#059669" }} />
+                    <CheckCircleIcon sx={{ fontSize: 18, color: color.success }} />
                     <span>{t}</span>
                   </Stack>
                 ))}
@@ -322,21 +323,21 @@ function Features() {
                 sx={{
                   height: "100%",
                   p: 3,
-                  bgcolor: "#fff",
+                  bgcolor: color.surface,
                   borderRadius: "18px",
-                  border: "1px solid rgba(15,23,42,0.07)",
+                  border: `1px solid ${color.border}`,
                   transition: "transform .2s ease, box-shadow .2s ease",
-                  "&:hover": { transform: "translateY(-3px)", boxShadow: "0 18px 40px rgba(15,23,42,0.08)" },
+                  "&:hover": { transform: "translateY(-3px)", boxShadow: shadow.md },
                   "@media (prefers-reduced-motion: reduce)": { transition: "none", "&:hover": { transform: "none" } },
                 }}
               >
-                <Box aria-hidden sx={{ width: 46, height: 46, borderRadius: "12px", bgcolor: "#eef2ff", color: INDIGO, display: "grid", placeItems: "center", mb: 2 }}>
+                <Box aria-hidden sx={{ width: 46, height: 46, borderRadius: "12px", bgcolor: color.primarySoft, color: INDIGO, display: "grid", placeItems: "center", mb: 2 }}>
                   {f.icon}
                 </Box>
                 <Typography component="h3" sx={{ fontWeight: 800, color: INK, fontSize: 17, mb: 1 }}>
                   {f.title}
                 </Typography>
-                <Typography sx={{ color: "#475569", lineHeight: 1.95, fontSize: 15 }}>{f.text}</Typography>
+                <Typography sx={{ color: color.textSecondary, lineHeight: 1.95, fontSize: 15 }}>{f.text}</Typography>
               </Box>
             </Grid>
           ))}
@@ -348,7 +349,7 @@ function Features() {
 
 function Themes({ user }: LandingProps) {
   return (
-    <Box component="section" aria-labelledby="themes-title" id="themes" sx={{ py: { xs: 8, md: 12 }, bgcolor: "#fff", scrollMarginTop: 72 }}>
+    <Box component="section" aria-labelledby="themes-title" id="themes" sx={{ py: { xs: 8, md: 12 }, bgcolor: color.surface, scrollMarginTop: 72 }}>
       <Container>
         <SectionHeading id="themes-title" eyebrow="قالب‌ها" title="قالبی که به کسب‌وکار شما می‌آید" text="هر قالب برای یک نوع فروشگاه طراحی شده و روی موبایل هم خوش‌دست است. بعد از انتخاب، رنگ و محتوا را به سلیقه‌ی خودتان تغییر دهید." />
         <Grid container spacing={2.5} component="ul" sx={{ listStyle: "none", p: 0, m: 0 }}>
@@ -358,10 +359,10 @@ function Themes({ user }: LandingProps) {
                 sx={{
                   borderRadius: "16px",
                   overflow: "hidden",
-                  border: "1px solid rgba(15,23,42,0.08)",
-                  bgcolor: "#f8fafc",
+                  border: `1px solid ${color.border}`,
+                  bgcolor: color.surfaceMuted,
                   transition: "box-shadow .2s ease",
-                  "&:hover": { boxShadow: "0 18px 40px rgba(15,23,42,0.12)" },
+                  "&:hover": { boxShadow: shadow.lg },
                   "&:hover img": { transform: "scale(1.04)" },
                   "@media (prefers-reduced-motion: reduce)": { "&:hover img": { transform: "none" } },
                 }}
@@ -382,14 +383,14 @@ function Themes({ user }: LandingProps) {
                   <Typography component="h3" sx={{ fontWeight: 800, color: INK }}>
                     {t.name}
                   </Typography>
-                  <Typography sx={{ fontSize: 13, color: "#475569" }}>{t.kind}</Typography>
+                  <Typography sx={{ fontSize: 13, color: color.textSecondary }}>{t.kind}</Typography>
                 </Stack>
               </Box>
             </Grid>
           ))}
         </Grid>
         <Stack sx={{ alignItems: "center", mt: 5 }}>
-          <LinkButton href={user ? "/dashboard/stores/new" : "/register"} variant="contained" size="large" sx={{ borderRadius: 999, px: 4 }}>
+          <LinkButton href={user ? "/dashboard/stores/new" : "/register"} variant="contained" size="large" sx={{ borderRadius: radius.pill, px: 4 }}>
             {user ? "ساخت فروشگاه با یکی از این قالب‌ها" : "شروع با یکی از این قالب‌ها"}
           </LinkButton>
         </Stack>
@@ -406,7 +407,7 @@ function Steps() {
         <Grid container spacing={3} component="ol" sx={{ listStyle: "none", p: 0, m: 0 }}>
           {STEPS.map((s, i) => (
             <Grid key={s.title} size={{ xs: 12, md: 4 }} component="li">
-              <Box sx={{ position: "relative", height: "100%", p: 3.5, borderRadius: "20px", bgcolor: "#fff", border: "1px solid rgba(15,23,42,0.07)" }}>
+              <Box sx={{ position: "relative", height: "100%", p: 3.5, borderRadius: "20px", bgcolor: color.surface, border: `1px solid ${color.border}` }}>
                 <Box
                   aria-hidden
                   sx={{
@@ -418,7 +419,7 @@ function Steps() {
                     fontWeight: 900,
                     fontSize: 20,
                     color: "#fff",
-                    background: `linear-gradient(135deg, ${INDIGO}, #7c3aed)`,
+                    background: gradient.brand,
                     mb: 2.5,
                   }}
                 >
@@ -427,7 +428,7 @@ function Steps() {
                 <Typography component="h3" sx={{ fontWeight: 800, color: INK, fontSize: 18, mb: 1 }}>
                   {s.title}
                 </Typography>
-                <Typography sx={{ color: "#475569", lineHeight: 1.95 }}>{s.text}</Typography>
+                <Typography sx={{ color: color.textSecondary, lineHeight: 1.95 }}>{s.text}</Typography>
               </Box>
             </Grid>
           ))}
@@ -445,14 +446,14 @@ function MadeForIran() {
         <Grid container spacing={{ xs: 4, md: 8 }} sx={{ alignItems: "center" }}>
           <Grid size={{ xs: 12, md: 5 }}>
             <Stack spacing={2}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: "center", color: "#a5b4fc", fontWeight: 700, fontSize: 14 }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center", color: palette.indigo[300], fontWeight: 700, fontSize: 14 }}>
                 <VerifiedUserIcon sx={{ fontSize: 18 }} />
                 <span>ساخته‌شده برای بازار ایران</span>
               </Stack>
               <Typography id="local-title" variant="h4" component="h2" sx={{ fontWeight: 800, fontSize: { xs: 26, md: 34 }, lineHeight: 1.5 }}>
                 جزئیاتی که فروش آنلاین در ایران لازم دارد، از قبل آماده است
               </Typography>
-              <Typography sx={{ color: "#cbd5e1", lineHeight: 2 }}>
+              <Typography sx={{ color: color.textInverseMuted, lineHeight: 2 }}>
                 لازم نیست چیزی را از قالب‌های خارجی بومی کنید؛ از واحد پول و تقویم تا درگاه پرداخت و نماد اعتماد، همه از روز اول در نظر گرفته
                 شده است.
               </Typography>
@@ -463,7 +464,7 @@ function MadeForIran() {
               {LOCAL.map((t) => (
                 <Grid key={t} size={{ xs: 12, sm: 6 }} component="li">
                   <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", p: 2, borderRadius: "14px", bgcolor: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)" }}>
-                    <CheckCircleIcon sx={{ color: "#34d399", fontSize: 20 }} />
+                    <CheckCircleIcon sx={{ color: palette.turquoise[500], fontSize: 20 }} />
                     <Typography sx={{ fontSize: 15 }}>{t}</Typography>
                   </Stack>
                 </Grid>
@@ -487,9 +488,9 @@ function Faq() {
               key={q}
               component="details"
               sx={{
-                bgcolor: "#fff",
+                bgcolor: color.surface,
                 borderRadius: "14px",
-                border: "1px solid rgba(15,23,42,0.08)",
+                border: `1px solid ${color.border}`,
                 "&[open] .faq-icon": { transform: "rotate(180deg)" },
               }}
             >
@@ -511,9 +512,9 @@ function Faq() {
                 }}
               >
                 {q}
-                <ExpandMoreIcon className="faq-icon" aria-hidden sx={{ color: "#64748b", transition: "transform .2s ease" }} />
+                <ExpandMoreIcon className="faq-icon" aria-hidden sx={{ color: color.textMuted, transition: "transform .2s ease" }} />
               </Box>
-              <Typography sx={{ px: 2.5, pb: 2.5, color: "#475569", lineHeight: 2 }}>{a}</Typography>
+              <Typography sx={{ px: 2.5, pb: 2.5, color: color.textSecondary, lineHeight: 2 }}>{a}</Typography>
             </Box>
           ))}
         </Stack>
@@ -535,7 +536,7 @@ function FinalCta({ user }: LandingProps) {
             py: { xs: 6, md: 8 },
             textAlign: "center",
             color: "#fff",
-            background: `linear-gradient(135deg, ${INDIGO} 0%, #6d28d9 100%)`,
+            background: gradient.brand,
           }}
         >
           <Box aria-hidden sx={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
@@ -543,14 +544,14 @@ function FinalCta({ user }: LandingProps) {
             <Typography id="cta-title" variant="h4" component="h2" sx={{ fontWeight: 900, fontSize: { xs: 26, md: 36 }, lineHeight: 1.5 }}>
               {user ? "فروشگاهتان منتظر شماست" : "همین امروز فروشگاهتان را راه بیندازید"}
             </Typography>
-            <Typography sx={{ color: "#e0e7ff", fontSize: { xs: 15, md: 18 }, maxWidth: 560, lineHeight: 2 }}>
+            <Typography sx={{ color: palette.indigo[100], fontSize: { xs: 15, md: 18 }, maxWidth: 560, lineHeight: 2 }}>
               {user ? "به داشبورد برگردید و کار را از همان‌جا که مانده بود ادامه دهید." : "ثبت‌نام کنید، قالب را انتخاب کنید و اولین محصولتان را اضافه کنید."}
             </Typography>
             <LinkButton
               href={user ? "/dashboard" : "/register"}
               variant="contained"
               size="large"
-              sx={{ borderRadius: 999, px: 5, py: 1.4, fontSize: 16, bgcolor: "#fff", color: "#3730a3", "&:hover": { bgcolor: "#eef2ff" } }}
+              sx={{ borderRadius: radius.pill, px: 5, py: 1.4, fontSize: 16, bgcolor: color.surface, color: color.primaryActive, "&:hover": { bgcolor: color.primarySoft } }}
             >
               {user ? "رفتن به داشبورد" : "ساخت فروشگاه"}
             </LinkButton>
