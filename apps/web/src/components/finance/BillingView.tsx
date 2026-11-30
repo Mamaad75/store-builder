@@ -10,12 +10,9 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import DataTable, { type DataColumn } from "@/components/ui/DataTable";
+import { useLocalTable } from "@/components/ui/useLocalTable";
 import { quotePurchase } from "@store-builder/shared/modules/billing/billing";
 import { getBilling, payPlan, type StoreBillingDto } from "@/client/api";
 import { goToGateway } from "@/client/shop";
@@ -161,66 +158,84 @@ export default function BillingView({ storeId }: { storeId: string }) {
       {b.payments.length > 0 && (
         <Box component="section" aria-labelledby="payments-h">
           <Typography id="payments-h" variant="subtitle1" component="h3" sx={{ fontWeight: 700, mb: 1 }}>پرداخت‌های درگاه</Typography>
-          <Paper variant="outlined" sx={{ overflowX: "auto" }}>
-            <Table size="small" aria-label="پرداخت‌های درگاه">
-              <TableHead>
-                <TableRow>
-                  <TableCell scope="col">تاریخ</TableCell>
-                  <TableCell scope="col">بابت</TableCell>
-                  <TableCell scope="col">مبلغ</TableCell>
-                  <TableCell scope="col">وضعیت</TableCell>
-                  <TableCell scope="col">کد پیگیری</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {b.payments.map((p) => (
-                  <TableRow key={p.id} data-testid="payment-row">
-                    <TableCell component="th" scope="row">{date(p.createdAt)}</TableCell>
-                    <TableCell>{paymentTitle(p)}</TableCell>
-                    <TableCell>{toman(p.amountToman)}</TableCell>
-                    <TableCell><Chip size="small" color={PAYMENT_STATUS_COLORS[p.status]} variant={p.status === "PAID" ? "filled" : "outlined"} label={PAYMENT_STATUS_LABELS[p.status]} /></TableCell>
-                    <TableCell dir="ltr" sx={{ textAlign: "right" }}>{p.refId ?? "—"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Paper>
+          <PaymentsTable payments={b.payments} />
         </Box>
       )}
 
       <Box component="section" aria-labelledby="purchases-h">
         <Typography id="purchases-h" variant="subtitle1" component="h3" sx={{ fontWeight: 700, mb: 1 }}>خریدهای ثبت‌شده</Typography>
-        {b.purchases.length === 0 ? (
-          <Typography color="text.secondary">هنوز خریدی ثبت نشده است.</Typography>
-        ) : (
-          <Paper variant="outlined" sx={{ overflowX: "auto" }}>
-            <Table size="small" aria-label="خریدهای ثبت‌شده">
-              <TableHead>
-                <TableRow>
-                  <TableCell scope="col">تاریخ</TableCell>
-                  <TableCell scope="col">پلن</TableCell>
-                  <TableCell scope="col">قیمت</TableCell>
-                  <TableCell scope="col">تخفیف</TableCell>
-                  <TableCell scope="col">از کیف پول</TableCell>
-                  <TableCell scope="col">پرداخت‌شده</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {b.purchases.map((p) => (
-                  <TableRow key={p.id} data-testid="purchase-row">
-                    <TableCell component="th" scope="row">{date(p.createdAt)}</TableCell>
-                    <TableCell>{p.planName}</TableCell>
-                    <TableCell>{toman(p.priceToman)}</TableCell>
-                    <TableCell>{p.discountToman ? toman(p.discountToman) : "—"}</TableCell>
-                    <TableCell>{p.walletUsedToman ? toman(p.walletUsedToman) : "—"}</TableCell>
-                    <TableCell>{toman(p.cashToman)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Paper>
-        )}
+        <PurchasesTable purchases={b.purchases} />
       </Box>
     </Stack>
+  );
+}
+
+const PAYMENT_COLUMNS: DataColumn[] = [
+  { key: "date", label: "تاریخ", nowrap: true, primary: true },
+  { key: "what", label: "بابت" },
+  { key: "amount", label: "مبلغ", nowrap: true },
+  { key: "status", label: "وضعیت" },
+  { key: "ref", label: "کد پیگیری", nowrap: true },
+];
+
+function PaymentsTable({ payments }: { payments: StoreBillingDto["payments"] }) {
+  const t = useLocalTable(payments, (p) => `${paymentTitle(p)} ${p.refId ?? ""}`, 10);
+  return (
+    <DataTable
+      ariaLabel="پرداخت‌های درگاه"
+      columns={PAYMENT_COLUMNS}
+      rows={
+        t.pageItems?.map((p) => ({
+          id: p.id,
+          testId: "payment-row",
+          cells: {
+            date: date(p.createdAt),
+            what: paymentTitle(p),
+            amount: toman(p.amountToman),
+            status: <Chip size="small" color={PAYMENT_STATUS_COLORS[p.status]} variant={p.status === "PAID" ? "filled" : "outlined"} label={PAYMENT_STATUS_LABELS[p.status]} />,
+            ref: <span dir="ltr">{p.refId ?? "—"}</span>,
+          },
+        })) ?? null
+      }
+      search={payments.length > 5 ? { mode: "local", value: t.query, onChange: t.setQuery, placeholder: "جست‌وجو در بابت یا کد پیگیری" } : undefined}
+      emptyText="پرداختی با این جست‌وجو پیدا نشد."
+      pagination={{ mode: "pages", page: t.page, pageCount: t.pageCount, onChange: t.setPage }}
+    />
+  );
+}
+
+const PURCHASE_COLUMNS: DataColumn[] = [
+  { key: "date", label: "تاریخ", nowrap: true, primary: true },
+  { key: "plan", label: "پلن" },
+  { key: "price", label: "قیمت", nowrap: true },
+  { key: "discount", label: "تخفیف", nowrap: true },
+  { key: "wallet", label: "از کیف پول", nowrap: true },
+  { key: "cash", label: "پرداخت‌شده", nowrap: true },
+];
+
+function PurchasesTable({ purchases }: { purchases: StoreBillingDto["purchases"] }) {
+  const t = useLocalTable(purchases, (p) => p.planName, 10);
+  return (
+    <DataTable
+      ariaLabel="خریدهای ثبت‌شده"
+      columns={PURCHASE_COLUMNS}
+      rows={
+        t.pageItems?.map((p) => ({
+          id: p.id,
+          testId: "purchase-row",
+          cells: {
+            date: date(p.createdAt),
+            plan: p.planName,
+            price: toman(p.priceToman),
+            discount: p.discountToman ? toman(p.discountToman) : "—",
+            wallet: p.walletUsedToman ? toman(p.walletUsedToman) : "—",
+            cash: toman(p.cashToman),
+          },
+        })) ?? null
+      }
+      search={purchases.length > 5 ? { mode: "local", value: t.query, onChange: t.setQuery, placeholder: "جست‌وجو در نام پلن" } : undefined}
+      emptyText={t.query ? "خریدی با این جست‌وجو پیدا نشد." : "هنوز خریدی ثبت نشده است."}
+      pagination={{ mode: "pages", page: t.page, pageCount: t.pageCount, onChange: t.setPage }}
+    />
   );
 }

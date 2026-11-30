@@ -8,13 +8,12 @@ import Chip from "@mui/material/Chip";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import Tab from "@mui/material/Tab";
-import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { ANNOUNCEMENT_LINKS, ANNOUNCEMENT_LINK_LABELS, ANNOUNCEMENT_MAX, INFO_PAGE_KEYS, INFO_PAGE_LABELS, INFO_PAGE_MAX, INFO_PAGE_STARTERS, type Announcement, type AnnouncementLink, type InfoPageKey, type InfoPages } from "@store-builder/shared/modules/stores/info-pages";
 import { updateStore } from "@/client/api";
 import { failText } from "@/components/orders/labels";
+import AppTabs from "@/components/ui/AppTabs";
 
 type Msg = { ok: boolean; text: string } | null;
 const SAVED = "ذخیره شد. برای دیدن در سایت، فروشگاه را از بخش «انتشار» منتشر کنید.";
@@ -75,9 +74,12 @@ export default function InfoPagesEditor({ storeId, pages, announcement }: { stor
 
       <Paper variant="outlined" component="section" aria-labelledby="pages-h" sx={{ p: { xs: 2, md: 3 } }}>
         <Typography id="pages-h" variant="subtitle1" component="h3" sx={{ fontWeight: 700, mb: 1 }}>صفحه‌ها</Typography>
-        <Tabs value={tab} onChange={(_, v: InfoPageKey) => { setTab(v); setPageMsg(null); }} variant="scrollable" scrollButtons="auto" aria-label="صفحه‌های اطلاعاتی">
-          {INFO_PAGE_KEYS.map((k) => <Tab key={k} value={k} label={INFO_PAGE_LABELS[k]} icon={has(k) ? <Chip size="small" color="success" label="دارد" /> : undefined} iconPosition="end" />)}
-        </Tabs>
+        <AppTabs
+          ariaLabel="صفحه‌های اطلاعاتی"
+          value={tab}
+          onChange={(v: InfoPageKey) => { setTab(v); setPageMsg(null); }}
+          items={INFO_PAGE_KEYS.map((k) => ({ value: k, label: INFO_PAGE_LABELS[k], badge: has(k) ? <Chip size="small" color="success" label="دارد" sx={{ height: 20 }} /> : undefined }))}
+        />
         <Box role="tabpanel" sx={{ mt: 2 }}>
           {pageMsg && <Alert severity={pageMsg.ok ? "success" : "error"} role={pageMsg.ok ? "status" : "alert"} sx={{ mb: 2 }}>{pageMsg.text}</Alert>}
           <TextField

@@ -12,15 +12,14 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import Switch from "@mui/material/Switch";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import AddRounded from "@mui/icons-material/AddRounded";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import DataTable, { type DataColumn } from "@/components/ui/DataTable";
+import { useLocalTable } from "@/components/ui/useLocalTable";
 import { DISCOUNT_TYPE_LABELS, type DiscountScope, type DiscountType } from "@store-builder/shared/modules/discounts/discounts";
 import { ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { createDiscount, deleteDiscount, getCategories, getDiscounts, searchProducts, updateDiscount, type DiscountDto } from "@/client/api";
@@ -58,6 +57,15 @@ function valueLabel(d: Pick<DiscountDto, "type" | "value" | "maxDiscount">) {
   if (d.type === "FIXED") return toman(d.value);
   return `${d.value.toLocaleString("fa-IR")}٪${d.maxDiscount !== null ? ` تا ${toman(d.maxDiscount)}` : ""}`;
 }
+
+const COLUMNS: DataColumn[] = [
+  { key: "code", label: "کد", primary: true },
+  { key: "value", label: "تخفیف", nowrap: true },
+  { key: "conditions", label: "شرایط" },
+  { key: "used", label: "استفاده", nowrap: true },
+  { key: "active", label: "فعال" },
+  { key: "actions", label: "عملیات", align: "end", noMobileLabel: true },
+];
 
 /**
  * Phase 5.1: the store's discount codes. One code per order; percentage (with a cap), fixed or free shipping; dates, minimum order,
@@ -104,58 +112,53 @@ export default function DiscountsManager({ storeId }: { storeId: string }) {
       },
     });
 
-  if (!list) return error ? <Alert severity="error">{error}</Alert> : <Typography color="text.secondary">در حال بارگذاری…</Typography>;
+  const conditions = (d: DiscountDto) =>
+    [
+      d.minOrder !== null ? `حداقل خرید ${toman(d.minOrder)}` : null,
+      d.scope === "PRODUCTS" ? `${d.scopeIds.length.toLocaleString("fa-IR")} محصول` : d.scope === "CATEGORIES" ? `${d.scopeIds.length.toLocaleString("fa-IR")} دسته` : null,
+      d.firstOrderOnly ? "فقط خرید اول" : null,
+      d.perCustomerLimit !== null ? `هر مشتری ${d.perCustomerLimit.toLocaleString("fa-IR")} بار` : null,
+      d.endsAt ? `تا ${date(d.endsAt)}` : null,
+      d.startsAt && new Date(d.startsAt) > new Date() ? `از ${date(d.startsAt)}` : null,
+    ]
+      .filter(Boolean)
+      .join("، ") || "بدون شرط";
+  const table = useLocalTable(list, (d) => `${d.code} ${d.title}`, 10);
+  const rows =
+    table.pageItems?.map((d) => ({
+      id: d.id,
+      cells: {
+        code: (
+          <Box>
+            <Typography dir="ltr" component="span" sx={{ display: "block", fontFamily: "monospace", fontWeight: 700, textAlign: "end" }}>{d.code}</Typography>
+            {d.title && <Typography variant="body2" color="text.secondary">{d.title}</Typography>}
+          </Box>
+        ),
+        value: valueLabel(d),
+        conditions: <Typography variant="body2" color="text.secondary">{conditions(d)}</Typography>,
+        used: `${d.used.toLocaleString("fa-IR")}${d.usageLimit !== null ? ` از ${d.usageLimit.toLocaleString("fa-IR")}` : ""}`,
+        active: <Switch checked={d.active} onChange={() => toggle(d)} slotProps={{ input: { "aria-label": `فعال بودن ${d.code}` } }} />,
+        actions: (
+          <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+            <Button size="small" variant="outlined" startIcon={<EditOutlined fontSize="small" />} onClick={() => edit(d)} aria-label={`ویرایش ${d.code}`}>ویرایش</Button>
+            <Button size="small" color="error" startIcon={<DeleteOutlineRounded fontSize="small" />} onClick={() => remove(d)} aria-label={`حذف ${d.code}`}>حذف</Button>
+          </Box>
+        ),
+      },
+    })) ?? null;
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
-      {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
-      <Box><Button variant="contained" onClick={() => setEditing({ id: null, form: EMPTY })}>کد تخفیف تازه</Button></Box>
-      {list.length === 0 ? (
-        <Paper variant="outlined" sx={{ p: 3 }}><Typography color="text.secondary">هنوز کد تخفیفی نساخته‌اید.</Typography></Paper>
-      ) : (
-        <Paper variant="outlined" sx={{ overflowX: "auto" }}>
-          <Table size="small" aria-label="کدهای تخفیف">
-            <TableHead>
-              <TableRow>
-                <TableCell>کد</TableCell>
-                <TableCell>تخفیف</TableCell>
-                <TableCell>شرایط</TableCell>
-                <TableCell>استفاده</TableCell>
-                <TableCell>فعال</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {list.map((d) => (
-                <TableRow key={d.id}>
-                  <TableCell>
-                    <Typography dir="ltr" sx={{ fontFamily: "monospace", fontWeight: 700 }}>{d.code}</Typography>
-                    {d.title && <Typography variant="body2" color="text.secondary">{d.title}</Typography>}
-                  </TableCell>
-                  <TableCell>{valueLabel(d)}</TableCell>
-                  <TableCell>
-                    <Typography variant="body2" color="text.secondary">
-                      {[
-                        d.minOrder !== null ? `حداقل خرید ${toman(d.minOrder)}` : null,
-                        d.scope === "PRODUCTS" ? `${d.scopeIds.length.toLocaleString("fa-IR")} محصول` : d.scope === "CATEGORIES" ? `${d.scopeIds.length.toLocaleString("fa-IR")} دسته` : null,
-                        d.firstOrderOnly ? "فقط خرید اول" : null,
-                        d.perCustomerLimit !== null ? `هر مشتری ${d.perCustomerLimit.toLocaleString("fa-IR")} بار` : null,
-                        d.endsAt ? `تا ${date(d.endsAt)}` : null,
-                        d.startsAt && new Date(d.startsAt) > new Date() ? `از ${date(d.startsAt)}` : null,
-                      ].filter(Boolean).join("، ") || "بدون شرط"}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>{d.used.toLocaleString("fa-IR")}{d.usageLimit !== null ? ` از ${d.usageLimit.toLocaleString("fa-IR")}` : ""}</TableCell>
-                  <TableCell><Switch checked={d.active} onChange={() => toggle(d)} slotProps={{ input: { "aria-label": `فعال بودن ${d.code}` } }} /></TableCell>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>
-                    <Button size="small" onClick={() => edit(d)}>ویرایش</Button>
-                    <Button size="small" color="error" onClick={() => remove(d)}>حذف</Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Paper>
-      )}
+      {error && list && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
+      <DataTable
+        ariaLabel="کدهای تخفیف"
+        columns={COLUMNS}
+        rows={rows}
+        error={!list ? error : null}
+        search={{ mode: "local", value: table.query, onChange: table.setQuery, placeholder: "جست‌وجو در کد یا عنوان" }}
+        toolbar={<Button variant="contained" startIcon={<AddRounded />} onClick={() => setEditing({ id: null, form: EMPTY })}>کد تخفیف تازه</Button>}
+        emptyText={table.query ? "کدی با این جست‌وجو پیدا نشد." : "هنوز کد تخفیفی نساخته‌اید."}
+        pagination={{ mode: "pages", page: table.page, pageCount: table.pageCount, onChange: table.setPage }}
+      />
       {editing && <DiscountDialog storeId={storeId} id={editing.id} initial={editing.form} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await load(); }} />}
     </Box>
   );

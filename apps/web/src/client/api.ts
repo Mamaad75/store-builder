@@ -153,7 +153,7 @@ export const replaceShippingMethods = (storeId: string, methods: unknown[]) => s
 // ---- phase 3.3b: the store's customers (personal data: owner and manager)
 export type CustomerRow = { id: string; phone: string; name: string | null; phoneVerifiedAt: string | null; lastLoginAt: string | null; createdAt: string };
 export type CustomerStats = { customerId: string; orders: number; spent: number; lastOrderAt: string | null };
-export const listCustomers = (storeId: string, before?: string) => send<CustomerRow[]>("GET", `${store(storeId)}/customers`, { query: { before, limit: "50" } });
+export const listCustomers = (storeId: string, before?: string, q?: string) => send<CustomerRow[]>("GET", `${store(storeId)}/customers`, { query: { before, q: q || undefined, limit: "50" } });
 export const customerStats = (storeId: string, ids: string[]) => send<CustomerStats[]>("GET", `${store(storeId)}/orders/customer-stats`, { query: { ids: ids.join(",") } });
 
 // support requests (tickets) to the platform

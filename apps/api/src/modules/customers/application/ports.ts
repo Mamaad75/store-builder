@@ -27,8 +27,8 @@ export interface CustomerRepository {
   register(storeId: string, phone: string, name: string, passwordHash: string, now: Date): Promise<CustomerView | "exists">;
   recordLogin(storeId: string, id: string, now: Date): Promise<void>;
   find(storeId: string, id: string): Promise<CustomerView | null>;
-  /** Newest first; `before` = createdAt of the last row seen (keyset). */
-  list(storeId: string, o: { before?: Date; limit: number }): Promise<CustomerView[]>;
+  /** Newest first; `before` = createdAt of the last row seen (keyset); `search` narrows by part of the phone or the name. */
+  list(storeId: string, o: { before?: Date; limit: number; search?: { phone?: string; name?: string } }): Promise<CustomerView[]>;
   /** Ends every session of the customer. */
   bumpAuthVersion(storeId: string, id: string): Promise<void>;
 }

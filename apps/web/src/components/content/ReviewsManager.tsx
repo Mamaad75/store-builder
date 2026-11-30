@@ -8,14 +8,13 @@ import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
-import Tab from "@mui/material/Tab";
-import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { REPLY_MAX, REVIEW_STATUSES, REVIEW_STATUS_LABELS, type ReviewStatus } from "@store-builder/shared/modules/reviews/reviews";
 import { getReviews, replyReview, setReviewStatus, type StoreReviewDto } from "@/client/api";
 import { date, failText } from "@/components/orders/labels";
 import { color, palette } from "@/theme/tokens";
+import AppTabs from "@/components/ui/AppTabs";
 
 const PAGE = 50;
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -107,10 +106,12 @@ export default function ReviewsManager({ storeId }: { storeId: string }) {
         <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>نظرات خریداران</Typography>
         <Typography variant="body2" color="text.secondary">نظر تازه تا تأیید شما در فروشگاه دیده نمی‌شود. خریدار با حساب خودش در فروشگاه نظر می‌دهد؛ شمارهٔ تلفنش هرگز نمایش داده نمی‌شود.</Typography>
       </Box>
-      <Tabs value={status} onChange={(_, v) => { setRows(null); setStatus(v); }} aria-label="وضعیت نظرها" variant="scrollable" scrollButtons="auto">
-        {REVIEW_STATUSES.map((s) => <Tab key={s} value={s} label={REVIEW_STATUS_LABELS[s]} />)}
-        <Tab value="all" label="همه" />
-      </Tabs>
+      <AppTabs
+        ariaLabel="وضعیت نظرها"
+        value={status}
+        onChange={(v) => { setRows(null); setStatus(v); }}
+        items={[...REVIEW_STATUSES.map((st) => ({ value: st, label: REVIEW_STATUS_LABELS[st] })), { value: "all" as const, label: "همه" }]}
+      />
       {error && <Alert severity="error">{error}</Alert>}
       {!rows && !error && <Skeleton variant="rounded" height={96} />}
       {rows && rows.length === 0 && <Typography color="text.secondary">نظری در این وضعیت نیست.</Typography>}

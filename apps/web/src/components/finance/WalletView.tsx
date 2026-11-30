@@ -8,12 +8,9 @@ import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import DataTable, { type DataColumn } from "@/components/ui/DataTable";
+import { useLocalTable } from "@/components/ui/useLocalTable";
 import { TOPUP_MAX_TOMAN, TOPUP_MIN_TOMAN, WALLET_KIND_LABELS } from "@store-builder/shared/modules/billing/billing";
 import { digitsToAscii } from "@store-builder/shared/lib/text";
 import { getWallet, topUpWallet, type WalletDto } from "@/client/api";
@@ -85,35 +82,44 @@ export default function WalletView({ storeId }: { storeId: string }) {
       </Paper>
       <Box component="section" aria-labelledby="ledger-h">
         <Typography id="ledger-h" variant="subtitle1" component="h3" sx={{ fontWeight: 700, mb: 1 }}>تراکنش‌ها</Typography>
-        {w.entries.length === 0 ? (
-          <Typography color="text.secondary">هنوز تراکنشی ندارید.</Typography>
-        ) : (
-          <Paper variant="outlined" sx={{ overflowX: "auto" }}>
-            <Table size="small" aria-label="تراکنش‌های کیف پول">
-              <TableHead>
-                <TableRow>
-                  <TableCell scope="col">تاریخ</TableCell>
-                  <TableCell scope="col">شرح</TableCell>
-                  <TableCell scope="col">مبلغ</TableCell>
-                  <TableCell scope="col">موجودی پس از آن</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {w.entries.map((e) => (
-                  <TableRow key={e.id} data-testid="wallet-row">
-                    <TableCell component="th" scope="row">{date(e.createdAt)}</TableCell>
-                    <TableCell>{WALLET_KIND_LABELS[e.kind]}{e.note ? ` — ${e.note}` : ""}</TableCell>
-                    <TableCell sx={{ color: e.amountToman > 0 ? "success.dark" : "error.dark", fontWeight: 700 }}>
-                      <bdi>{e.amountToman > 0 ? "+" : "−"}{toman(Math.abs(e.amountToman))}</bdi>
-                    </TableCell>
-                    <TableCell>{toman(e.balanceAfter)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Paper>
-        )}
+        <LedgerTable entries={w.entries} />
       </Box>
     </Stack>
+  );
+}
+
+const LEDGER_COLUMNS: DataColumn[] = [
+  { key: "date", label: "تاریخ", nowrap: true, primary: true },
+  { key: "what", label: "شرح" },
+  { key: "amount", label: "مبلغ", nowrap: true },
+  { key: "balance", label: "موجودی پس از آن", nowrap: true },
+];
+
+function LedgerTable({ entries }: { entries: WalletDto["entries"] }) {
+  const t = useLocalTable(entries, (e) => `${WALLET_KIND_LABELS[e.kind]} ${e.note ?? ""}`, 10);
+  return (
+    <DataTable
+      ariaLabel="تراکنش‌های کیف پول"
+      columns={LEDGER_COLUMNS}
+      rows={
+        t.pageItems?.map((e) => ({
+          id: e.id,
+          testId: "wallet-row",
+          cells: {
+            date: date(e.createdAt),
+            what: `${WALLET_KIND_LABELS[e.kind]}${e.note ? ` — ${e.note}` : ""}`,
+            amount: (
+              <Box component="span" sx={{ color: e.amountToman > 0 ? "success.dark" : "error.dark", fontWeight: 700 }}>
+                <bdi>{e.amountToman > 0 ? "+" : "−"}{toman(Math.abs(e.amountToman))}</bdi>
+              </Box>
+            ),
+            balance: toman(e.balanceAfter),
+          },
+        })) ?? null
+      }
+      search={entries.length > 5 ? { mode: "local", value: t.query, onChange: t.setQuery, placeholder: "جست‌وجو در شرح تراکنش" } : undefined}
+      emptyText={t.query ? "تراکنشی با این جست‌وجو پیدا نشد." : "هنوز تراکنشی ندارید."}
+      pagination={{ mode: "pages", page: t.page, pageCount: t.pageCount, onChange: t.setPage }}
+    />
   );
 }

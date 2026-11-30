@@ -11,17 +11,14 @@ import Chip from "@mui/material/Chip";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { domainErrorMessage } from "@store-builder/shared/errors/registry";
 import { ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { createInvite, findPlatformUser, listInvites, recoverUser, revokeInvite, updatePlatformSettings, type InviteRow, type PlatformUser } from "@/client/platform-api";
 import { transportState } from "@/client/guard";
+import DataTable, { type DataColumn } from "@/components/ui/DataTable";
+import { useLocalTable } from "@/components/ui/useLocalTable";
 
 const ltr = { htmlInput: { dir: "ltr" as const } };
 const STATUS: Record<InviteRow["status"], { label: string; color: "success" | "default" | "warning" | "error" }> = {
@@ -141,35 +138,9 @@ function Invites() {
         </Alert>
       )}
       {msg.error && <Alert severity="error" role="alert" sx={{ mt: 1 }}>{msg.error}</Alert>}
-      {rows && rows.length > 0 && (
-        <Box sx={{ overflowX: "auto", mt: 2 }} tabIndex={0} role="region" aria-label="فهرست کدهای دعوت">
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>یادداشت</TableCell>
-                <TableCell>ساخته‌شده</TableCell>
-                <TableCell>انقضا</TableCell>
-                <TableCell>وضعیت</TableCell>
-                <TableCell>استفاده‌کننده</TableCell>
-                <TableCell><Box component="span" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>کارها</Box></TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>{r.note || "—"}</TableCell>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>{date(r.createdAt)}</TableCell>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>{date(r.expiresAt)}</TableCell>
-                  <TableCell><Chip size="small" color={STATUS[r.status].color} label={STATUS[r.status].label} /></TableCell>
-                  <TableCell dir="ltr">{r.usedBy ?? "—"}</TableCell>
-                  <TableCell>{r.status === "active" && <Button size="small" color="error" onClick={() => void revoke(r.id)}>باطل کردن</Button>}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Box>
-      )}
-      {rows && rows.length === 0 && <Typography color="text.secondary" sx={{ mt: 2 }}>هنوز کد دعوتی ساخته نشده است.</Typography>}
+      <Box sx={{ mt: 2 }}>
+        <InvitesTable rows={rows} onRevoke={(id) => void revoke(id)} />
+      </Box>
     </Section>
   );
 }
@@ -259,5 +230,40 @@ function Recovery() {
       )}
       {msg.error && <Alert severity="error" role="alert" sx={{ mt: 1 }}>{msg.error}</Alert>}
     </Section>
+  );
+}
+
+const INVITE_COLUMNS: DataColumn[] = [
+  { key: "note", label: "یادداشت", primary: true },
+  { key: "created", label: "ساخته‌شده", nowrap: true },
+  { key: "expires", label: "انقضا", nowrap: true },
+  { key: "status", label: "وضعیت" },
+  { key: "usedBy", label: "استفاده‌کننده", nowrap: true },
+  { key: "actions", label: "عملیات", align: "end", noMobileLabel: true },
+];
+
+function InvitesTable({ rows, onRevoke }: { rows: InviteRow[] | null; onRevoke: (id: string) => void }) {
+  const t = useLocalTable(rows, (r) => `${r.note ?? ""} ${r.usedBy ?? ""} ${STATUS[r.status].label}`, 10);
+  return (
+    <DataTable
+      ariaLabel="فهرست کدهای دعوت"
+      columns={INVITE_COLUMNS}
+      rows={
+        t.pageItems?.map((r) => ({
+          id: r.id,
+          cells: {
+            note: r.note || "—",
+            created: date(r.createdAt),
+            expires: date(r.expiresAt),
+            status: <Chip size="small" color={STATUS[r.status].color} label={STATUS[r.status].label} />,
+            usedBy: <span dir="ltr">{r.usedBy ?? "—"}</span>,
+            actions: r.status === "active" ? <Button size="small" color="error" onClick={() => onRevoke(r.id)}>باطل کردن</Button> : null,
+          },
+        })) ?? null
+      }
+      search={{ mode: "local", value: t.query, onChange: t.setQuery, placeholder: "جست‌وجو در یادداشت یا استفاده‌کننده" }}
+      emptyText={t.query ? "کدی با این جست‌وجو پیدا نشد." : "هنوز کد دعوتی ساخته نشده است."}
+      pagination={{ mode: "pages", page: t.page, pageCount: t.pageCount, onChange: t.setPage }}
+    />
   );
 }

@@ -76,6 +76,37 @@ All text colours reach WCAG 2.2 AA (4.5:1) on both white and the page background
 - The active page has a filled indigo icon tile and `aria-current="page"`.
 - The `sidebar.*` tokens define the deep-indigo surface. Text reaches 4.5:1 and the white focus ring 3:1; both are tested.
 
+## Tables and tabs (shared components)
+
+**`components/ui/DataTable`** is the only table for lists.
+
+- **Layout:**
+  - a toolbar with search, filters and actions;
+  - a clean table on desktop;
+  - **one card per row on phones**, from the same markup with labels beside the values, so links and buttons exist once;
+  - loading skeletons, an empty state, and an optional summary line.
+- **Cells** are ready-made nodes. Server pages pass server-rendered content (links, forms), and client pages their own controls.
+- **Search:**
+  - `local`: lists loaded in full;
+  - `remote`: debounced; Enter searches at once;
+  - `url`: a plain GET form that works without JavaScript and keeps filters in the URL.
+- **Pagination:**
+  - `pages`: known page count;
+  - `url`: page links;
+  - `cursor`: newest-first keyset APIs. `useCursorPages` keeps the cursor of every visited page, so "previous" re-asks for exactly that page.
+- **Helpers:**
+  - `useLocalTable`: search and pages for small lists. Arabic kaf and yeh and Persian or Arabic digits match their Persian or Latin forms.
+  - `InlineEditCell`: a value edited in the row itself. The pencil opens the field; Enter or the tick saves, Escape or the cross cancels. Product price and stock use it.
+  - Row edit actions open the page's own dialog or detail page.
+- **Used by:** orders, customers, products, discount codes, activity log, wallet, billing, and the platform's users, stores, admins, rates and invitations.
+  - The product **variants editor** stays a form grid: it edits many cells at once and is not a list.
+
+**`components/ui/AppTabs`** is the only tab bar.
+- A soft segmented track; the selected tab is a raised white pill.
+- An optional count or badge per tab.
+- It scrolls sideways when the tabs do not fit, and keeps MUI's tablist roles and arrow-key navigation.
+- Used by the order statuses, the review statuses and the store information pages.
+
 ## Typography
 
 - **Body and UI text:** Vazirmatn (variable).

@@ -47,7 +47,7 @@ test("platform admin: dashboard figures, accounts, a store's detail, and the act
   // accounts: search, then the detail with the store
   await s.goto("/platform/users");
   await s.getByRole("textbox", { name: "نام کاربری یا نام" }).fill(username.toUpperCase());
-  await s.getByRole("button", { name: "جستجو" }).click();
+  await s.getByRole("textbox", { name: "نام کاربری یا نام" }).press("Enter");
   await expect(s.getByTestId("account-row")).toHaveCount(1);
   await clean(s, "users");
   await s.getByTestId("account-row").getByRole("link").click();
