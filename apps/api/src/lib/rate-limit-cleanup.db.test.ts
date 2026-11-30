@@ -39,9 +39,12 @@ describe("cleanupExpiredBuckets", () => {
       cleanupExpiredBuckets(),
       limiter.consume("live", { limit: 5, windowSeconds: 60 }),
     ]);
-    expect(a + b).toBe(1500);
+    // consume() may also start its own throttled background cleanup (maybeCleanupExpiredBuckets) in this process, which competes
+    // for the same rows; SKIP LOCKED means each row is deleted by exactly one of the three. So the two explicit runs delete at most
+    // all 1500, and once the background run has finished every expired row is gone while the live bucket remains.
+    expect(a + b).toBeLessThanOrEqual(1500);
     expect(hit.allowed).toBe(true);
-    expect(await count()).toBe(1); // only the live bucket remains
+    await expect.poll(() => count(), { timeout: 10_000 }).toBe(1); // only the live bucket remains
   });
 
   it("does not remove an expired bucket's correctness: next hit starts a fresh window", async () => {
