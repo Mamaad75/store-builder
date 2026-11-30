@@ -1,0 +1,5 @@
+# TEST SERVER ONLY: certificates from Caddy's own CA (no domain of our own, so no public certificate). Trust the root CA once on the
+# test computer (deploy/test-server/README.md, step 8).
+(tls_config) {
+	tls internal
+}

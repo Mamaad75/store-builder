@@ -1,0 +1,9 @@
+# TEST SERVER ONLY: the MinIO bucket, public and READ-ONLY (images in pages). Uploads happen server-side, from the API, over the internal
+# network. A more specific host than *.{$APP_ROOT_DOMAIN}, so it wins over the store wildcard.
+media.{$APP_ROOT_DOMAIN} {
+	import tls_config
+	header -Server
+	@notRead not method GET HEAD
+	respond @notRead 405
+	reverse_proxy minio:9000
+}
