@@ -45,7 +45,8 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { color, gradient, radius, sidebar } from '@/theme/tokens';
+import AccountMenu from '@/components/AccountMenu';
+import { color, radius, sidebar } from '@/theme/tokens';
 
 export interface StoreShellProps {
   store: {
@@ -58,6 +59,8 @@ export interface StoreShellProps {
   liveUrl: string | null;
   /** What this person may do in the store (null = unknown: show everything; the API refuses what a role cannot do anyway). */
   permissions: readonly Permission[] | null;
+  /** The signed-in person: the account menu sits at the top of the sidebar (the store admin has no platform top bar). */
+  user: { name: string; username: string };
   children: ReactNode;
 }
 
@@ -223,12 +226,14 @@ function IconTile({ active, children }: { active: boolean; children: ReactNode }
 
 function Sidebar({
   store,
+  user,
   base,
   pathname,
   permissions,
   onNavigate,
 }: {
   store: StoreShellProps['store'];
+  user: StoreShellProps['user'];
   base: string;
   pathname: string;
   permissions: readonly Permission[] | null;
@@ -248,22 +253,25 @@ function Sidebar({
         color: sidebar.text,
       }}
     >
-      <Box sx={{ px: 2.5, pt: 2.5, pb: 2, display: 'flex', alignItems: 'center', gap: 1.5, borderBottom: `1px solid ${sidebar.divider}` }}>
-        <Avatar
-          src={store.logoUrl ?? undefined}
-          alt=''
-          variant='rounded'
-          sx={{ width: 44, height: 44, borderRadius: `${radius.md}px`, background: gradient.brand, color: '#fff', fontWeight: 800 }}
-        >
-          {store.logoUrl ? null : <StorefrontOutlined />}
-        </Avatar>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 800, color: sidebar.text, lineHeight: 1.4 }}>
-            {store.name}
-          </Typography>
-          <Typography variant='caption' sx={{ color: sidebar.textMuted }}>
-            پنل مدیریت فروشگاه
-          </Typography>
+      <Box sx={{ px: 1.5, pt: 1.5, pb: 1.5, borderBottom: `1px solid ${sidebar.divider}` }}>
+        <AccountMenu name={user.name} username={user.username} variant='sidebar' />
+        <Box sx={{ mt: 1.25, p: 1.25, display: 'flex', alignItems: 'center', gap: 1.25, borderRadius: `${radius.md}px`, bgcolor: sidebar.group, border: `1px solid ${sidebar.groupBorder}` }}>
+          <Avatar
+            src={store.logoUrl ?? undefined}
+            alt=''
+            variant='rounded'
+            sx={{ width: 36, height: 36, borderRadius: `${radius.sm + 2}px`, bgcolor: sidebar.iconTile, color: sidebar.text }}
+          >
+            {store.logoUrl ? null : <StorefrontOutlined fontSize='small' />}
+          </Avatar>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography noWrap sx={{ fontWeight: 700, color: sidebar.text, fontSize: 14.5, lineHeight: 1.5 }}>
+              {store.name}
+            </Typography>
+            <Typography variant='caption' sx={{ color: sidebar.textMuted }}>
+              پنل مدیریت فروشگاه
+            </Typography>
+          </Box>
         </Box>
       </Box>
       <Box sx={{ px: 1.5, py: 2, flex: 1, overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: `${sidebar.groupBorder} transparent` }}>
@@ -317,6 +325,7 @@ function Sidebar({
  */
 export default function StoreShell({
   store,
+  user,
   liveUrl,
   permissions,
   children,
@@ -330,7 +339,7 @@ export default function StoreShell({
       sx={{
         display: 'flex',
         alignItems: 'flex-start',
-        minHeight: 'calc(100vh - 64px)',
+        minHeight: '100vh',
         bgcolor: color.background,
       }}
     >
@@ -344,16 +353,16 @@ export default function StoreShell({
           bgcolor: INK,
         }}
       >
-        {/* sticky below the platform bar: the dark column runs the full page height, the menu itself stays in view while scrolling */}
+        {/* sticky: the dark column runs the full page height, the menu itself stays in view while scrolling */}
         <Box
           sx={{
             position: 'sticky',
             top: 0,
-            height: 'calc(100vh - 64px)',
+            height: '100vh',
             minHeight: 520,
           }}
         >
-          <Sidebar store={store} base={base} pathname={pathname} permissions={permissions} />
+          <Sidebar store={store} user={user} base={base} pathname={pathname} permissions={permissions} />
         </Box>
       </Box>
       <Drawer
@@ -369,6 +378,7 @@ export default function StoreShell({
       >
         <Sidebar
           store={store}
+          user={user}
           base={base}
           pathname={pathname}
           permissions={permissions}

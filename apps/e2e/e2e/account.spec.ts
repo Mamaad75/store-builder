@@ -166,3 +166,34 @@ test("the top bar: the account menu shows who is signed in, links to stores and 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await expect(page.getByRole("button", { name: /^منوی حساب/ })).toBeVisible();
 });
+
+test("store admin: no platform top bar or footer; the account menu lives in the sidebar; settings has its own section list", async ({ page }) => {
+  await signUpAndIn(page);
+  await expect(page.getByRole("navigation", { name: "منوی حساب" })).toBeVisible(); // the store list keeps the platform bar
+  await expect(page.locator("footer")).toHaveCount(0); // the footer is only on the public pages
+  const storeId = await createStoreViaUi(page, "فروشگاه تنظیمات", "فروشگاه عمومی");
+  await page.goto(`/dashboard/stores/${storeId}`);
+  await expect(page.getByRole("navigation", { name: "منوی حساب" })).toHaveCount(0);
+  await expect(page.locator("footer")).toHaveCount(0);
+
+  const sidebar = page.getByRole("navigation", { name: "بخش‌های فروشگاه" });
+  await sidebar.getByRole("button", { name: /^منوی حساب/ }).click();
+  await expect(page.getByRole("menuitem", { name: "حساب کاربری" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "خروج از حساب" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const settingsNav = page.getByRole("navigation", { name: "بخش‌های تنظیمات" });
+  await settingsNav.getByRole("link", { name: "حذف فروشگاه" }).click();
+  await expect(page).toHaveURL(/#settings-danger$/);
+  await expect(page.locator("#settings-danger")).toBeInViewport();
+  await expect(settingsNav.getByRole("link", { name: "روش‌های پرداخت" })).toHaveAttribute("href", `/dashboard/stores/${storeId}/payments`);
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 90)}`)).toEqual([]);
+
+  // sign out from the sidebar on a phone (the drawer)
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "باز کردن منو" }).click();
+  await page.getByRole("navigation", { name: "بخش‌های فروشگاه" }).getByRole("button", { name: /^منوی حساب/ }).click();
+  await page.getByRole("menuitem", { name: "خروج از حساب" }).click();
+  await expect(page).toHaveURL(/\/login/);
+});
