@@ -255,6 +255,7 @@ Each task has: **Why** · **Needs** (information/documents) · **Provider** · *
 | E6. Secret rotation | hygiene / staff changes | yearly or on incident | rotation recorded | Not started |
 | E7. Torob Shop API features (status, clicks, price reports) after partner access | merchant value | after T5 | see §T | Not started |
 | E8. HSTS preload decision | irreversible | after domain is stable | decision recorded | Not started |
+| E9. Security and correctness review of billing and platform payments (plans, wallet, referrals, plan limits, the platform's own Zarinpal gateway; commits `0b0d2ab`, `55dba8e`, `df436b9`; migrations `20261217090000_billing`, `20261219090000_plan_limits`, `20261220090000_platform_payments`) | real money moves through the platform's gateway; reviewed only by CI so far | after deployment, before live platform payments are switched on (owner decision 2026-11-30) | review findings fixed or accepted; wallet/payment invariants covered by DB tests | Not started |
 
 ---
 
