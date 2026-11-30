@@ -64,9 +64,14 @@ export class PrismaCustomerRepository implements CustomerRepository {
     return db.customer.findFirst({ where: { id, storeId }, select: customerSelect });
   }
 
-  list(storeId: string, o: { before?: Date; limit: number }): Promise<CustomerView[]> {
+  list(storeId: string, o: { before?: Date; limit: number; search?: { phone?: string; name?: string } }): Promise<CustomerView[]> {
     return db.customer.findMany({
-      where: { storeId, ...(o.before ? { createdAt: { lt: o.before } } : {}) },
+      where: {
+        storeId,
+        ...(o.before ? { createdAt: { lt: o.before } } : {}),
+        ...(o.search?.phone ? { phone: { contains: o.search.phone } } : {}),
+        ...(o.search?.name ? { name: { contains: o.search.name, mode: "insensitive" as const } } : {}),
+      },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: o.limit,
       select: customerSelect,

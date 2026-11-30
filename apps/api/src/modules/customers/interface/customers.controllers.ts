@@ -122,7 +122,7 @@ export class StoreCustomersController {
 
   @Get()
   @RequirePermission("customers.view")
-  list(@StoreAccess() a: StoreAccessContext, @Query("before") before?: string, @Query("limit") limit?: string) {
-    return this.customers.list(a, { before, limit });
+  list(@StoreAccess() a: StoreAccessContext, @Query("before") before?: string, @Query("limit") limit?: string, @Query("q") q?: string) {
+    return this.customers.list(a, { before, limit, q });
   }
 }

@@ -4,16 +4,11 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { ManualRateForm, RateDecision } from "@/components/platform/PlatformForms";
 import { TextLink } from "@/components/NextLinks";
 import { getPlatformRates } from "@/gateway/platform";
+import DataTable from "@/components/ui/DataTable";
 
 const LABEL = { USD: "دلار (بازار آزاد، فروش)", GOLD18: "طلای ۱۸ عیار (هر گرم)" } as const;
 const STATUS = { APPLIED: "اعمال شده", PENDING: "منتظر تأیید", REJECTED: "رد / جایگزین شده" } as const;
@@ -106,40 +101,34 @@ export default async function PlatformRatesPage() {
       <Typography component="h2" variant="h6" sx={{ fontWeight: 800, mb: 1 }}>
         تاریخچه‌ی اخیر
       </Typography>
-      <TableContainer tabIndex={0} role="region" aria-label="تاریخچه‌ی نرخ‌ها" sx={{ border: 1, borderColor: "divider" }}>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell scope="col">مبنا</TableCell>
-              <TableCell scope="col">نرخ</TableCell>
-              <TableCell scope="col">وضعیت</TableCell>
-              <TableCell scope="col">منبع</TableCell>
-              <TableCell scope="col">ثبت</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {r.history.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={5}>هنوز نرخی ثبت نشده است.</TableCell>
-              </TableRow>
-            )}
-            {r.history.map((h) => (
-              <TableRow key={h.id}>
-                <TableCell component="th" scope="row">{LABEL[h.code]}</TableCell>
-                <TableCell sx={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{toman(h.rateToman)}</TableCell>
-                <TableCell>{STATUS[h.status]}</TableCell>
-                <TableCell dir="ltr">{h.source}</TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>
-                  {when(h.createdAt)}
-                  <Box component="span" sx={hidden}>
-                    {h.decidedById ? " (با تصمیم مدیر)" : ""}
-                  </Box>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <DataTable
+        ariaLabel="تاریخچه‌ی نرخ‌ها"
+        columns={[
+          { key: "code", label: "مبنا", primary: true },
+          { key: "rate", label: "نرخ", nowrap: true },
+          { key: "status", label: "وضعیت" },
+          { key: "source", label: "منبع", nowrap: true },
+          { key: "at", label: "ثبت", nowrap: true },
+        ]}
+        rows={r.history.map((h) => ({
+          id: h.id,
+          cells: {
+            code: LABEL[h.code],
+            rate: <span style={{ fontVariantNumeric: "tabular-nums" }}>{toman(h.rateToman)}</span>,
+            status: STATUS[h.status],
+            source: <span dir="ltr">{h.source}</span>,
+            at: (
+              <>
+                {when(h.createdAt)}
+                <Box component="span" sx={hidden}>
+                  {h.decidedById ? " (با تصمیم مدیر)" : ""}
+                </Box>
+              </>
+            ),
+          },
+        }))}
+        emptyText="هنوز نرخی ثبت نشده است."
+      />
     </>
   );
 }

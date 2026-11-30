@@ -1,15 +1,10 @@
-import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { GrantAdminForm, RevokeAdminButton } from "@/components/platform/PlatformForms";
 import { getPlatformAdmins } from "@/gateway/platform";
 import { requireUser } from "@/modules/auth/session";
+import DataTable from "@/components/ui/DataTable";
 
 export default async function PlatformAdminsPage() {
   const [me, admins] = await Promise.all([requireUser(), getPlatformAdmins()]);
@@ -29,32 +24,25 @@ export default async function PlatformAdminsPage() {
           <GrantAdminForm />
         </CardContent>
       </Card>
-      <Table size="small" sx={{ border: 1, borderColor: "divider" }}>
-        <TableHead>
-          <TableRow>
-            <TableCell scope="col">نام</TableCell>
-            <TableCell scope="col">نام کاربری</TableCell>
-            <TableCell scope="col">از تاریخ</TableCell>
-            <TableCell scope="col">
-              <Box component="span" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
-                کارها
-              </Box>
-            </TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {admins.map((a) => (
-            <TableRow key={a.userId}>
-              <TableCell component="th" scope="row">{a.name}</TableCell>
-              <TableCell dir="ltr">{a.username}</TableCell>
-              <TableCell>{new Date(a.grantedAt).toLocaleDateString("fa-IR")}</TableCell>
-              <TableCell>
-                <RevokeAdminButton userId={a.userId} username={a.username} self={a.userId === me.id} />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <DataTable
+        ariaLabel="مدیران پلتفرم"
+        columns={[
+          { key: "name", label: "نام", primary: true },
+          { key: "username", label: "نام کاربری", nowrap: true },
+          { key: "since", label: "از تاریخ", nowrap: true },
+          { key: "actions", label: "عملیات", align: "end", noMobileLabel: true },
+        ]}
+        rows={admins.map((a) => ({
+          id: a.userId,
+          cells: {
+            name: a.name,
+            username: <span dir="ltr">{a.username}</span>,
+            since: new Date(a.grantedAt).toLocaleDateString("fa-IR"),
+            actions: <RevokeAdminButton userId={a.userId} username={a.username} self={a.userId === me.id} />,
+          },
+        }))}
+        emptyText="مدیری ثبت نشده است."
+      />
     </>
   );
 }

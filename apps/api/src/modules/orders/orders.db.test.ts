@@ -419,3 +419,24 @@ describe("ADR 0003 (D1): a customer keeps their orders when the merchant unpubli
     expect((await me.call("GET", "/customer/orders")).status).toBe(200);
   });
 });
+
+describe("merchant customer list search", () => {
+  it("finds customers by part of the mobile (Persian digits, with or without 0 / +98) or by name; other stores never leak", async () => {
+    const s = await liveStore("shop");
+    const other = await liveStore("other");
+    await prisma.customer.createMany({
+      data: [
+        { storeId: s.storeId, phone: "+989121112233", name: "سارا احمدی" },
+        { storeId: s.storeId, phone: "+989359998877", name: "علی رضایی" },
+        { storeId: other.storeId, phone: "+989121112299", name: "سارا دیگری" },
+      ],
+    });
+    const list = async (q: string) => (await merchantCall(s.merchant, "GET", `/stores/${s.storeId}/customers?q=${encodeURIComponent(q)}`)).json.map((c: { name: string }) => c.name);
+    expect(await list("۰۹۱۲۱۱۱")).toEqual(["سارا احمدی"]);
+    expect(await list("+98935999")).toEqual(["علی رضایی"]);
+    expect(await list("سارا")).toEqual(["سارا احمدی"]);
+    expect(await list("ناشناس")).toEqual([]);
+    expect((await merchantCall(s.merchant, "GET", `/stores/${s.storeId}/customers`)).json).toHaveLength(2);
+    expect((await merchantCall(s.merchant, "GET", `/stores/${s.storeId}/customers?q=${"x".repeat(61)}`)).status).toBe(400);
+  });
+});

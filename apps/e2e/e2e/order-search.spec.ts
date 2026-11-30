@@ -11,21 +11,20 @@ test("orders: search by number, mobile fragment and name; empty result and clear
   await context.close();
 
   await page.goto(`/dashboard/stores/${s.storeId}/orders`);
-  await waitForHydration(page, '[role="search"] button');
+  await waitForHydration(page, '[role="search"] input');
   const rows = page.getByRole("table", { name: "سفارش‌ها" }).getByRole("row");
   await expect(rows).toHaveCount(2); // header + the order
   const box = page.getByRole("textbox", { name: /جست‌وجو: شمارهٔ سفارش/ });
-  const go = page.getByRole("button", { name: "جست‌وجو", exact: true });
 
   for (const q of ["۱", "#1", "1234567", "۰۹۱۲۱۲۳۴", "احمدی", "مریم"]) {
     await box.fill(q);
-    await go.click();
+    await box.press("Enter"); // typing also searches after a short pause; Enter searches at once
     await expect(page.getByRole("status").filter({ hasText: "نتیجهٔ جست‌وجوی" })).toContainText("۱ سفارش");
     await expect(rows).toHaveCount(2);
   }
 
   await box.fill("نامی که وجود ندارد");
-  await go.click();
+  await box.press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "نتیجهٔ جست‌وجوی" })).toContainText("۰ سفارش");
   await expect(page.getByTestId("orders-empty")).toContainText("سفارشی با این جست‌وجو پیدا نشد"); // no table, a clear message
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).include('[role="search"]').analyze();
