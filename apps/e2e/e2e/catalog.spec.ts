@@ -409,8 +409,8 @@ test.describe("UI polish", () => {
     await waitForHydration(page, "form:has(input[name=primaryColor])");
     const form = page.locator("form:has(input[name=primaryColor])");
     const box = (await form.boundingBox())!;
-    // centred within the admin's content column (the sidebar takes one side of the viewport), not hugging either edge
-    const col = (await page.getByTestId("store-content").boundingBox())!;
+    // centred within its settings card (the settings page has its own section list beside the cards), not hugging either edge
+    const col = (await page.locator("section#settings-general").boundingBox())!;
     const leftGap = box.x - col.x;
     const rightGap = col.x + col.width - (box.x + box.width);
     expect(Math.abs(leftGap - rightGap)).toBeLessThan(40);

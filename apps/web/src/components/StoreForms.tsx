@@ -192,15 +192,15 @@ export function StoreSettingsForm({ store }: { store: StoreSettingsValues }) {
           slotProps={{ htmlInput: { maxLength: 160 } }}
         />
         <ColorField name="primaryColor" label="رنگ اصلی" defaultValue={store.primaryColor} error={!!fe(state, "primaryColor")} />
-        <Typography sx={{ fontWeight: 700, pt: 1 }}>اطلاعات تماس</Typography>
+        <Typography id="settings-contact" sx={{ fontWeight: 700, pt: 1, scrollMarginTop: 24 }}>اطلاعات تماس</Typography>
         <TextField name="phone" label="تلفن" defaultValue={store.contact.phone} slotProps={ltr} />
         <TextField name="email" label="ایمیل" defaultValue={store.contact.email} slotProps={ltr} />
         <TextField name="address" label="آدرس" defaultValue={store.contact.address} multiline minRows={2} />
-        <Typography sx={{ fontWeight: 700, pt: 1 }}>شبکه‌های اجتماعی</Typography>
+        <Typography id="settings-social" sx={{ fontWeight: 700, pt: 1, scrollMarginTop: 24 }}>شبکه‌های اجتماعی</Typography>
         <TextField name="instagram" label="اینستاگرام (نام کاربری)" defaultValue={store.social.instagram} slotProps={ltr} error={!!fe(state, "social")} />
         <TextField name="telegram" label="تلگرام (نام کاربری)" defaultValue={store.social.telegram} slotProps={ltr} />
         <TextField name="whatsapp" label="واتساپ (شماره)" defaultValue={store.social.whatsapp} slotProps={ltr} />
-        <Typography sx={{ fontWeight: 700, pt: 1 }}>نماد اعتماد الکترونیکی (اینماد)</Typography>
+        <Typography id="settings-enamad" sx={{ fontWeight: 700, pt: 1, scrollMarginTop: 24 }}>نماد اعتماد الکترونیکی (اینماد)</Typography>
         <TextField
           name="enamad"
           label="کد نماد اینماد (اختیاری)"

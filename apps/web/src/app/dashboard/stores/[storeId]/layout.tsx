@@ -12,7 +12,7 @@ import { getSubdomainState } from "@/gateway/publishing";
 
 /** The layout checks ownership too, but every page re-checks through the owner-scoped service. */
 export default async function StoreLayout({ children, params }: { children: ReactNode; params: Promise<{ storeId: string }> }) {
-  await requireUser();
+  const user = await requireUser();
   const { storeId } = await params;
   let store;
   try {
@@ -38,7 +38,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
     logoUrl = null; // an unconfigured media URL must never break the admin
   }
   return (
-    <StoreShell store={{ id: store.id, name: store.name, status: store.status, logoUrl }} liveUrl={liveUrl} permissions={access?.permissions ?? null}>
+    <StoreShell store={{ id: store.id, name: store.name, status: store.status, logoUrl }} liveUrl={liveUrl} permissions={access?.permissions ?? null} user={{ name: user.name, username: user.username }}>
       {suspension?.suspended && (
         <Alert severity="error" role="alert" sx={{ mb: 3 }}>
           <AlertTitle>این فروشگاه توسط پلتفرم معلق شده است</AlertTitle>
