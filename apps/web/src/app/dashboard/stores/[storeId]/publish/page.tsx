@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PublishPanel from "@/components/publish/PublishPanel";
-import { publicStoreUrl } from "@/lib/store-url";
+import { canonicalStoreUrl } from "@/lib/store-url";
 import { requireUser } from "@/modules/auth/session";
 import { getPublishState, listVersions } from "@/gateway/publishing";
 import { getSubdomainState } from "@/gateway/publishing";
@@ -28,7 +28,7 @@ export default async function PublishPage({ params }: { params: Promise<{ storeI
       liveNumber={state.live?.number ?? null}
       mayHaveUnpublishedChanges={state.mayHaveUnpublishedChanges}
       subdomain={sub.current}
-      liveUrl={sub.current ? publicStoreUrl(sub.current) : null}
+      liveUrl={sub.current ? await canonicalStoreUrl(sub.current) : null}
       reserved={sub.reserved.map((r) => ({ host: r.host, until: r.until }))}
       versions={versions.map((v) => ({ number: v.number, createdAt: v.createdAt, snapshotBytes: v.snapshotBytes }))}
     />

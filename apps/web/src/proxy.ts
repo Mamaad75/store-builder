@@ -4,9 +4,10 @@ import { getAppEnv } from "@/lib/env";
 import { securityHeaders } from "@/lib/security-headers";
 import { getHostPolicy } from "@/lib/host-policy";
 import { normalizeHostHeader } from "@store-builder/shared/lib/hostname";
-import { STORE_ROUTE_PREFIX, decideRoute } from "@store-builder/shared/lib/store-routing";
+import { STORE_ROUTE_PREFIX, decideRoute, decideStoreRoute } from "@store-builder/shared/lib/store-routing";
+import { normalizeCustomHost } from "@store-builder/shared/modules/domains/custom-domain";
 import { isStarterAssetPath } from "@store-builder/shared/lib/storage/starter-assets";
-import { resolveProductRedirect } from "@/gateway/public";
+import { canonicalHostOf, labelForCustomHost, resolveProductRedirect } from "@/gateway/public";
 import { apiBaseUrl } from "@/lib/api-client";
 import { SHOP_API_PREFIX, shopApiPath } from "@/lib/shop/shop-route";
 
@@ -29,6 +30,17 @@ function requireSession(req: NextRequest): NextResponse {
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 
+/**
+ * The bare name to ask the API about, or null: a well-formed domain name outside the platform's own domain, with no port, or with the
+ * root domain's own port (development and E2E run on one).
+ */
+function lookupName(host: string, rootDomain: string): string | null {
+  const rootPort = /:(\d+)$/.exec(rootDomain)?.[1];
+  const bare = rootPort && host.endsWith(`:${rootPort}`) ? host.slice(0, -(rootPort.length + 1)) : host;
+  const n = normalizeCustomHost(bare, rootDomain);
+  return n.ok && n.host === bare ? bare : null;
+}
+
 /** One neutral 404 for everything unavailable: the application's own not-found page, never cacheable. */
 const neutralNotFound = (req: NextRequest) => NextResponse.rewrite(new URL("/--not-found", req.url), { status: 404, headers: NO_STORE });
 
@@ -37,9 +49,31 @@ async function route(req: NextRequest): Promise<Response> {
   const policy = getHostPolicy();
   // Only the raw Host header is trusted; X-Forwarded-Host / Forwarded / X-Original-Host are never read. Any host that is not
   // the configured root domain, www.<root> or a valid store subdomain is answered here with the neutral 404 (unknown hosts).
-  const decision = decideRoute(req.headers.get("host"), req.nextUrl.pathname, policy.rootDomain, policy.aliases);
+  let decision = decideRoute(req.headers.get("host"), req.nextUrl.pathname, policy.rootDomain, policy.aliases);
+  const host = normalizeHostHeader(req.headers.get("host"));
+
+  // D-DOMAINS: a host that is neither the platform nor one of its subdomains may be a store's VERIFIED custom domain. Only a well-formed
+  // name outside the platform's own domain is looked up; the answer is cached, and an unknown or unanswerable one is the neutral 404.
+  let viaCustomDomain = false;
+  const customName = decision.kind === "not_found" && host ? lookupName(host, policy.rootDomain) : null;
+  if (customName) {
+    const label = await labelForCustomHost(customName).catch(() => null);
+    if (label) {
+      decision = decideStoreRoute(label, req.nextUrl.pathname);
+      viaCustomDomain = true;
+    }
+  }
 
   if (decision.kind === "not_found") return neutralNotFound(req);
+
+  // A store whose custom domain is active is reached there: pages asked on its subdomain are permanently redirected (same path and
+  // query: order links, payment returns and old bookmarks keep working). The shop API and starter assets are served on either host.
+  if (decision.kind === "store" && !viaCustomDomain && (req.method === "GET" || req.method === "HEAD") && !req.nextUrl.pathname.startsWith(SHOP_API_PREFIX) && !isStarterAssetPath(req.nextUrl.pathname)) {
+    const canonical = await canonicalHostOf(decision.label).catch(() => null);
+    if (canonical && host && canonical !== host) {
+      return NextResponse.redirect(`${env.APP_PROTOCOL}://${canonical}${req.nextUrl.pathname}${req.nextUrl.search}`, { status: 301, headers: NO_STORE });
+    }
+  }
 
   if (decision.kind === "store" && isStarterAssetPath(req.nextUrl.pathname)) return NextResponse.next();
 
@@ -56,8 +90,7 @@ async function route(req: NextRequest): Promise<Response> {
       // A historical product slug: a real, permanent 301 straight to the slug the LIVE version uses. `no-store` keeps browsers
       // from caching it, because a rollback or republish can legitimately change where (or whether) it redirects.
       const to = await resolveProductRedirect(decision.label, decision.productSlug);
-      if (to) {
-        const host = normalizeHostHeader(req.headers.get("host"))!;
+      if (to && host) {
         return NextResponse.redirect(`${env.APP_PROTOCOL}://${host}/products/${encodeURIComponent(to)}${req.nextUrl.search}`, { status: 301, headers: NO_STORE });
       }
     }

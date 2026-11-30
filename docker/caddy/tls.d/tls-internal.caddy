@@ -3,3 +3,11 @@
 (tls_config) {
 	tls internal
 }
+
+# Custom domains in tests: on demand (the API is still asked first), from the same internal CA.
+(tls_on_demand) {
+	tls {
+		on_demand
+		issuer internal
+	}
+}

@@ -3,3 +3,11 @@
 (tls_config) {
 	tls internal
 }
+
+# Custom domains on the test server: still asked first (the API must confirm a verified domain), certificates from the same internal CA.
+(tls_on_demand) {
+	tls {
+		on_demand
+		issuer internal
+	}
+}

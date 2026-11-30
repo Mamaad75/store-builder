@@ -13,6 +13,11 @@
 			idle 2m
 		}
 	}
+	# D-DOMAINS: certificates for merchants' own domains are obtained on the first request to that name, but ONLY after the API says
+	# the name is a verified custom domain (an internal endpoint, never routed from outside). No other name ever gets a certificate.
+	on_demand_tls {
+		ask http://api:4000/api/internal/tls/ask
+	}
 }
 
 # How certificates are obtained is a swappable snippet: tls.d/*.caddy defines (tls_config).
@@ -20,9 +25,8 @@
 #   - production wildcard: tls.d/tls-dns.caddy.example (ACME DNS-01 with the provider module built into the image)
 import tls.d/*.caddy
 
-{$APP_ROOT_DOMAIN}, www.{$APP_ROOT_DOMAIN}, *.{$APP_ROOT_DOMAIN} {
-	import tls_config
-
+# Shared by the platform site and the custom-domain site, so the two cannot drift apart.
+(edge_common) {
 	encode zstd gzip
 
 	header -Server
@@ -31,6 +35,43 @@ import tls.d/*.caddy
 	request_body {
 		max_size 8MB
 	}
+
+	log {
+		output stdout
+		# MVP item 2: one-time secrets travel in the query of two platform pages (/recover?token=..., /register?invite=...): they are
+		# removed from the access log, which otherwise records the full request URI.
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					delete token
+					delete invite
+				}
+			}
+		}
+	}
+}
+
+(to_app) {
+	handle {
+		reverse_proxy app:3000 {
+			header_up X-Forwarded-For {remote_host}
+			header_up -X-Forwarded-Host
+			header_up -Forwarded
+			header_up -X-Original-Host
+			header_up -X-Real-Ip
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 60s
+			}
+		}
+	}
+
+}
+
+{$APP_ROOT_DOMAIN}, www.{$APP_ROOT_DOMAIN}, *.{$APP_ROOT_DOMAIN} {
+	import tls_config
+	import edge_common
 
 	# The browser calls the API on the platform's own origin (ADR 0001): authentication, the dashboard's data and the public read endpoints.
 	# Only the platform hosts: a store subdomain never reaches them. Everything else (pages, storefronts, /api/health, /api/ready of the web
@@ -58,32 +99,14 @@ import tls.d/*.caddy
 		}
 	}
 
-	handle {
-		reverse_proxy app:3000 {
-			header_up X-Forwarded-For {remote_host}
-			header_up -X-Forwarded-Host
-			header_up -Forwarded
-			header_up -X-Original-Host
-			header_up -X-Real-Ip
-			transport http {
-				dial_timeout 5s
-				response_header_timeout 60s
-			}
-		}
-	}
+	import to_app
+}
 
-	log {
-		output stdout
-		# MVP item 2: one-time secrets travel in the query of two platform pages (/recover?token=..., /register?invite=...): they are
-		# removed from the access log, which otherwise records the full request URI.
-		format filter {
-			wrap json
-			fields {
-				request>uri query {
-					delete token
-					delete invite
-				}
-			}
-		}
-	}
+# D-DOMAINS: any other name is a merchant's own domain. Its certificate comes on demand (asked first, see on_demand_tls above); the app
+# decides by Host header and answers the neutral 404 for anything that is not a VERIFIED custom domain. Never the platform's API routes:
+# a store's shop API is reached through the app (/api/shop/*), exactly as on its subdomain.
+https:// {
+	import tls_on_demand
+	import edge_common
+	import to_app
 }

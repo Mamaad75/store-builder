@@ -41,9 +41,17 @@ export function decideRoute(hostHeader: string | null | undefined, pathname: str
   if (host.kind === "platform") {
     return pathname === STORE_ROUTE_PREFIX || pathname.startsWith(`${STORE_ROUTE_PREFIX}/`) ? { kind: "not_found" } : { kind: "platform" };
   }
+  return decideStoreRoute(host.subdomain, pathname);
+}
+
+/**
+ * The storefront half of the decision, for a host already known to be store `label`: its subdomain, or a verified custom domain that the
+ * edge looked up (D-DOMAINS). The same path rules apply to both.
+ */
+export function decideStoreRoute(label: string, pathname: string): RouteDecision {
   if (!isSafeStorePath(pathname)) return { kind: "not_found" };
   const m = /^\/products\/([^/]+)$/.exec(pathname);
   const productSlug = m ? decodeSlug(m[1]!) : null;
   if (m && productSlug === null) return { kind: "not_found" };
-  return { kind: "store", label: host.subdomain, path: pathname, productSlug };
+  return { kind: "store", label, path: pathname, productSlug };
 }

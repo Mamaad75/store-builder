@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import StoreShell from "@/components/admin/StoreShell";
 import { mediaPublicUrl } from "@/lib/media-url";
-import { publicStoreUrl } from "@/lib/store-url";
+import { canonicalStoreUrl } from "@/lib/store-url";
 import { requireUser } from "@/modules/auth/session";
 import { NotFoundError } from "@store-builder/shared/modules/stores/errors";
 import Alert from "@mui/material/Alert";
@@ -29,7 +29,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
   let liveUrl: string | null = null;
   if (store.status === "PUBLISHED" && !suspension?.suspended) {
     const sub = await getSubdomainState(storeId).catch(() => null);
-    if (sub?.current) liveUrl = publicStoreUrl(sub.current);
+    if (sub?.current) liveUrl = await canonicalStoreUrl(sub.current);
   }
   let logoUrl: string | null = null;
   try {

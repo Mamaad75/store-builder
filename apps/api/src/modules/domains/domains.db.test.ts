@@ -86,11 +86,11 @@ describe("custom domains: add, verify, use, remove", () => {
     expect((await call(s.cookie, "POST", `/stores/${s.storeId}/domain/custom/check`)).json.custom).toMatchObject({ status: "pending", problem: "not_pointing" });
     dnsA.set("shop.example.ir", [SERVER_IP]);
     const active = await call(s.cookie, "POST", `/stores/${s.storeId}/domain/custom/check`);
-    expect(active.json).toMatchObject({ custom: { status: "active", problem: null }, canonicalOrigin: "http://shop.example.ir" });
+    expect(active.json).toMatchObject({ custom: { status: "active", problem: null }, canonicalOrigin: "http://shop.example.ir:3000" }); // tests run the platform on a port; production roots have none
 
     // the edge maps the host to the store's label; the subdomain's canonical host is the custom domain
-    expect(await (await get("/public/hosts/shop.example.ir")).json()).toEqual({ label: "shop", canonicalHost: "shop.example.ir" });
-    expect(await (await get("/public/stores/shop/canonical-host")).json()).toEqual({ host: "shop.example.ir" });
+    expect(await (await get("/public/hosts/shop.example.ir")).json()).toEqual({ label: "shop", canonicalHost: "shop.example.ir:3000" });
+    expect(await (await get("/public/stores/shop/canonical-host")).json()).toEqual({ host: "shop.example.ir:3000" });
     expect((await get("/public/stores/nope/canonical-host")).status).toBe(200); // an unknown label answers its would-be subdomain (no store data)
 
     // Caddy may obtain a certificate; never through the edge (X-Forwarded-For), never for other names
@@ -100,13 +100,13 @@ describe("custom domains: add, verify, use, remove", () => {
     expect((await get("/internal/tls/ask")).status).toBe(404);
 
     // shoppers may now post from the custom domain (the store is not live: 404 from the route, not 403 from the guard)
-    expect((await cartFromCustom("http://shop.example.ir")).status).not.toBe(403);
+    expect((await cartFromCustom("http://shop.example.ir:3000")).status).not.toBe(403);
     expect((await cartFromCustom("http://other.example.ir")).status).toBe(403);
 
     // the payment return address registered at the gateway is the custom domain
     const pay = await call(s.cookie, "GET", `/stores/${s.storeId}/payment-settings`);
     expect(pay.status).toBe(200);
-    for (const g of pay.json.gateways) expect(g.callbackUrl).toMatch(/^http:\/\/shop\.example\.ir\/checkout\/payment\/return/);
+    for (const g of pay.json.gateways) expect(g.callbackUrl).toMatch(/^http:\/\/shop\.example\.ir:3000\/checkout\/payment\/return/);
 
     // audited: added and verified, each once
     const actions = (await prisma.auditEvent.findMany({ where: { storeId: s.storeId }, orderBy: { createdAt: "asc" } })).map((e) => e.action);

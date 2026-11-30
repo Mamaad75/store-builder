@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { getAppEnv } from "@/lib/env";
 import { resolveHost } from "@store-builder/shared/lib/hostname";
 import { mediaPublicUrl } from "@/lib/media-url";
-import { publicStoreUrl } from "@/lib/store-url";
+import { canonicalStoreUrl } from "@/lib/store-url";
 import { getPublicStore } from "@/gateway/public";
 import type { LiveStoreDto } from "@store-builder/shared/dto/index";
 import type { StorefrontData } from "@store-builder/shared/templates/storefront-data";
@@ -23,7 +23,7 @@ export async function hostNamesLabel(label: string): Promise<boolean> {
 export interface PublicStore {
   live: LiveStoreDto;
   data: StorefrontData;
-  /** `<protocol>://<label>.<APP_ROOT_DOMAIN>` from configuration. */
+  /** The store's canonical origin: its verified custom domain, else `<protocol>://<label>.<APP_ROOT_DOMAIN>` (D-DOMAINS). */
   baseUrl: string;
 }
 
@@ -31,7 +31,7 @@ export interface PublicStore {
 export const loadPublicStore = cache(async (label: string): Promise<PublicStore | null> => {
   const found = await getPublicStore(label);
   if (!found) return null;
-  return { live: found.live, data: found.data, baseUrl: publicStoreUrl(label) };
+  return { live: found.live, data: found.data, baseUrl: await canonicalStoreUrl(label) };
 });
 
 /** An unconfigured/invalid storage URL must never break a public page: images fall back to placeholders. */

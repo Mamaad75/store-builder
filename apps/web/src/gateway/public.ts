@@ -26,3 +26,23 @@ export async function resolveProductRedirect(label: string, slug: string): Promi
   const r = await publicGet<{ to: string }>(`/api/public/stores/${encodeURIComponent(label)}/product-redirect`, { slug });
   return r?.to ?? null;
 }
+
+/** Custom domains (D-DOMAINS): a small per-process cache in front of the API's host lookups (the API caches as well). */
+const hostCache = new Map<string, { at: number; value: string | null }>();
+const HOST_TTL_MS = 30_000;
+async function cachedHost(key: string, load: () => Promise<string | null>): Promise<string | null> {
+  const hit = hostCache.get(key);
+  if (hit && Date.now() - hit.at < HOST_TTL_MS) return hit.value;
+  const value = await load();
+  if (hostCache.size >= 5000) hostCache.delete(hostCache.keys().next().value!);
+  hostCache.set(key, { at: Date.now(), value });
+  return value;
+}
+
+/** The store label behind a VERIFIED custom domain, or null. Throws when the API cannot answer (the caller answers 404). */
+export const labelForCustomHost = (host: string) =>
+  cachedHost(`h:${host}`, async () => (await publicGet<{ label: string }>(`/api/public/hosts/${encodeURIComponent(host)}`))?.label ?? null);
+
+/** Where the store's shoppers should be: its verified custom domain, else its subdomain host. Throws when the API cannot answer. */
+export const canonicalHostOf = (label: string) =>
+  cachedHost(`l:${label}`, async () => (await publicGet<{ host: string }>(`/api/public/stores/${encodeURIComponent(label)}/canonical-host`))?.host ?? null);

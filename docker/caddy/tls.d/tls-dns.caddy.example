@@ -7,3 +7,11 @@
 		dns <provider> {env.DNS_API_TOKEN}
 	}
 }
+
+# Merchants' own domains (D-DOMAINS): a public certificate per domain, obtained on its first request after the API confirms it is a
+# verified custom domain (on_demand_tls in the Caddyfile). The HTTP-01/TLS-ALPN challenges need ports 80 and 443 reachable from outside.
+(tls_on_demand) {
+	tls {
+		on_demand
+	}
+}

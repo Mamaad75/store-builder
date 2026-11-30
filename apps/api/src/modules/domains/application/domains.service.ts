@@ -29,6 +29,14 @@ export interface StoreDomainState {
 }
 
 const bareRoot = (root: string) => root.replace(/:\d+$/, "");
+/**
+ * Development and E2E run the platform on a port (APP_ROOT_DOMAIN=localhost:3100); a custom domain is then reached on that same port.
+ * Production roots have no port, so this returns the host unchanged there.
+ */
+export const withRootPort = (host: string, root: string) => {
+  const port = /:(\d+)$/.exec(root)?.[1];
+  return port ? `${host}:${port}` : host;
+};
 
 /**
  * The merchant's side of custom domains (permission domain.manage): add a domain, check its DNS (ownership TXT + routing to our server),
@@ -102,7 +110,7 @@ export class StoreDomainsService {
         problem: custom.checkProblem,
         createdAt: custom.createdAt.toISOString(),
       },
-      canonicalOrigin: custom?.verifiedAt ? `${this.deps.protocol}://${custom.host}` : sub ? `${this.deps.protocol}://${sub}` : null,
+      canonicalOrigin: custom?.verifiedAt ? `${this.deps.protocol}://${withRootPort(custom.host, this.deps.rootDomain)}` : sub ? `${this.deps.protocol}://${sub}` : null,
     };
   }
 }
@@ -136,7 +144,7 @@ export class StoreHosts {
   /** The host shoppers should use: the verified custom domain, else `<label>.<root>`. */
   async canonicalHost(label: string): Promise<string> {
     const custom = await this.cached(`l:${label}`, () => this.repo.customHostForLabel(label));
-    return custom ?? `${label}.${this.o.rootDomain}`;
+    return custom ? withRootPort(custom, this.o.rootDomain) : `${label}.${this.o.rootDomain}`;
   }
 
   async canonicalOrigin(label: string): Promise<string> {
@@ -147,7 +155,7 @@ export class StoreHosts {
   async originsOf(label: string): Promise<string[]> {
     const sub = `${this.o.protocol}://${label}.${this.o.rootDomain}`;
     const custom = await this.cached(`l:${label}`, () => this.repo.customHostForLabel(label));
-    return custom ? [sub, `${this.o.protocol}://${custom}`] : [sub];
+    return custom ? [sub, `${this.o.protocol}://${withRootPort(custom, this.o.rootDomain)}`] : [sub];
   }
 
   /** Forget everything about a store (after a change by its merchant, on this instance). */
