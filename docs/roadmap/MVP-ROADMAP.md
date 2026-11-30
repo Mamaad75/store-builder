@@ -20,9 +20,9 @@
 | **D-PILOT** | A limited, invited pilot may run before phone verification, recovery and cooling-off (M6), **only** under the conditions in ADR 0005 §18 (M3 done, invited merchants only, limited scale and exposure, OWNER-only payouts, manual admin recovery review, immediate stop, no sensitive capability without its controls) | **Conditionally approved** |
 | **D-STAGING-SMS** | Staging sends no real SMS; development OTP logging is **not** enabled on staging; automated tests use mocked senders; Kavenegar and real delivery are deployment-stage tasks (ADR 0004) | Approved |
 | **D-PILOT-BILLING** | The pilot is free; billing is implemented and tested before charging merchants | Approved |
-| **D-DOMAINS** | Platform subdomains suffice for the MVP and pilot; custom domains after MVP **provided** they do not block gateway activation, eNamad or other legal/operational requirements — investigation in §0.1 | **Conditionally approved** |
+| **D-DOMAINS** | **Decided 2026-11-30 (owner):** a merchant's real eNamad and online payment gateway are activated only on the merchant's **own domain**. Custom domains (verification, automatic TLS, gateway return address per domain) are therefore **required before G-PUBLIC** and before online payment is enabled for a store. A platform subdomain remains the store's address until then (COD and card-to-card work on it) — see §0.1 | **Approved** |
 
-### 0.1 D-DOMAINS investigation (status: open, not finalised)
+### 0.1 D-DOMAINS investigation (status: **answered 2026-11-30** by the owner: own domain required for eNamad and gateways)
 
 | Question | What the code shows | External status | Consequence |
 |---|---|---|---|
@@ -31,8 +31,9 @@
 | Platform's own eNamad (on the platform domain) | — | **Needs consultation** (checklist L3) | Required before public launch if confirmed; not a pilot blocker for COD |
 | Other operational needs (Torob/Emalls listing per domain) | Not built | Post-MVP | None for the pilot |
 
-**Rule until answered:** the deferral of custom domains is provisional. The pilot does not depend on online payment; if providers
-require own domains, custom domains move before G-PUBLIC (or before enabling online payment for affected merchants).
+**Answer (owner, 2026-11-30):** eNamad and the gateways are activated on the merchant's own domain, not on a platform subdomain. Custom
+domains move **before G-PUBLIC**; the pilot can still start on subdomains with COD and card-to-card, and a store's online payment is enabled
+only once its own domain is verified and live.
 
 ---
 
@@ -147,7 +148,7 @@ Test totals at the last full run (this session): DB 734, API 473, web 947, share
 3. **Real payment sandbox validation.** Zarinpal and Aghaye Pardakht sandboxes on staging (needs staging and credentials).
 4. **Final legal pages.** `/terms` and `/privacy` are still drafts (checklist C3).
 5. **Subscription billing.** Needed only before charging merchants.
-6. **Custom domains.** Post-MVP unless pilot merchants require them.
+6. **Custom domains.** **Required before G-PUBLIC** (D-DOMAINS, decided 2026-11-30): eNamad and online payment need the merchant's own domain.
 7. **Email flows.** None needed for MVP; the platform has no email identity anymore.
 
 ---
