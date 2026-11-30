@@ -24,18 +24,22 @@ services:
       retries: 12
     deploy:
       resources:
-        limits: { memory: 256m }
+        limits: { memory: 384m }
 
-  # One-shot: create the bucket and allow anonymous READ of objects only (the same code CI uses).
+  # One-shot: create the bucket and allow anonymous READ of objects only (the same policy CI uses). The script sits next to the jobs
+  # image's node_modules so it finds the S3 client; it refuses any endpoint but this stack's MinIO.
   minio-init:
     image: storebuilder-jobs:local
     restart: "no"
-    command: ["node_modules/.bin/tsx", "scripts/ci-ensure-bucket.ts"]
+    command: ["node", "ensure-bucket.mjs"]
+    volumes:
+      - ./deploy/test-server/ensure-bucket.mjs:/app/apps/api/ensure-bucket.mjs:ro
     environment:
-      TEST_S3_ENDPOINT: http://minio:9000
-      TEST_S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
-      TEST_S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
-      TEST_S3_BUCKET: ${S3_BUCKET}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
     depends_on:
       minio: { condition: service_healthy }
     networks: [edge]
