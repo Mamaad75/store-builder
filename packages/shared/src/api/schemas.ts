@@ -547,3 +547,25 @@ export const platformStoreDetailDto = z.object({
   referredByPending: z.boolean(),
 });
 export const platformActivityDto = z.object({ id: z.string(), action: z.string(), group: z.string().nullable(), actor: z.string().nullable().describe("username of the staff member"), targetType: z.string().nullable(), targetId: z.string().nullable(), metadata: z.unknown(), createdAt: iso });
+
+// ---- custom domains (D-DOMAINS)
+export const customDomainDto = z.object({
+  host: z.string(),
+  status: z.enum(["pending", "active"]),
+  /** The ownership record the merchant adds (TXT). */
+  verify: z.object({ name: z.string(), value: z.string() }),
+  /** Where the host must point: a CNAME to the store's subdomain, or (for a bare domain) A records with these IPs. */
+  routing: z.object({ cnameTarget: z.string(), ips: z.array(z.string()) }),
+  verifiedAt: z.string().nullable(),
+  checkedAt: z.string().nullable(),
+  problem: z.enum(["txt_missing", "not_pointing", "dns_error"]).nullable(),
+  createdAt: z.string(),
+});
+export const storeDomainStateDto = z.object({
+  /** The store's platform address (null before a subdomain is chosen). */
+  subdomainHost: z.string().nullable(),
+  custom: customDomainDto.nullable(),
+  /** Where shoppers land: the verified custom domain, else the subdomain (null when neither exists). */
+  canonicalOrigin: z.string().nullable(),
+});
+export const hostRouteDto = z.object({ label: z.string(), canonicalHost: z.string() });

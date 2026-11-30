@@ -5,7 +5,7 @@ import { AuthService } from "./auth/auth.service.js";
 import type { RateLimiter, UserRepository } from "./auth/ports.js";
 import { SessionGuard } from "./auth/session.guard.js";
 import type { ApiConfig } from "./config/env.js";
-import { CONFIG, DATABASE, ERROR_REPORTER, LOGGER, METRICS, PAYMENT_GATEWAY, PRISMA_CLIENT, RATE_LIMITER, USERS } from "./config/tokens.js";
+import { CONFIG, DATABASE, DNS_RESOLVER, ERROR_REPORTER, LOGGER, METRICS, PAYMENT_GATEWAY, PRISMA_CLIENT, RATE_LIMITER, USERS } from "./config/tokens.js";
 import { NO_REPORTER, type ErrorReporter } from "@store-builder/shared/observability/error-report";
 import type { ApiMetrics } from "./platform/observability/metrics.js";
 import { type Database, PrismaDatabase } from "./database/database.js";
@@ -25,6 +25,7 @@ import { InsightsModule } from "./modules/insights/insights.module.js";
 import { BillingModule } from "./modules/billing/billing.module.js";
 import { BlogModule } from "./modules/blog/blog.module.js";
 import { ReviewsModule } from "./modules/reviews/reviews.module.js";
+import { DomainsModule } from "./modules/domains/domains.module.js";
 import { SupportModule } from "./modules/support/support.module.js";
 import { OrdersModule } from "./modules/orders/orders.module.js";
 import { NotificationsModule } from "./modules/notifications/notifications.module.js";
@@ -51,6 +52,8 @@ export interface AppOverrides {
   metrics?: ApiMetrics | null;
   /** Phase 3.5: a fake payment gateway (the real one is Zarinpal). */
   paymentGateway?: unknown;
+  /** Custom domains: fake DNS answers (the real resolver is the system's). */
+  dnsResolver?: unknown;
 }
 
 @Module({})
@@ -63,6 +66,7 @@ export class AppModule {
       { provide: ERROR_REPORTER, useValue: overrides.errorReporter ?? NO_REPORTER },
       { provide: METRICS, useValue: overrides.metrics ?? null },
       { provide: PAYMENT_GATEWAY, useValue: overrides.paymentGateway ?? null },
+      { provide: DNS_RESOLVER, useValue: overrides.dnsResolver ?? null },
       overrides.database ? { provide: DATABASE, useValue: overrides.database } : { provide: DATABASE, useClass: PrismaDatabase },
       overrides.users ? { provide: USERS, useValue: overrides.users } : { provide: USERS, useClass: PrismaUserRepository },
       overrides.rateLimiter ? { provide: RATE_LIMITER, useValue: overrides.rateLimiter } : { provide: RATE_LIMITER, useClass: PostgresRateLimiter },
@@ -86,10 +90,10 @@ export class AppModule {
       module: AppModule,
       // Global, so the feature modules (ADR 0002 layout) resolve SessionGuard and its dependencies without importing AppModule back.
       global: true,
-      imports: [AccessModule, CategoriesModule, SecretsModule, CustomersModule, PlatformModule, InventoryModule, PricingModule, CheckoutModule, OrdersModule, AnalyticsModule, NotificationsModule, DiscountsModule, SupportModule, ReviewsModule, BlogModule, BillingModule, InsightsModule],
+      imports: [AccessModule, CategoriesModule, SecretsModule, CustomersModule, PlatformModule, InventoryModule, PricingModule, CheckoutModule, OrdersModule, AnalyticsModule, NotificationsModule, DiscountsModule, SupportModule, ReviewsModule, DomainsModule, BlogModule, BillingModule, InsightsModule],
       controllers: [HealthController, AuthController, StoresController, CatalogController, PagesController, MediaController, PublishingController, PublicStoresController, ...(overrides.extraControllers ?? [])],
       providers,
-      exports: [CONFIG, LOGGER, DATABASE, RATE_LIMITER, PAYMENT_GATEWAY, AuthService, SessionGuard],
+      exports: [CONFIG, LOGGER, DATABASE, RATE_LIMITER, PAYMENT_GATEWAY, DNS_RESOLVER, AuthService, SessionGuard],
     };
   }
 }

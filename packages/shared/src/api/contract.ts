@@ -12,6 +12,7 @@ import { addressInputSchema, cartLineInputSchema, checkoutQuoteSchema, replaceSh
 import { customerLoginSchema, customerRegisterSchema } from "../modules/customers/schemas.js";
 import { orderExportQuerySchema, orderListQuerySchema, orderTransitionSchema, placeOrderSchema, setTrackingSchema, verifyPaymentSchema } from "../modules/orders/orders.js";
 import { createTicketSchema, ticketListQuerySchema, ticketReplySchema, ticketStatusSchema } from "../modules/support/tickets.js";
+import { addCustomDomainSchema } from "../modules/domains/custom-domain.js";
 import { reviewListQuerySchema, reviewReplySchema, reviewStatusSchema, submitReviewSchema, publicReviewsQuerySchema } from "../modules/reviews/reviews.js";
 import { postInputSchema } from "../modules/blog/blog.js";
 import { payPlanSchema, planInputSchema, purchaseInputSchema, redeemReferralSchema, topupSchema, verifyPlatformPaymentSchema, walletAdjustSchema } from "../modules/billing/billing.js";
@@ -258,6 +259,14 @@ export const ROUTES: readonly RouteSpec[] = [
   r("GET", "/api/platform/tickets/:ticketId", "A support request with its messages", { platform: true, response: S.staffTicketDetailDto }),
   r("POST", "/api/platform/tickets/:ticketId/messages", "Answer a support request (audited)", { platform: true, status: 201, body: ticketReplySchema, response: S.ticketDto }),
   r("POST", "/api/platform/tickets/:ticketId/status", "Set a support request's status (audited)", { platform: true, status: 204, body: ticketStatusSchema }),
+  // ---- custom domains (D-DOMAINS): the merchant adds, checks and removes; the edge looks hosts up; Caddy asks before issuing a certificate
+  r("GET", st("/domain"), "The store's addresses: subdomain, custom domain and its DNS instructions, canonical origin", { permission: "domain.manage", response: S.storeDomainStateDto }),
+  r("PUT", st("/domain/custom"), "Add the store's own domain (pending until its DNS records are verified)", { permission: "domain.manage", status: 200, body: addCustomDomainSchema, response: S.storeDomainStateDto }),
+  r("POST", st("/domain/custom/check"), "Check the custom domain's DNS records now; activates it when both pass", { permission: "domain.manage", status: 200, response: S.storeDomainStateDto }),
+  r("POST", st("/domain/custom/delete"), "Remove the custom domain (the subdomain becomes the canonical address again)", { permission: "domain.manage", status: 200, response: S.storeDomainStateDto }),
+  r("GET", "/api/public/hosts/:host", "The store behind a verified custom domain (the edge maps it to the store's label)", { auth: "public", response: S.hostRouteDto }),
+  r("GET", "/api/internal/tls/ask", "Caddy's on-demand TLS check: 200 only for a verified custom domain (internal network; refused through the edge)", { auth: "public", query: z.object({ domain: z.string() }), response: z.object({ ok: z.literal(true) }) }),
+  r("GET", "/api/public/stores/:label/canonical-host", "Where a store's shoppers should land: its verified custom domain, else its subdomain", { auth: "public", response: z.object({ host: z.string() }) }),
   r("GET", "/api/public/stores/:label/reviews", "Approved reviews of a product on a live store, with the rating summary", { auth: "public", query: publicReviewsQuerySchema, response: S.publicReviewsDto }),
   r("POST", "/api/public/stores/:label/reviews", "A signed-in customer reviews a product (waits for the merchant's approval)", { auth: "public", status: 204, body: submitReviewSchema }),
   r("GET", st("/reviews"), "The store's product reviews for moderation, newest first", { permission: "content.manage", query: reviewListQuerySchema, response: z.array(S.storeReviewDto) }),

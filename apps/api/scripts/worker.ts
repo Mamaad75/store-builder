@@ -10,6 +10,7 @@ import { createEventHandlers } from "../src/worker/handlers.js";
 import { createOrderSmsService } from "../src/modules/notifications/notifications.api.js";
 import { createPlatformSettingsService } from "../src/modules/platform/platform.api.js";
 import { startWorker } from "../src/worker/worker.js";
+import { createStoreHosts } from "../src/modules/domains/domains.api.js";
 import { JOBS, emptyStatus, runOnce, type LoopDeps, type SchedulerStatus } from "./scheduler-core.js";
 import { runJobProcess, signalJobTree } from "./scheduler-process.js";
 
@@ -70,9 +71,11 @@ const sms = config.orderSms;
 const orderSms = sms
   ? (() => {
       const settings = createPlatformSettingsService(sms.secrets, config.appEnv);
+      // SMS links go to the store's canonical host: its verified custom domain, else its subdomain.
+      const hosts = createStoreHosts({ rootDomain: sms.rootDomain, protocol: sms.protocol });
       return createOrderSmsService({
         authSecret: sms.authSecret,
-        storeOrigin: (label) => `${sms.protocol}://${label}.${sms.rootDomain}`,
+        storeOrigin: (label) => hosts.canonicalOrigin(label),
         platform: { settings: () => settings.settings(), reveal: (n) => (sms.secrets ? settings.reveal(n) : Promise.resolve(null)) },
         devLog: sms.devLog,
       });

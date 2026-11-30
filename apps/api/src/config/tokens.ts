@@ -10,3 +10,5 @@ export const METRICS = Symbol("API_METRICS");
 export const ERROR_REPORTER = Symbol("API_ERROR_REPORTER");
 /** Phase 3.5: the payment gateway (tests inject a fake through AppOverrides.paymentGateway). */
 export const PAYMENT_GATEWAY = Symbol("API_PAYMENT_GATEWAY");
+/** Custom domains: a fake DNS resolver for tests (null = the system resolver). */
+export const DNS_RESOLVER = Symbol("API_DNS_RESOLVER");

@@ -23,7 +23,7 @@ const devLogSender: TemplateSender = {
 /** Composition of order SMS (phase 3.6): PostgreSQL log, the orders module's reader, Kavenegar with the platform key (or the dev log). */
 export function createOrderSmsService(o: {
   authSecret: string;
-  storeOrigin: (label: string) => string;
+  storeOrigin: (label: string) => string | Promise<string>;
   platform: PlatformSmsSource;
   devLog?: boolean;
   /** Tests: a fake sender. */

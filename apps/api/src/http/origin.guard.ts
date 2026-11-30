@@ -2,6 +2,7 @@ import { type CanActivate, type ExecutionContext, ForbiddenException, Inject, In
 import type { Request } from "express";
 import type { ApiConfig } from "../config/env.js";
 import { CONFIG } from "../config/tokens.js";
+import { StoreHosts } from "../modules/domains/domains.api.js";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** Shopper routes a store's own origin may post to: sign-in and saved addresses (3.1), the cart and the checkout summary (3.3), and the page-view beacon. Nothing else. */
@@ -16,23 +17,25 @@ const CUSTOMER_ROUTE = /^\/api\/public\/stores\/[a-z0-9-]+\/(?:customer\/|cart(?
 @Injectable()
 export class OriginGuard implements CanActivate {
   private readonly allowed: ReadonlySet<string>;
-  private readonly storeOrigin: (label: string) => string;
 
-  constructor(@Inject(CONFIG) config: ApiConfig) {
+  constructor(
+    @Inject(CONFIG) config: ApiConfig,
+    @Inject(StoreHosts) private readonly hosts: StoreHosts,
+  ) {
     this.allowed = new Set(config.allowedOrigins);
-    this.storeOrigin = (label) => `${config.protocol}://${label}.${config.rootDomain}`;
   }
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
     if (SAFE_METHODS.has(req.method.toUpperCase())) return true;
     const origin = req.headers.origin;
     const site = req.headers["sec-fetch-site"];
     if (typeof origin !== "string" || site === "cross-site") throw new ForbiddenException();
     if (this.allowed.has(origin)) return true;
-    // Phases 3.1/3.3: shopper routes are posted from the store's OWN host. Only those routes, and only that exact store's origin.
+    // Phases 3.1/3.3: shopper routes are posted from the store's OWN host. Only those routes, and only that exact store's origins: its
+    // subdomain, and its custom domain once verified (D-DOMAINS).
     const label = (req.params as Record<string, string> | undefined)?.label;
-    if (label && CUSTOMER_ROUTE.test(req.path) && origin === this.storeOrigin(label)) return true;
+    if (label && CUSTOMER_ROUTE.test(req.path) && (await this.hosts.originsOf(label)).includes(origin)) return true;
     throw new ForbiddenException();
   }
 }

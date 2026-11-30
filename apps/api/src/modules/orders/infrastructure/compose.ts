@@ -39,7 +39,8 @@ export function createPaymentsService(o: {
   appEnv: AppEnv;
   limiter: RateLimiterLike;
   sources: PaymentSources;
-  storeOrigin: (label: string) => string;
+  /** The store's canonical origin (its verified custom domain, else its subdomain). */
+  storeOrigin: (label: string) => string | Promise<string>;
   /** Tests: fakes per gateway (a single object is the Zarinpal fake, as in phase 3.5). */
   gateway?: PaymentGateway | Partial<Record<Gateway, PaymentGateway>> | null;
   devBaseUrl?: string;
@@ -74,7 +75,7 @@ export function createPaymentsService(o: {
   const returnPath: Record<Gateway, string> = { ZARINPAL: "/checkout/payment/return", AQAYEPARDAKHT: "/checkout/payment/return/aqayepardakht" };
   return new PaymentsService(
     new PrismaPaymentStore(), gateways, config, orderTokens(o.authSecret), limiterOf(o.limiter),
-    (label, g) => `${o.storeOrigin(label)}${returnPath[g]}`, newId,
+    async (label, g) => `${await o.storeOrigin(label)}${returnPath[g]}`, newId,
   );
 }
 

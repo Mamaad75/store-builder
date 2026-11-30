@@ -14,7 +14,7 @@ export interface OrderForNotification {
 }
 
 /** Reads one order of one store for its SMS; the link is derived like the one handed out when the order was placed. */
-export function createOrderNotificationReader(o: { authSecret: string; storeOrigin: (label: string) => string }) {
+export function createOrderNotificationReader(o: { authSecret: string; storeOrigin: (label: string) => string | Promise<string> }) {
   const tokens = orderTokens(o.authSecret);
   return {
     async get(storeId: string, orderId: string): Promise<OrderForNotification | null> {
@@ -31,7 +31,7 @@ export function createOrderNotificationReader(o: { authSecret: string; storeOrig
         total: Number(r.total),
         storeName: r.store.name,
         // The short form of the order page (/o/<token> = /orders/<token>): SMS tokens are limited in length (review 3.6).
-        link: label ? `${o.storeOrigin(label)}/o/${tokens.tokenFor(orderId)}` : null,
+        link: label ? `${await o.storeOrigin(label)}/o/${tokens.tokenFor(orderId)}` : null,
       };
     },
   };

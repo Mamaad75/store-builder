@@ -89,7 +89,7 @@ describe("subdomains", () => {
     const a = await makeStore(u.id);
     await prisma.domain.create({ data: { storeId: a.id, kind: "SUBDOMAIN", host: "one" } });
     await expect(prisma.domain.create({ data: { storeId: a.id, kind: "SUBDOMAIN", host: "two" } })).rejects.toThrow();
-    await prisma.domain.create({ data: { storeId: a.id, kind: "CUSTOM", host: "shop.example.org" } });
+    await prisma.domain.create({ data: { storeId: a.id, kind: "CUSTOM", host: "shop.example.org", verifyToken: "token_0123456789abcdef" } });
   });
 });
 

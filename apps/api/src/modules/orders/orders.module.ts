@@ -12,6 +12,7 @@ import { PrismaOverviewReader } from "./infrastructure/prisma-overview.reader.js
 import { SetupService } from "./application/setup.service.js";
 import { PrismaSetupReader } from "./infrastructure/prisma-setup.reader.js";
 import type { PaymentGateway } from "./application/ports.js";
+import { StoreHosts } from "../domains/domains.api.js";
 import { createOrdersService, createPaymentsService, createTransfersService } from "./infrastructure/compose.js";
 import { CustomerOrdersController, StoreOverviewController, StoreSetupController, PaymentsController, PublicOrdersController, StoreBankCardsController, StorePaymentSettingsController, StoreOrdersController } from "./interface/orders.controllers.js";
 
@@ -20,18 +21,19 @@ import { CustomerOrdersController, StoreOverviewController, StoreSetupController
   providers: [
     {
       provide: PaymentsService,
-      useFactory: (config: ApiConfig, limiter: RateLimiter, settings: PlatformSettingsService, secrets: SecretService, gateway: PaymentGateway | Record<string, PaymentGateway> | null) =>
+      useFactory: (config: ApiConfig, limiter: RateLimiter, settings: PlatformSettingsService, secrets: SecretService, gateway: PaymentGateway | Record<string, PaymentGateway> | null, hosts: StoreHosts) =>
         createPaymentsService({
           authSecret: config.authSecret,
           appEnv: config.appEnv,
           limiter,
           sources: { paymentSettings: async () => (await settings.settings()).payment, reveal: (storeId, name) => (secrets.configured ? secrets.reveal(storeId, name) : Promise.resolve(null)), secretsReady: () => secrets.configured },
-          storeOrigin: (label) => `${config.protocol}://${label}.${config.rootDomain}`,
+          // The gateway returns to the store's canonical host: its verified custom domain (the one registered at the gateway), else its subdomain.
+          storeOrigin: (label) => hosts.canonicalOrigin(label),
           gateway,
           devBaseUrl: config.zarinpalDevBaseUrl,
           devAqayeBaseUrl: config.aqayepardakhtDevBaseUrl,
         }),
-      inject: [CONFIG, RATE_LIMITER, PlatformSettingsService, SecretService, PAYMENT_GATEWAY],
+      inject: [CONFIG, RATE_LIMITER, PlatformSettingsService, SecretService, PAYMENT_GATEWAY, StoreHosts],
     },
     { provide: OverviewService, useFactory: () => new OverviewService(new PrismaOverviewReader()) },
     { provide: SetupService, useFactory: (p: PaymentsService, t: TransfersService) => new SetupService(new PrismaSetupReader(), p, t), inject: [PaymentsService, TransfersService] },

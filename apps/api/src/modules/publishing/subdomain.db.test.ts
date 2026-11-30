@@ -238,7 +238,7 @@ describe("Domain UPDATE cannot bypass reservation or host isolation", () => {
 
   it("a CUSTOM domain is not affected by the subdomain rules (host isolation applies to SUBDOMAIN rows only)", async () => {
     const a = await bareStore();
-    await prisma.domain.create({ data: { storeId: a.storeId, kind: "CUSTOM", host: "www.example.ir" } });
+    await prisma.domain.create({ data: { storeId: a.storeId, kind: "CUSTOM", host: "www.example.ir", verifyToken: "token_0123456789abcdef" } });
     await prisma.$executeRaw`DELETE FROM "Domain" WHERE host = 'www.example.ir'`;
     expect(await prisma.subdomainReservation.count()).toBe(0);
   });

@@ -55,7 +55,7 @@ export class PaymentsService {
     private readonly tokens: OrderTokens,
     private readonly limiter: Limiter,
     /** The store's own return address per gateway (each gateway checks its domain: Zarinpal -14, Aghaye Pardakht -15). */
-    private readonly callbackUrl: (label: string, gateway: Gateway) => string,
+    private readonly callbackUrl: (label: string, gateway: Gateway) => string | Promise<string>,
     private readonly newId: () => string,
     private readonly clock: () => Date = () => new Date(),
   ) {}
@@ -113,7 +113,7 @@ export class PaymentsService {
       merchantId: m.merchantId,
       amountRial,
       description: paymentDescription(o.storeName, o.number),
-      callbackUrl: this.callbackUrl(label, g),
+      callbackUrl: await this.callbackUrl(label, g),
       orderRef: String(o.number),
       attemptRef: attemptId.slice(0, 8),
       mobile: /^\+989\d{9}$/.test(o.phone) ? `0${o.phone.slice(3)}` : /^09\d{9}$/.test(o.phone) ? o.phone : null, // Zarinpal: 09xxxxxxxxx
@@ -309,7 +309,7 @@ export class PaymentsService {
         configured: id !== null,
         valid,
         active: p.enabled[g] && Boolean(this.gateways[g]) && valid,
-        callbackUrl: label ? this.callbackUrl(label, g) : null,
+        callbackUrl: label ? await this.callbackUrl(label, g) : null,
       });
     }
     return { sandbox: p.sandbox, secretsReady: this.config.secretsReady(), gateways };

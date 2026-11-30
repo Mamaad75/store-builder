@@ -5,6 +5,7 @@ import { PlatformSettingsService } from "../platform/platform.api.js";
 import { OrderSmsService } from "./application/order-sms.service.js";
 import { createOrderSmsService } from "./infrastructure/compose.js";
 import { StoreSmsSettingsController } from "./interface/sms.controllers.js";
+import { StoreHosts } from "../domains/domains.api.js";
 
 /** Phase 3.6: in the API only the merchant's settings; the worker sends the messages (scripts/worker.ts). */
 @Module({
@@ -12,14 +13,14 @@ import { StoreSmsSettingsController } from "./interface/sms.controllers.js";
   providers: [
     {
       provide: OrderSmsService,
-      useFactory: (config: ApiConfig, settings: PlatformSettingsService) =>
+      useFactory: (config: ApiConfig, settings: PlatformSettingsService, hosts: StoreHosts) =>
         createOrderSmsService({
           authSecret: config.authSecret,
-          storeOrigin: (label) => `${config.protocol}://${label}.${config.rootDomain}`,
+          storeOrigin: (label) => hosts.canonicalOrigin(label),
           platform: { settings: () => settings.settings(), reveal: (n) => settings.reveal(n) },
           sender: null, // the API never sends order SMS
         }),
-      inject: [CONFIG, PlatformSettingsService],
+      inject: [CONFIG, PlatformSettingsService, StoreHosts],
     },
   ],
 })
