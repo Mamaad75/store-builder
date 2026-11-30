@@ -369,8 +369,11 @@ describe("architecture guard: SEO (phase 11) reads only published data and never
       expect(src, f).not.toMatch(/x-forwarded|forwarded-host|\.get\(["']host["']\)/i);
     }
     const shared = read("src/app/store-host/[label]/_public.ts");
-    expect(shared).toMatch(/publicStoreUrl\(label\)/); // the public base URL comes from configuration
-    expect(shared).toMatch(/resolveHost\(\(await headers\(\)\)\.get\("host"\)/); // the raw Host header only
+    expect(shared).toMatch(/canonicalStoreUrl\(label\)/); // the public base URL: the verified custom domain, else configuration (D-DOMAINS)
+    expect(read("src/lib/store-url.ts")).toMatch(/publicStoreUrl\(label, env\)/); // the fallback is still the configured subdomain, never a request header
+    expect(shared).toMatch(/const raw = \(await headers\(\)\)\.get\("host"\);/); // the raw Host header only
+    expect(shared).toMatch(/resolveHost\(raw, root\)/);
+    expect(shared.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")).not.toMatch(/x-forwarded|forwarded-host|x-original-host/i); // code, not comments
   });
 
   it("the platform robots.txt blocks the application and nothing else is indexable by accident", () => {

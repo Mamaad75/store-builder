@@ -49,6 +49,17 @@ export function normalizeCustomHost(input: string, rootDomain: string): { ok: tr
   return { ok: true, host };
 }
 
+/**
+ * The name to look up as a custom domain for a raw Host (already normalised: lower case, no trailing dot), or null: a well-formed domain
+ * outside the platform's own domain, with no port, or with the root domain's own port (development and E2E run on one).
+ */
+export function customLookupName(host: string, rootDomain: string): string | null {
+  const rootPort = /:(\d+)$/.exec(rootDomain)?.[1];
+  const bare = rootPort && host.endsWith(`:${rootPort}`) ? host.slice(0, -(rootPort.length + 1)) : host;
+  const n = normalizeCustomHost(bare, rootDomain);
+  return n.ok && n.host === bare ? bare : null;
+}
+
 export const CUSTOM_HOST_MESSAGES: Record<CustomHostRejection, string> = {
   invalid: "نام دامنه معتبر نیست؛ مثلاً shop.example.ir یا example.ir بنویسید.",
   ip: "نشانی IP دامنه نیست؛ نام دامنه را بنویسید.",

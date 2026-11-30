@@ -88,6 +88,34 @@ remove public images (content takedown is a separate procedure).
 * Every invitation, revocation, recovery and failed password re-entry is in the audit log (`platform.invite_*`, `platform.account_recovered`,
   `security.reauth_failed`, `account.recovery_completed`).
 
+## Custom domains (D-DOMAINS)
+
+**What a merchant does** (`/dashboard/stores/<id>/domain`):
+1. Enter the domain.
+2. Add two DNS records:
+   * **TXT** `_storebuilder.<domain>` = `storebuilder-verify=<token>`;
+   * **CNAME** `<domain>` → `<label>.<root>`, or for a bare domain (`example.ir`) **A** records with the server's IP.
+3. Press «بررسی رکوردها».
+
+**Activation and after:**
+* The domain becomes **active** only when both records pass.
+* The store is then served there, its subdomain pages redirect (301) to it, and the payment return address and SMS links use it.
+* Caddy obtains the certificate on the first visit, after asking `GET /api/internal/tls/ask`. That endpoint answers 200 only for a verified domain, and the edge never routes it.
+
+**Operations:**
+* **Ports 80 and 443 must be reachable from the internet.** Let's Encrypt validates every custom domain on its first request (HTTP-01 / TLS-ALPN).
+* **Let's Encrypt from the server:** check before launch that the server can reach it (`curl -sI https://acme-v02.api.letsencrypt.org/directory`).
+* **A changed server IP breaks every bare-domain store.** Their A records point at the IP, while CNAME stores follow the root automatically. Tell those merchants before an IP change.
+* **A domain held by another store:** a verified domain is never taken over. An unverified claim older than 72 h is released automatically, and audited as `domain.custom_removed` with reason `stale_claim`.
+  * If a merchant proves they own a domain that is verified for another store (for example, a sold domain), support removes it by hand:
+    ```sql
+    DELETE FROM "Domain" WHERE "kind" = 'CUSTOM' AND "host" = '<host>';
+    ```
+  * Record why in the support ticket.
+* **Caches:** a change takes effect at once on the API instance that made it, and within 30 s everywhere else (host caches in the API and the web app).
+* **Audit:** `domain.custom_added`, `domain.custom_verified` and `domain.custom_removed` are in the store's activity log.
+* **Payment gateways:** the merchant registers the custom domain at Zarinpal or Aghaye Pardakht. The return address shown in «روش‌های پرداخت» already uses it.
+
 ## Incidents: first five minutes
 1. `curl -fsS https://<root>/api/ready` and `$DC ps`. `503` names the failing dependency (`database` / `storage`).
 2. `$DC logs --since 15m app | grep '"level":"error"'`; `startup.refused` lines name the invalid variable. Caddy: `$DC logs caddy`.

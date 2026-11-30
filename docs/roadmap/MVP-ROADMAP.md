@@ -149,6 +149,14 @@ Test totals at the last full run (this session): DB 734, API 473, web 947, share
 4. **Final legal pages.** `/terms` and `/privacy` are still drafts (checklist C3).
 5. **Subscription billing.** Needed only before charging merchants.
 6. **Custom domains.** **Required before G-PUBLIC** (D-DOMAINS, decided 2026-11-30): eNamad and online payment need the merchant's own domain.
+   **Implemented 2026-11-30:**
+   * DNS verification: TXT ownership plus routing to our server;
+   * the edge routes a verified domain and redirects the subdomain to it;
+   * on-demand TLS, asked first;
+   * canonical links, payment return address and SMS links use the domain;
+   * a panel page; audit (runbook "Custom domains").
+
+   **Still open:** a real certificate issuance on the production server (needs the platform domain and open ports), and re-checking active domains periodically.
 7. **Email flows.** None needed for MVP; the platform has no email identity anymore.
 
 ---

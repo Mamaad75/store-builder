@@ -13,7 +13,7 @@ describe("OpenAPI document (phase 2.5)", () => {
     expect(ops).toContain("POST /api/v1/auth/login");
     expect(ops).toContain("GET /api/v1/store/stores/{label}");
     expect(ops).toContain("GET /api/health");
-    expect(ops.filter((o) => !o.includes("/api/v1/") && !/\/api\/(health|ready)$/.test(o))).toEqual([]);
+    expect(ops.filter((o) => !o.includes("/api/v1/") && !/\/api\/(health|ready|internal\/tls\/ask)$/.test(o))).toEqual([]);
   });
   it("operation ids are unique; store routes carry their permission; public routes need no session", () => {
     const all = Object.values(doc.paths).flatMap((m) => Object.values(m));

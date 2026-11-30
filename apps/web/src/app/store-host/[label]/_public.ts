@@ -1,10 +1,11 @@
 import { cache } from "react";
 import { headers } from "next/headers";
 import { getAppEnv } from "@/lib/env";
-import { resolveHost } from "@store-builder/shared/lib/hostname";
+import { normalizeHostHeader, resolveHost } from "@store-builder/shared/lib/hostname";
+import { customLookupName } from "@store-builder/shared/modules/domains/custom-domain";
 import { mediaPublicUrl } from "@/lib/media-url";
 import { canonicalStoreUrl } from "@/lib/store-url";
-import { getPublicStore } from "@/gateway/public";
+import { getPublicStore, labelForCustomHost } from "@/gateway/public";
 import type { LiveStoreDto } from "@store-builder/shared/dto/index";
 import type { StorefrontData } from "@store-builder/shared/templates/storefront-data";
 
@@ -14,10 +15,24 @@ import type { StorefrontData } from "@store-builder/shared/templates/storefront-
  * Reads only published data (the API's public endpoint over Domain, the Store pointer and StoreVersion) and only the raw Host header (never forwarded-host headers).
  */
 
+/**
+ * The store label the raw Host header names: `<label>.<root>`, or a VERIFIED custom domain of that store (D-DOMAINS, looked up through
+ * the API like the proxy does). Null when the request is not on a store's host. Never read from the path or forwarded headers.
+ */
+async function rawHostLabel(): Promise<string | null> {
+  const raw = (await headers()).get("host");
+  const root = getAppEnv().APP_ROOT_DOMAIN;
+  const host = resolveHost(raw, root);
+  if (host.kind === "store") return host.subdomain;
+  if (host.kind !== "unknown") return null;
+  const normalized = normalizeHostHeader(raw);
+  const name = normalized ? customLookupName(normalized, root) : null;
+  return name ? labelForCustomHost(name).catch(() => null) : null;
+}
+
 /** The raw Host header must name exactly this label (the proxy rewrote into this namespace, but nothing trusts that). */
 export async function hostNamesLabel(label: string): Promise<boolean> {
-  const host = resolveHost((await headers()).get("host"), getAppEnv().APP_ROOT_DOMAIN);
-  return host.kind === "store" && host.subdomain === label;
+  return (await rawHostLabel()) === label;
 }
 
 export interface PublicStore {
@@ -46,8 +61,7 @@ export function safeMediaUrl(key: string): string | null {
 /** The one neutral answer for everything unavailable on a store host. */
 export const neutralNotFound = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
-/** The store label of the raw Host header (`<label>.<root domain>`), or null when the request is not on a store host. Never read from the path or forwarded headers. */
-export async function storeHostLabel(): Promise<string | null> {
-  const host = resolveHost((await headers()).get("host"), getAppEnv().APP_ROOT_DOMAIN);
-  return host.kind === "store" ? host.subdomain : null;
+/** The store label of the raw Host header (its subdomain or verified custom domain), or null when the request is not on a store host. */
+export function storeHostLabel(): Promise<string | null> {
+  return rawHostLabel();
 }

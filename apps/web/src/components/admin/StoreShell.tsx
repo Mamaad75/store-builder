@@ -30,6 +30,7 @@ import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import RocketLaunchOutlined from '@mui/icons-material/RocketLaunchOutlined';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
+import LanguageOutlined from '@mui/icons-material/LanguageOutlined';
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import Avatar from '@mui/material/Avatar';
@@ -118,6 +119,7 @@ function buildNav(base: string): Group[] {
         item('نظرات', '/reviews', <RateReviewOutlined />),
         item('قوانین و اطلاعات', '/info-pages', <GavelOutlined />),
         item('انتشار', '/publish', <RocketLaunchOutlined />),
+        item('دامنه‌ی اختصاصی', '/domain', <LanguageOutlined />),
       ],
     },
     {
@@ -175,6 +177,7 @@ const NAV_PERMISSION: Record<string, Permission> = {
   'قوانین و اطلاعات': 'store.settings',
   ظاهر: 'theme.switch',
   انتشار: 'publish',
+  'دامنه‌ی اختصاصی': 'domain.manage',
   تیم: 'members.manage',
   'گزارش فعالیت‌ها': 'audit.view',
   تنظیمات: 'store.settings',

@@ -3,7 +3,7 @@ import type { EditResultDto, PageEditorViewDto, PublishResultDto } from "@store-
 import type { ThemeRef } from "@store-builder/shared/modules/stores/theme-switch-types";
 import { enc, send } from "./http";
 import type { z } from "zod";
-import type { variantDto, priceLinkDto, currentRatesDto, teamDto, auditEventDto, myInvitationDto, sharedStoreDto, storeAnalyticsDto, storeSetupDto, storeOverviewDto, merchantBankCardsDto, bankCardDto, discountDto, ticketDto, ticketDetailDto, storeReviewDto, blogPostDto, blogPostSummaryDto, storeBillingDto, walletDto, payResultDto, topupResultDto, platformPaymentReturnDto, platformPaymentDto, referralInfoDto, storeSmsSettingsViewDto, orderDto, orderListDto, paymentAttemptDto, paymentSettingsViewDto, receiptDto, shippingMethodDto } from "@store-builder/shared/api/schemas";
+import type { variantDto, priceLinkDto, currentRatesDto, teamDto, auditEventDto, myInvitationDto, sharedStoreDto, storeAnalyticsDto, storeSetupDto, storeOverviewDto, merchantBankCardsDto, bankCardDto, discountDto, ticketDto, ticketDetailDto, storeReviewDto, blogPostDto, blogPostSummaryDto, storeBillingDto, walletDto, payResultDto, topupResultDto, platformPaymentReturnDto, platformPaymentDto, referralInfoDto, storeSmsSettingsViewDto, storeDomainStateDto, orderDto, orderListDto, paymentAttemptDto, paymentSettingsViewDto, receiptDto, shippingMethodDto } from "@store-builder/shared/api/schemas";
 import { GATEWAY_SECRETS, type Gateway } from "@store-builder/shared/modules/orders/orders";
 
 /** Every write the dashboard can make, as browser calls (reads are rendered by the server components through `@/gateway`). */
@@ -195,3 +195,10 @@ export const verifyPlatformPayment = (storeId: string, authority: string, status
 export const getWallet = (storeId: string) => send<WalletDto>("GET", `${store(storeId)}/wallet`);
 export const getReferral = (storeId: string) => send<ReferralInfoDto>("GET", `${store(storeId)}/referral`);
 export const redeemReferral = (storeId: string, code: string) => send("POST", `${store(storeId)}/referral/redeem`, { body: { code } });
+
+// ---- custom domains (D-DOMAINS)
+export type StoreDomainState = z.infer<typeof storeDomainStateDto>;
+export const getStoreDomain = (storeId: string) => send<StoreDomainState>("GET", `${store(storeId)}/domain`);
+export const addCustomDomain = (storeId: string, host: string) => send<StoreDomainState>("PUT", `${store(storeId)}/domain/custom`, { body: { host } });
+export const checkCustomDomain = (storeId: string) => send<StoreDomainState>("POST", `${store(storeId)}/domain/custom/check`);
+export const removeCustomDomain = (storeId: string) => send<StoreDomainState>("POST", `${store(storeId)}/domain/custom/delete`);

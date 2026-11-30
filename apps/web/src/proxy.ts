@@ -5,7 +5,7 @@ import { securityHeaders } from "@/lib/security-headers";
 import { getHostPolicy } from "@/lib/host-policy";
 import { normalizeHostHeader } from "@store-builder/shared/lib/hostname";
 import { STORE_ROUTE_PREFIX, decideRoute, decideStoreRoute } from "@store-builder/shared/lib/store-routing";
-import { normalizeCustomHost } from "@store-builder/shared/modules/domains/custom-domain";
+import { customLookupName } from "@store-builder/shared/modules/domains/custom-domain";
 import { isStarterAssetPath } from "@store-builder/shared/lib/storage/starter-assets";
 import { canonicalHostOf, labelForCustomHost, resolveProductRedirect } from "@/gateway/public";
 import { apiBaseUrl } from "@/lib/api-client";
@@ -30,16 +30,7 @@ function requireSession(req: NextRequest): NextResponse {
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 
-/**
- * The bare name to ask the API about, or null: a well-formed domain name outside the platform's own domain, with no port, or with the
- * root domain's own port (development and E2E run on one).
- */
-function lookupName(host: string, rootDomain: string): string | null {
-  const rootPort = /:(\d+)$/.exec(rootDomain)?.[1];
-  const bare = rootPort && host.endsWith(`:${rootPort}`) ? host.slice(0, -(rootPort.length + 1)) : host;
-  const n = normalizeCustomHost(bare, rootDomain);
-  return n.ok && n.host === bare ? bare : null;
-}
+
 
 /** One neutral 404 for everything unavailable: the application's own not-found page, never cacheable. */
 const neutralNotFound = (req: NextRequest) => NextResponse.rewrite(new URL("/--not-found", req.url), { status: 404, headers: NO_STORE });
@@ -55,7 +46,7 @@ async function route(req: NextRequest): Promise<Response> {
   // D-DOMAINS: a host that is neither the platform nor one of its subdomains may be a store's VERIFIED custom domain. Only a well-formed
   // name outside the platform's own domain is looked up; the answer is cached, and an unknown or unanswerable one is the neutral 404.
   let viaCustomDomain = false;
-  const customName = decision.kind === "not_found" && host ? lookupName(host, policy.rootDomain) : null;
+  const customName = decision.kind === "not_found" && host ? customLookupName(host, policy.rootDomain) : null;
   if (customName) {
     const label = await labelForCustomHost(customName).catch(() => null);
     if (label) {

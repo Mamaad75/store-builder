@@ -10,6 +10,7 @@ import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
 import GavelOutlined from "@mui/icons-material/GavelOutlined";
 import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
 import LanguageOutlined from "@mui/icons-material/LanguageOutlined";
+import RocketLaunchOutlined from "@mui/icons-material/RocketLaunchOutlined";
 import LocalShippingOutlined from "@mui/icons-material/LocalShippingOutlined";
 import ShareOutlined from "@mui/icons-material/ShareOutlined";
 import SmsOutlined from "@mui/icons-material/SmsOutlined";
@@ -70,7 +71,8 @@ export default async function StorePage({ params }: { params: Promise<{ storeId:
     { href: `${base}/shipping`, label: "روش‌های ارسال", icon: <LocalShippingOutlined />, need: "store.settings" as Permission },
     { href: `${base}/sms`, label: "پیامک سفارش", icon: <SmsOutlined />, need: "store.settings" as Permission },
     { href: `${base}/info-pages`, label: "قوانین و اطلاعات", icon: <GavelOutlined />, need: "store.settings" as Permission },
-    { href: `${base}/publish`, label: "آدرس و انتشار", icon: <LanguageOutlined />, need: "publish" as Permission },
+    { href: `${base}/publish`, label: "آدرس و انتشار", icon: <RocketLaunchOutlined />, need: "publish" as Permission },
+    { href: `${base}/domain`, label: "دامنه‌ی اختصاصی", icon: <LanguageOutlined />, need: "domain.manage" as Permission },
     { href: `${base}/team`, label: "تیم و دسترسی‌ها", icon: <GroupsOutlined />, need: "members.manage" as Permission },
   ]
     .filter((r) => can(r.need))

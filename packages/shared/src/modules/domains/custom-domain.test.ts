@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeCustomHost, verifyRecordName, verifyRecordValue } from "./custom-domain.js";
+import { customLookupName, normalizeCustomHost, verifyRecordName, verifyRecordValue } from "./custom-domain.js";
 
 const ROOT = "platform.ir";
 const n = (s: string) => normalizeCustomHost(s, ROOT);
@@ -36,5 +36,19 @@ describe("normalizeCustomHost", () => {
   it("builds the ownership record", () => {
     expect(verifyRecordName("shop.example.ir")).toBe("_storebuilder.shop.example.ir");
     expect(verifyRecordValue("abc")).toBe("storebuilder-verify=abc");
+  });
+});
+
+describe("customLookupName (which raw hosts the edge asks about)", () => {
+  it("a plain domain, or one on the root's own port in development", () => {
+    expect(customLookupName("shop.example.ir", "platform.ir")).toBe("shop.example.ir");
+    expect(customLookupName("shop.example.test:3100", "localhost:3100")).toBe("shop.example.test");
+  });
+  it("never the platform, other ports, IPs or junk", () => {
+    expect(customLookupName("x.platform.ir", "platform.ir")).toBeNull();
+    expect(customLookupName("shop.example.ir:8080", "platform.ir")).toBeNull();
+    expect(customLookupName("shop.example.test:9999", "localhost:3100")).toBeNull();
+    expect(customLookupName("1.2.3.4", "platform.ir")).toBeNull();
+    expect(customLookupName("localhost:3100", "localhost:3100")).toBeNull();
   });
 });
