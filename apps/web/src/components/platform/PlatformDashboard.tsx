@@ -15,13 +15,14 @@ import { fa, fullDayLabel } from "@/components/charts/format";
 import { TextLink } from "@/components/NextLinks";
 import { toman } from "@/components/orders/labels";
 import { getDashboard, type PlatformDashboard as Dash } from "@/client/platform-api";
+import { chart } from "@/theme/tokens";
 
 const RANGES: { days: AnalyticsRange; label: string }[] = [
   { days: 7, label: "۷ روز" },
   { days: 30, label: "۳۰ روز" },
   { days: 90, label: "۹۰ روز" },
 ];
-const COLORS = { revenue: "#4f46e5", stores: "#16a34a", users: "#0f766e", tickets: "#d97706" } as const;
+const COLORS = { revenue: chart.indigo, stores: chart.green, users: chart.turquoise, tickets: chart.saffron } as const;
 
 function Tile({ label, value, href, testId, hint }: { label: string; value: string; href?: string; testId: string; hint?: string }) {
   return (

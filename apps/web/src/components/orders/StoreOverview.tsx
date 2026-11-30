@@ -15,6 +15,7 @@ import { Donut, type DonutSlice } from "@/components/charts/Charts";
 import { compact } from "@/components/charts/format";
 import { getOverview, type StoreOverview as Overview } from "@/client/api";
 import { failText, toman } from "./labels";
+import { chart, color as ui } from "@/theme/tokens";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
 const PERIODS = [
@@ -22,8 +23,8 @@ const PERIODS = [
   { key: "days7", label: "۷ روز اخیر" },
   { key: "days30", label: "۳۰ روز اخیر" },
 ] as const;
-const PAID = "#16a34a";
-const UNPAID = "#c7d2fe";
+const PAID = chart.green;
+const UNPAID = chart.trackTint;
 
 function ActionTile({ href, icon, title, count, color, testId }: { href: string; icon: React.ReactNode; title: string; count: number; color: string; testId: string }) {
   return (
@@ -33,7 +34,7 @@ function ActionTile({ href, icon, title, count, color, testId }: { href: string;
       variant="outlined"
       data-testid={testId}
       underline="none"
-      sx={{ p: 2, borderRadius: 3, display: "flex", alignItems: "center", gap: 1.5, color: "text.primary", transition: "box-shadow .15s", "&:hover": { boxShadow: 2 }, "&:focus-visible": { outline: "3px solid #4f46e5", outlineOffset: 2 } }}
+      sx={{ p: 2, borderRadius: 3, display: "flex", alignItems: "center", gap: 1.5, color: "text.primary", transition: "box-shadow .15s", "&:hover": { boxShadow: 2 }, "&:focus-visible": { outline: `3px solid ${ui.focus}`, outlineOffset: 2 } }}
     >
       <Box aria-hidden sx={{ width: 44, height: 44, borderRadius: 2.5, display: "grid", placeItems: "center", color, bgcolor: `${color}1a`, flexShrink: 0 }}>{icon}</Box>
       <Box sx={{ minWidth: 0 }}>
@@ -82,16 +83,16 @@ export default function StoreOverview({ storeId }: { storeId: string }) {
   const noOrders = !!data && data.periods.days30.orders.count === 0 && Object.values(data.pending).every((a) => a.count === 0) && data.actions.toConfirm + data.actions.toShip === 0;
   const pending: (DonutSlice & { count: number })[] = data
     ? [
-        { key: "cod", label: "پرداخت در محل (هنوز تحویل نشده)", value: data.pending.codToCollect.total, count: data.pending.codToCollect.count, color: "#4f46e5" },
-        { key: "online", label: "پرداخت اینترنتی انجام‌نشده", value: data.pending.onlineAwaiting.total, count: data.pending.onlineAwaiting.count, color: "#0891b2" },
-        { key: "review", label: "کارت‌به‌کارت، رسید در انتظار بررسی", value: data.pending.cardReceiptInReview.total, count: data.pending.cardReceiptInReview.count, color: "#d97706" },
-        { key: "card", label: "کارت‌به‌کارت، در انتظار رسید مشتری", value: data.pending.cardAwaitingCustomer.total, count: data.pending.cardAwaitingCustomer.count, color: "#9333ea" },
+        { key: "cod", label: "پرداخت در محل (هنوز تحویل نشده)", value: data.pending.codToCollect.total, count: data.pending.codToCollect.count, color: chart.indigo },
+        { key: "online", label: "پرداخت اینترنتی انجام‌نشده", value: data.pending.onlineAwaiting.total, count: data.pending.onlineAwaiting.count, color: chart.cyan },
+        { key: "review", label: "کارت‌به‌کارت، رسید در انتظار بررسی", value: data.pending.cardReceiptInReview.total, count: data.pending.cardReceiptInReview.count, color: chart.saffron },
+        { key: "card", label: "کارت‌به‌کارت، در انتظار رسید مشتری", value: data.pending.cardAwaitingCustomer.total, count: data.pending.cardAwaitingCustomer.count, color: chart.violet },
       ]
     : [];
   const pendingTotal = pending.reduce((n, s) => n + s.value, 0);
 
   return (
-    <Paper variant="outlined" component="section" aria-labelledby="overview-title" data-testid="store-overview" sx={{ p: { xs: 2, md: 3 }, borderRadius: 4, bgcolor: "#fafbff" }}>
+    <Paper variant="outlined" component="section" aria-labelledby="overview-title" data-testid="store-overview" sx={{ p: { xs: 2, md: 3 }, borderRadius: 4, bgcolor: ui.surfaceTint }}>
       <Typography id="overview-title" variant="h6" component="h2" sx={{ fontWeight: 800 }}>نمای کلی فروشگاه</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>کارهای در انتظار، فروش، پولی که هنوز نرسیده و موجودی کم</Typography>
       {error && <Alert severity="error">{error}</Alert>}
@@ -104,9 +105,9 @@ export default function StoreOverview({ storeId }: { storeId: string }) {
       {data && (
         <Box sx={{ display: "grid", gap: 2.5 }}>
           <Box component="ul" aria-label="کارهای در انتظار" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" } }}>
-            <li><ActionTile testId="action-receipts" href={`${orders}?review=receipt`} icon={<PaymentsOutlined />} title="رسید کارت‌به‌کارت منتظر بررسی" count={data.actions.receiptsToReview} color="#d97706" /></li>
-            <li><ActionTile testId="action-confirm" href={`${orders}?status=PLACED`} icon={<CheckCircleOutlineRounded />} title="سفارش منتظر تأیید" count={data.actions.toConfirm} color="#4f46e5" /></li>
-            <li><ActionTile testId="action-ship" href={`${orders}?status=CONFIRMED`} icon={<LocalShippingOutlined />} title="سفارش منتظر ارسال" count={data.actions.toShip} color="#0891b2" /></li>
+            <li><ActionTile testId="action-receipts" href={`${orders}?review=receipt`} icon={<PaymentsOutlined />} title="رسید کارت‌به‌کارت منتظر بررسی" count={data.actions.receiptsToReview} color={chart.saffron} /></li>
+            <li><ActionTile testId="action-confirm" href={`${orders}?status=PLACED`} icon={<CheckCircleOutlineRounded />} title="سفارش منتظر تأیید" count={data.actions.toConfirm} color={chart.indigo} /></li>
+            <li><ActionTile testId="action-ship" href={`${orders}?status=CONFIRMED`} icon={<LocalShippingOutlined />} title="سفارش منتظر ارسال" count={data.actions.toShip} color={chart.cyan} /></li>
           </Box>
 
           {noOrders && (
@@ -184,8 +185,8 @@ export default function StoreOverview({ storeId }: { storeId: string }) {
                         <Typography component="span" sx={{ flex: "1 1 180px", minWidth: 0 }}>
                           <TextLink href={`/dashboard/stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(p.productId)}`}>{p.name}</TextLink>: {fa(p.stock)} عدد
                         </Typography>
-                        <Box aria-hidden sx={{ flex: "1 1 120px", maxWidth: 220, height: 8, borderRadius: 4, bgcolor: "#e5e7eb", overflow: "hidden" }}>
-                          <Box sx={{ width: `${w}%`, height: "100%", bgcolor: p.stock === 0 ? "#dc2626" : "#d97706", borderRadius: 4 }} />
+                        <Box aria-hidden sx={{ flex: "1 1 120px", maxWidth: 220, height: 8, borderRadius: 4, bgcolor: chart.track, overflow: "hidden" }}>
+                          <Box sx={{ width: `${w}%`, height: "100%", bgcolor: p.stock === 0 ? chart.red : chart.saffron, borderRadius: 4 }} />
                         </Box>
                       </Box>
                     </li>

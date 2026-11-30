@@ -33,7 +33,7 @@ test("reviews: customer writes, merchant approves and answers, the product page 
   // the merchant: the sidebar group, the queue, approve, answer
   await page.goto(`/dashboard/stores/${live.storeId}/reviews`);
   await waitForHydration(page, '[data-testid="review-card"] button');
-  await expect(page.getByRole("button", { name: "سایت و تم‌ها" })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("list", { name: "سایت و ظاهر" }).getByRole("link", { name: "نظرات" })).toHaveAttribute("aria-current", "page");
   const card = page.getByTestId("review-card");
   await expect(card).toContainText("سارا احمدی");
   await expect(card).toContainText("در انتظار تأیید");

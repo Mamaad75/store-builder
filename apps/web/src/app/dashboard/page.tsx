@@ -19,6 +19,7 @@ import { buildOnboarding } from "@store-builder/shared/modules/stores/onboarding
 import Alert from "@mui/material/Alert";
 import { getAccountNotices, getOnboardingFacts, listMyInvitations, listSharedStores, listStores } from "@/gateway/stores";
 import SharedAccess from "@/components/team/SharedAccess";
+import { color } from "@/theme/tokens";
 
 export const metadata: Metadata = { title: "فروشگاه‌های من" };
 
@@ -79,8 +80,8 @@ export default async function DashboardPage() {
         <SharedAccess invitations={invitations} shared={shared} />
         {onboarding && <Onboarding data={onboarding} />}
         {stores.length === 0 ? (
-          <Box sx={{ textAlign: "center", py: 8, px: 2, border: "2px dashed", borderColor: "#cfd4ef", borderRadius: 4, bgcolor: "#fafbff" }}>
-            <Box sx={{ width: 72, height: 72, mx: "auto", mb: 2, borderRadius: "50%", bgcolor: "#eef0ff", color: "#4f46e5", display: "grid", placeItems: "center" }}>
+          <Box sx={{ textAlign: "center", py: 8, px: 2, border: "2px dashed", borderColor: color.borderTint, borderRadius: 4, bgcolor: color.surfaceTint }}>
+            <Box sx={{ width: 72, height: 72, mx: "auto", mb: 2, borderRadius: "50%", bgcolor: color.primarySoft, color: color.primary, display: "grid", placeItems: "center" }}>
               <StorefrontOutlined sx={{ fontSize: 36 }} />
             </Box>
             <Typography variant="h6" component="h2" sx={{ fontWeight: 800 }}>
@@ -112,7 +113,7 @@ export default async function DashboardPage() {
               <Grid component="li" size={{ xs: 12, sm: 6, lg: 4 }}>
                 <LinkCardActionArea
                   href="/dashboard/stores/new"
-                  sx={{ height: "100%", minHeight: 220, display: "flex", flexDirection: "column", gap: 1, border: "2px dashed", borderColor: "#cfd4ef", borderRadius: 4, bgcolor: "#fafbff", color: "primary.main", "&:hover": { bgcolor: "#f1f3ff" } }}
+                  sx={{ height: "100%", minHeight: 220, display: "flex", flexDirection: "column", gap: 1, border: "2px dashed", borderColor: color.borderTint, borderRadius: 4, bgcolor: color.surfaceTint, color: "primary.main", "&:hover": { bgcolor: "#f1f3ff" } }}
                 >
                   <AddRounded sx={{ fontSize: 40 }} />
                   <Typography sx={{ fontWeight: 700 }}>فروشگاه جدید</Typography>

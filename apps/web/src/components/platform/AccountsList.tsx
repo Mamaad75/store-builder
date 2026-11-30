@@ -13,6 +13,7 @@ import Typography from "@mui/material/Typography";
 import { listAccounts, type PlatformAccount } from "@/client/platform-api";
 import { TextLink } from "@/components/NextLinks";
 import { date } from "@/components/orders/labels";
+import { color } from "@/theme/tokens";
 
 const PAGE = 50;
 
@@ -62,7 +63,7 @@ export default function AccountsList() {
                 <Typography variant="body2" color="text.secondary">{a.name} · ثبت‌نام {date(a.createdAt)}</Typography>
               </Box>
               <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                {a.isPlatformAdmin && <Chip size="small" color="warning" label="سوپرادمین" sx={{ bgcolor: "#7a2e00", color: "#fff" }} />}
+                {a.isPlatformAdmin && <Chip size="small" color="warning" label="سوپرادمین" sx={{ bgcolor: color.superAdmin, color: "#fff" }} />}
                 <Chip size="small" variant="outlined" label={`${a.stores.toLocaleString("fa-IR")} فروشگاه`} />
               </Stack>
             </Paper>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@store-builder/shared/templates/engine/color";
-import { color, palette } from "./tokens";
+import { color, palette, sidebar } from "./tokens";
 
 /** The design system's promise (docs/design-system.md): every text colour reaches WCAG 2.2 AA on the surfaces it is used on. */
 describe("design tokens", () => {
@@ -43,5 +43,18 @@ describe("design tokens", () => {
   it("the focus ring reaches 3:1 (non-text contrast) on white and the page background", () => {
     expect(contrastRatio(color.focus, color.surface)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(color.focus, color.background)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each([
+    ["sidebar text", sidebar.text],
+    ["sidebar muted text", sidebar.textMuted],
+    ["sidebar group label", sidebar.groupLabel],
+  ])("%s reaches 4.5:1 on the dark sidebar", (_name, fg) => {
+    for (const bg of [sidebar.bg, sidebar.bgTop]) expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the active item's white icon reaches 3:1 on its tile, and the sidebar focus ring 3:1 on the sidebar", () => {
+    expect(contrastRatio("#ffffff", sidebar.iconTileActive)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(sidebar.focus, sidebar.bg)).toBeGreaterThanOrEqual(3);
   });
 });

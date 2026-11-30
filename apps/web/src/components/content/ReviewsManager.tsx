@@ -15,11 +15,12 @@ import Typography from "@mui/material/Typography";
 import { REPLY_MAX, REVIEW_STATUSES, REVIEW_STATUS_LABELS, type ReviewStatus } from "@store-builder/shared/modules/reviews/reviews";
 import { getReviews, replyReview, setReviewStatus, type StoreReviewDto } from "@/client/api";
 import { date, failText } from "@/components/orders/labels";
+import { color, palette } from "@/theme/tokens";
 
 const PAGE = 50;
 const fa = (n: number) => n.toLocaleString("fa-IR");
 /** The default orange chip (white on #ed6c02) is 3.1:1; a waiting state uses a dark text on a light orange instead. */
-const WAITING_SX = { bgcolor: "#ffe0b2", color: "#4e2600" } as const;
+const WAITING_SX = { bgcolor: palette.saffron[100], color: color.onAccentSoft } as const;
 const COLOR: Record<ReviewStatus, "warning" | "success" | "default"> = { PENDING: "warning", APPROVED: "success", REJECTED: "default" };
 
 function ReviewCard({ storeId, r, onChanged }: { storeId: string; r: StoreReviewDto; onChanged: () => void }) {

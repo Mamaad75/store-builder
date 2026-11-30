@@ -14,13 +14,14 @@ import { TrendChart } from "@/components/charts/Charts";
 import { ChartCard, Kpi } from "@/components/charts/KpiCard";
 import { compact, fa, fullDayLabel } from "@/components/charts/format";
 import { failText, toman } from "./labels";
+import { chart, color } from "@/theme/tokens";
 
 const RANGES: { days: AnalyticsRange; label: string }[] = [
   { days: 7, label: "۷ روز" },
   { days: 30, label: "۳۰ روز" },
   { days: 90, label: "۹۰ روز" },
 ];
-const COLORS = { sales: "#4f46e5", orders: "#16a34a", visits: "#0f766e", visitors: "#d97706", customers: "#9333ea" } as const;
+const COLORS = { sales: chart.indigo, orders: chart.green, visits: chart.turquoise, visitors: chart.saffron, customers: chart.violet } as const;
 
 type Series = Analytics["series"];
 
@@ -63,7 +64,7 @@ export default function StoreAnalytics({ storeId }: { storeId: string }) {
   const partial = ready && trackedFrom && trackedFrom > ready.from;
 
   return (
-    <Paper variant="outlined" component="section" aria-labelledby="trends-h" data-testid="store-analytics" sx={{ p: { xs: 2, md: 3 }, borderRadius: 4, bgcolor: "#fafbff" }}>
+    <Paper variant="outlined" component="section" aria-labelledby="trends-h" data-testid="store-analytics" sx={{ p: { xs: 2, md: 3 }, borderRadius: 4, bgcolor: color.surfaceTint }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, flexWrap: "wrap", mb: 2.5 }}>
         <Box>
           <Typography id="trends-h" variant="h6" component="h2" sx={{ fontWeight: 800 }}>روند فروشگاه</Typography>

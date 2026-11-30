@@ -8,13 +8,14 @@ import Typography from "@mui/material/Typography";
 import { changePercent } from "@store-builder/shared/modules/analytics/analytics";
 import { Sparkline } from "./Charts";
 import { fa } from "./format";
+import { color } from "@/theme/tokens";
 
 export function Delta({ current, previous }: { current: number; previous: number }) {
   const c = changePercent(current, previous);
   if (c === null) return <Typography variant="caption" color="text.secondary">بدون مقایسه با دورهٔ قبل</Typography>;
   const up = c >= 0;
   return (
-    <Typography variant="caption" sx={{ display: "inline-flex", alignItems: "center", fontWeight: 700, color: c === 0 ? "text.secondary" : up ? "#15803d" : "#b91c1c" }}>
+    <Typography variant="caption" sx={{ display: "inline-flex", alignItems: "center", fontWeight: 700, color: c === 0 ? "text.secondary" : up ? color.success : color.error }}>
       {c === 0 ? null : up ? <ArrowDropUpRounded fontSize="small" aria-hidden /> : <ArrowDropDownRounded fontSize="small" aria-hidden />}
       <span dir="ltr">{fa(Math.abs(c))}٪</span>
       <Box component="span" sx={{ color: "text.secondary", fontWeight: 400, marginInlineStart: 0.5 }}>نسبت به دورهٔ قبل</Box>

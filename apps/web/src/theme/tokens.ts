@@ -63,6 +63,59 @@ export const color = {
 
   /** Keyboard focus outline (3px, offset 2px). Indigo 600: >= 3:1 against white and the page background (WCAG 1.4.11). */
   focus: palette.indigo[600],
+
+  /** A faintly indigo surface for dashboard panels (overview, trends, empty states) and its border. */
+  surfaceTint: "#fafbff",
+  borderTint: "#d6dbf3",
+  /** The platform super-admin badge (white text, 9:1). */
+  superAdmin: "#7a2e00",
+} as const;
+
+/**
+ * Data-visualisation series: distinct hues, each >= 3:1 against white (WCAG 1.4.11 for graphical objects). Charts always also show the
+ * numbers as text, so colour is never the only carrier. The tooltip is dark with light series markers.
+ */
+export const chart = {
+  indigo: palette.indigo[600],
+  green: "#16a34a",
+  turquoise: palette.turquoise[700],
+  saffron: palette.saffron[600],
+  violet: "#9333ea",
+  cyan: "#0891b2",
+  red: "#dc2626",
+  track: palette.slate[200],
+  trackTint: palette.indigo[200],
+  grid: palette.slate[200],
+  tooltipBg: palette.slate[900],
+  tooltipMarker1: palette.indigo[300],
+  tooltipMarker2: "#67e8f9",
+} as const;
+
+/** The store's publication badge: text, soft background, status dot. */
+export const storeStatus = {
+  DRAFT: { fg: palette.slate[600], bg: palette.slate[100], dot: palette.slate[400] },
+  PUBLISHED: { fg: "#166534", bg: "#dcfce7", dot: "#16a34a" },
+  UNPUBLISHED: { fg: palette.saffron[800], bg: palette.saffron[100], dot: palette.saffron[500] },
+} as const;
+
+/**
+ * The store admin's dark sidebar (deep indigo, the brand at its darkest). Text colours reach 4.5:1 on `bg`; the active item uses the
+ * primary colour as a filled icon tile, and the focus ring on the dark surface is white.
+ */
+export const sidebar = {
+  bg: "#16163a",
+  bgTop: "#1e1d4f",
+  group: "rgba(255, 255, 255, 0.04)",
+  groupBorder: "rgba(255, 255, 255, 0.06)",
+  divider: "rgba(255, 255, 255, 0.08)",
+  text: "#eef0ff",
+  textMuted: "#b6b9dc",
+  groupLabel: "#a5a8d6",
+  hover: "rgba(255, 255, 255, 0.06)",
+  active: "rgba(129, 140, 248, 0.18)",
+  iconTile: "rgba(255, 255, 255, 0.07)",
+  iconTileActive: palette.indigo[500],
+  focus: "#ffffff",
 } as const;
 
 export const gradient = {

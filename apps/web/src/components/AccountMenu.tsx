@@ -16,6 +16,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { logoutAction } from "@/app/actions-auth";
+import { color } from "@/theme/tokens";
 
 /**
  * The signed-in person in the top bar: an avatar with their first letter and name (the name hides on phones, the avatar stays), opening a
@@ -38,7 +39,7 @@ export default function AccountMenu({ name, username }: { name: string; username
         sx={{ display: "flex", alignItems: "center", gap: 1, ps: 0.5, pe: { xs: 0.5, sm: 1 }, py: 0.5, borderRadius: 99, border: 1, borderColor: "divider", bgcolor: open ? "action.selected" : "background.paper", minHeight: 40, "&:hover": { bgcolor: "action.hover" }, "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "primary.main", outlineOffset: 2 } }}
       >
         {/* the letter is generated content, not text: the button's visible text is only the name, which its accessible name contains (WCAG 2.5.3) */}
-        <Avatar data-initial={initial} sx={{ width: 30, height: 30, fontSize: 15, fontWeight: 800, bgcolor: "#eef0ff", color: "#3730a3", "&::after": { content: "attr(data-initial)" } }} aria-hidden />
+        <Avatar data-initial={initial} sx={{ width: 30, height: 30, fontSize: 15, fontWeight: 800, bgcolor: color.primarySoft, color: color.primaryActive, "&::after": { content: "attr(data-initial)" } }} aria-hidden />
         <Typography component="span" sx={{ display: { xs: "none", sm: "block" }, maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 14, fontWeight: 600 }}>{name}</Typography>
         <KeyboardArrowDownRounded fontSize="small" aria-hidden sx={{ display: { xs: "none", sm: "block" }, color: "text.secondary", transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
       </ButtonBase>

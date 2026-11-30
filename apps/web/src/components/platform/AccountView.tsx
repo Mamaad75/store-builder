@@ -11,6 +11,7 @@ import Typography from "@mui/material/Typography";
 import { getAccount, type PlatformAccountDetail } from "@/client/platform-api";
 import { TextLink } from "@/components/NextLinks";
 import { date } from "@/components/orders/labels";
+import { color } from "@/theme/tokens";
 
 const STATUS: Record<string, string> = { DRAFT: "پیش‌نویس", PUBLISHED: "منتشرشده" };
 
@@ -33,7 +34,7 @@ export default function AccountView({ userId }: { userId: string }) {
       <Box>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap" }}>
           <Typography component="h1" variant="h5" sx={{ fontWeight: 800 }}><bdi dir="ltr">{a.username}</bdi></Typography>
-          {a.isPlatformAdmin && <Chip size="small" label="سوپرادمین" sx={{ bgcolor: "#7a2e00", color: "#fff" }} />}
+          {a.isPlatformAdmin && <Chip size="small" label="سوپرادمین" sx={{ bgcolor: color.superAdmin, color: "#fff" }} />}
         </Stack>
         <Typography color="text.secondary" data-testid="account-summary">
           {a.name} · ثبت‌نام {date(a.createdAt)}{a.recoveredAt ? ` · آخرین بازیابی حساب ${date(a.recoveredAt)}` : ""}{a.memberships ? ` · عضو تیم ${a.memberships.toLocaleString("fa-IR")} فروشگاه` : ""}

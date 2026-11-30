@@ -17,6 +17,7 @@ import { acceptInvitation, declineInvitation, leaveStore } from "@/client/api";
 import { go, refresh } from "@/client/nav";
 import { failText } from "@/components/orders/labels";
 import { ROLE_LABELS, type StaffRole } from "@store-builder/shared/modules/access/permissions";
+import { color } from "@/theme/tokens";
 
 export interface PendingInvitation {
   id: string;
@@ -63,7 +64,7 @@ export default function SharedAccess({ invitations, shared }: { invitations: Pen
       {error && <Alert severity="error">{error}</Alert>}
 
       {invitations.length > 0 && (
-        <Paper variant="outlined" component="section" aria-labelledby="inv-h" sx={{ p: { xs: 2, md: 2.5 }, borderRadius: 3, borderColor: "warning.light", bgcolor: "#fffbeb" }}>
+        <Paper variant="outlined" component="section" aria-labelledby="inv-h" sx={{ p: { xs: 2, md: 2.5 }, borderRadius: 3, borderColor: "warning.light", bgcolor: color.warningSoft }}>
           <Typography id="inv-h" component="h2" variant="h6" sx={{ fontWeight: 800, mb: 1.5 }}>دعوت‌های همکاری</Typography>
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.5 }}>
             {invitations.map((i) => (

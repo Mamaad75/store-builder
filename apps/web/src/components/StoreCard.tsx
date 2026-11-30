@@ -7,21 +7,12 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
 import { LinkCardActionArea } from '@/components/NextLinks';
+import { color as brand, shadow, storeStatus } from '@/theme/tokens';
 
 const STATUS = {
-  DRAFT: { label: 'پیش‌نویس', fg: '#475569', bg: '#eef2f7', dot: '#94a3b8' },
-  PUBLISHED: {
-    label: 'منتشرشده',
-    fg: '#166534',
-    bg: '#dcfce7',
-    dot: '#16a34a',
-  },
-  UNPUBLISHED: {
-    label: 'لغو انتشار',
-    fg: '#92400e',
-    bg: '#fef3c7',
-    dot: '#f59e0b',
-  },
+  DRAFT: { label: 'پیش‌نویس', ...storeStatus.DRAFT },
+  PUBLISHED: { label: 'منتشرشده', ...storeStatus.PUBLISHED },
+  UNPUBLISHED: { label: 'لغو انتشار', ...storeStatus.UNPUBLISHED },
 } as const;
 
 export interface StoreCardProps {
@@ -46,7 +37,7 @@ export default function StoreCard({
   logoUrl,
 }: StoreCardProps) {
   const st = STATUS[status];
-  const accent = color ?? '#4f46e5';
+  const accent = color ?? brand.primary;
   return (
     <Card
       variant='outlined'
@@ -58,7 +49,7 @@ export default function StoreCard({
         flexDirection: 'column',
         transition: 'box-shadow .2s, transform .2s, border-color .2s',
         '&:hover': {
-          boxShadow: '0 12px 28px rgba(30,41,90,0.12)',
+          boxShadow: shadow.lg,
           transform: 'translateY(-2px)',
           borderColor: accent,
         },
@@ -71,27 +62,9 @@ export default function StoreCard({
         }}
         aria-hidden
       />
-      {/* <LinkCardActionArea
+      <LinkCardActionArea
         href={`/dashboard/stores/${id}`}
         sx={{ flex: 1, px: 2.5, pb: 2, alignItems: 'flex-start' }}
-      > */}
-
-      <Button
-        // component='a'
-        // href={`/preview/${encodeURIComponent(id)}`}
-        href={`/dashboard/stores/${id}`}
-        // target='_blank'
-        sx={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          px: 2.5,
-          pb: 2,
-          alignItems: 'flex-start',
-          ':hover': {
-            backgroundColor: 'transparent',
-          },
-        }}
       >
         <Avatar
           src={logoUrl ?? undefined}
@@ -105,7 +78,7 @@ export default function StoreCard({
             border: '3px solid #fff',
             bgcolor: '#fff',
             color: accent,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
+            boxShadow: shadow.md,
             fontWeight: 800,
           }}
         >
@@ -141,8 +114,7 @@ export default function StoreCard({
           />
           {st.label}
         </Box>
-        {/* </LinkCardActionArea> */}
-      </Button>
+      </LinkCardActionArea>
       <Box
         sx={{
           display: 'flex',
@@ -152,13 +124,13 @@ export default function StoreCard({
           py: 1,
           borderTop: '1px solid',
           borderColor: 'divider',
-          bgcolor: '#fafbff',
+          bgcolor: brand.surfaceTint,
         }}
       >
         <Typography
           variant='body2'
           sx={{
-            color: accent === '#4f46e5' ? 'primary.main' : 'text.primary',
+            color: accent === brand.primary ? 'primary.main' : 'text.primary',
             fontWeight: 700,
             display: 'inline-flex',
             alignItems: 'center',
