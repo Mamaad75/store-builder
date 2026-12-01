@@ -27,6 +27,12 @@ export interface ApiConfig {
   /** Bare host name of the platform (the origin the browser app and the API share), e.g. "example.com" or "localhost:3000". */
   rootDomain: string;
   protocol: "http" | "https";
+  /**
+   * D-DOMAINS: the server's public IPv4 addresses for merchants' own domains (CUSTOM_DOMAIN_ORIGIN_IPS, comma separated). Set only when a
+   * CDN proxy (e.g. ArvanCloud) is in front of the root domain: the root then resolves to the CDN, but a merchant's domain must point
+   * straight at our server (A record), so the check compares against these addresses and the panel shows them. Empty = the root's own.
+   */
+  customDomainOriginIps?: readonly string[];
   /** Number of trusted reverse-proxy hops in front of the API (Caddy = 1); 0 trusts no forwarding header. */
   trustProxyHops: number;
   /** Origins allowed to send state-changing requests (see OriginGuard). */
@@ -270,6 +276,10 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
   if (apDev && !/^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(apDev)) problems.push("AQAYEPARDAKHT_DEV_BASE_URL must be http://127.0.0.1:PORT or http://localhost:PORT");
   if (problems.length > 0 || !d) throw new EnvError(problems);
 
+  const originIps = (blank(env.CUSTOM_DOMAIN_ORIGIN_IPS) ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+  if (originIps.some((ip) => !IPV4.test(ip))) throw new EnvError(["CUSTOM_DOMAIN_ORIGIN_IPS: comma-separated IPv4 addresses"]);
+
   const base = `${d.APP_PROTOCOL}://${d.APP_ROOT_DOMAIN}`;
   const origins = new Set<string>([base, `${d.APP_PROTOCOL}://www.${d.APP_ROOT_DOMAIN}`]);
   if (dev) for (const o of ["http://localhost:3000", "http://localhost:3100"]) origins.add(o);
@@ -284,6 +294,7 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
     rootDomain: d.APP_ROOT_DOMAIN,
     protocol: d.APP_PROTOCOL,
     trustProxyHops: d.TRUST_PROXY_HOPS,
+    customDomainOriginIps: originIps,
     allowedOrigins: [...origins],
     bodyLimitBytes: d.API_BODY_LIMIT_BYTES,
     authSecret: d.AUTH_SECRET,

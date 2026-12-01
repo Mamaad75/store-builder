@@ -41,6 +41,9 @@ x-api-env: &api-env
   APP_ENV: production
   APP_ROOT_DOMAIN: ${APP_ROOT_DOMAIN:?set APP_ROOT_DOMAIN}
   APP_PROTOCOL: ${APP_PROTOCOL:-https}
+  # D-DOMAINS, only with a CDN proxy in front of the root domain: this server's public IPv4 addresses (comma separated), which merchants'
+  # own domains must point at directly. Empty = the root domain's own addresses.
+  CUSTOM_DOMAIN_ORIGIN_IPS: ${CUSTOM_DOMAIN_ORIGIN_IPS:-}
   DATABASE_URL: postgresql://${POSTGRES_USER:-storebuilder}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-storebuilder}
   AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET}
   TRUST_PROXY_HOPS: "1"
@@ -204,6 +207,8 @@ services:
     environment:
       APP_ROOT_DOMAIN: ${APP_ROOT_DOMAIN:?set APP_ROOT_DOMAIN}
       DNS_API_TOKEN: ${DNS_API_TOKEN:-}
+      # Only when a CDN proxy (e.g. ArvanCloud) is in front: its published IP ranges, space-separated (docker/caddy/Caddyfile).
+      EDGE_TRUSTED_PROXIES: ${EDGE_TRUSTED_PROXIES:-127.0.0.1/32}
     ports:
       - "80:80"
       - "443:443"

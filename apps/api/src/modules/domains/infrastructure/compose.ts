@@ -5,9 +5,10 @@ import type { DnsResolver } from "../application/ports.js";
 import { createNodeDnsResolver } from "./node-dns.js";
 import { PrismaDomainRepository } from "./prisma-domains.repository.js";
 
-export function createStoreDomainsService(o: { rootDomain: string; protocol: "http" | "https"; limiter: RateLimiter; dns?: DnsResolver; dnsServers?: string[] }): StoreDomainsService {
+export function createStoreDomainsService(o: { rootDomain: string; originIps?: readonly string[]; protocol: "http" | "https"; limiter: RateLimiter; dns?: DnsResolver; dnsServers?: string[] }): StoreDomainsService {
   return new StoreDomainsService(new PrismaDomainRepository(), o.dns ?? createNodeDnsResolver(o.dnsServers), {
     rootDomain: o.rootDomain,
+    originIps: o.originIps,
     protocol: o.protocol,
     now: () => new Date(),
     token: () => randomBytes(18).toString("base64url"),

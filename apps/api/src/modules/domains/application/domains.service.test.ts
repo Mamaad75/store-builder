@@ -58,7 +58,7 @@ function memoryRepo() {
 }
 
 let now = Date.parse("2026-12-01T10:00:00Z");
-function setup(dnsAnswers: { txt?: Record<string, string[]>; ipv4?: Record<string, string[]>; fail?: boolean } = {}, allowed = true) {
+function setup(dnsAnswers: { txt?: Record<string, string[]>; ipv4?: Record<string, string[]>; fail?: boolean } = {}, allowed = true, originIps?: string[]) {
   const m = memoryRepo();
   const dns: DnsResolver = {
     txt: async (n) => {
@@ -67,12 +67,23 @@ function setup(dnsAnswers: { txt?: Record<string, string[]>; ipv4?: Record<strin
     },
     ipv4: async (n) => (n === ROOT ? [SERVER] : (dnsAnswers.ipv4?.[n] ?? [])),
   };
-  const svc = new StoreDomainsService(m.repo, dns, { rootDomain: ROOT, protocol: "https", now: () => new Date(now), token: () => "tok_abcdefghijklmnop", allowCheck: async () => ({ allowed, retryAfterSeconds: 60 }) });
+  const svc = new StoreDomainsService(m.repo, dns, { rootDomain: ROOT, originIps, protocol: "https", now: () => new Date(now), token: () => "tok_abcdefghijklmnop", allowCheck: async () => ({ allowed, retryAfterSeconds: 60 }) });
   return { ...m, svc, dns };
 }
 const a = (storeId = "s1") => ({ storeId, actorId: "u1" });
 
 describe("StoreDomainsService", () => {
+  it("behind a CDN (CUSTOM_DOMAIN_ORIGIN_IPS): an A record to the origin IPs, no CNAME; the check compares against them, not the root", async () => {
+    const CDN = "185.143.233.1";
+    const t = setup({ txt: { "_storebuilder.shop.example.ir": ["storebuilder-verify=tok_abcdefghijklmnop"] }, ipv4: { "shop.example.ir": [CDN] } }, true, [SERVER]);
+    t.dns.ipv4 = async (n) => (n === ROOT ? [CDN] : n === "shop.example.ir" ? [CDN] : []); // the root (and a CNAME to the subdomain) resolve to the CDN
+    const s = await t.svc.add(a(), { host: "shop.example.ir" });
+    expect(s.custom!.routing).toEqual({ cnameTarget: null, ips: [SERVER] });
+    expect((await t.svc.check(a())).custom).toMatchObject({ status: "pending", problem: "not_pointing" }); // via the CDN: refused
+    t.dns.ipv4 = async (n) => (n === ROOT ? [CDN] : n === "shop.example.ir" ? [SERVER] : []);
+    expect((await t.svc.check(a())).custom).toMatchObject({ status: "active", problem: null }); // straight at our server: active
+  });
+
   it("adds a normalised domain as pending, with the TXT and CNAME instructions, and audits it", async () => {
     const t = setup();
     const s = await t.svc.add(a(), { host: " HTTPS://Shop.Example.IR/ " });

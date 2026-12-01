@@ -15,7 +15,7 @@ import { InternalTlsController, PublicHostsController, StoreDomainController } f
     { provide: StoreHosts, useFactory: (c: ApiConfig) => createStoreHosts({ rootDomain: c.rootDomain, protocol: c.protocol }), inject: [CONFIG] },
     {
       provide: StoreDomainsService,
-      useFactory: (c: ApiConfig, l: RateLimiter, dns: DnsResolver | null) => createStoreDomainsService({ rootDomain: c.rootDomain, protocol: c.protocol, limiter: l, dns: dns ?? undefined }),
+      useFactory: (c: ApiConfig, l: RateLimiter, dns: DnsResolver | null) => createStoreDomainsService({ rootDomain: c.rootDomain, originIps: c.customDomainOriginIps, protocol: c.protocol, limiter: l, dns: dns ?? undefined }),
       inject: [CONFIG, RATE_LIMITER, DNS_RESOLVER],
     },
   ],

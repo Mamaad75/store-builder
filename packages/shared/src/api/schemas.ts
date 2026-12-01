@@ -555,7 +555,7 @@ export const customDomainDto = z.object({
   /** The ownership record the merchant adds (TXT). */
   verify: z.object({ name: z.string(), value: z.string() }),
   /** Where the host must point: a CNAME to the store's subdomain, or (for a bare domain) A records with these IPs. */
-  routing: z.object({ cnameTarget: z.string(), ips: z.array(z.string()) }),
+  routing: z.object({ cnameTarget: z.string().nullable(), ips: z.array(z.string()) }),
   verifiedAt: z.string().nullable(),
   checkedAt: z.string().nullable(),
   problem: z.enum(["txt_missing", "not_pointing", "dns_error"]).nullable(),

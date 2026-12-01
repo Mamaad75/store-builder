@@ -47,6 +47,8 @@ export interface DnsResolver {
 
 export interface DomainDeps {
   rootDomain: string;
+  /** CUSTOM_DOMAIN_ORIGIN_IPS: when set (a CDN in front of the root), merchants point an A record at these instead of a CNAME. */
+  originIps?: readonly string[];
   protocol: "http" | "https";
   now: () => Date;
   /** A random URL-safe token (the TXT ownership value). */

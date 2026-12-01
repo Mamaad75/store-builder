@@ -2,12 +2,18 @@
 # (platform host, store subdomain, or the neutral 404). Required environment: APP_ROOT_DOMAIN (bare host name).
 #
 # Client-IP contract with the application (docs/deployment.md): the application runs with TRUST_PROXY_HEADERS=true and
-# TRUSTED_PROXY_HOPS=1 and reads the LAST X-Forwarded-For entry. This proxy therefore REPLACES the header with the connecting
-# address, so nothing a client sends can choose its rate-limit bucket; the other forwarding headers are removed because the
+# TRUSTED_PROXY_HOPS=1 and reads the LAST X-Forwarded-For entry. This proxy therefore REPLACES the header with the client address
+# ({client_ip}), so nothing a client sends can choose its rate-limit bucket; the other forwarding headers are removed because the
 # application never trusts them (only the raw Host is used).
+# {client_ip} is the connecting address, unless that address is a CDN listed in EDGE_TRUSTED_PROXIES (e.g. ArvanCloud's published
+# ranges when its proxy is in front): then it is the client address that CDN appended to X-Forwarded-For, read right to left
+# (trusted_proxies_strict), so a client cannot pick it by sending its own header. Unset = loopback only, i.e. the connecting address.
 {
 	# Certificates are obtained and renewed by Caddy itself (an ACME account email is optional and can be added here in phase 14).
 	servers {
+		trusted_proxies static {$EDGE_TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies_strict
+		client_ip_headers X-Forwarded-For
 		timeouts {
 			read_header 10s
 			idle 2m
@@ -55,7 +61,7 @@ import tls.d/*.caddy
 (to_app) {
 	handle {
 		reverse_proxy app:3000 {
-			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-For {client_ip}
 			header_up -X-Forwarded-Host
 			header_up -Forwarded
 			header_up -X-Original-Host
@@ -85,7 +91,7 @@ import tls.d/*.caddy
 	}
 	handle @api {
 		reverse_proxy api:4000 {
-			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-For {client_ip}
 			# Phase 2.6: the request id is chosen here, never by the client (a forged id would mix an attacker's log lines with a victim's).
 			header_up X-Request-Id {http.request.uuid}
 			header_up -X-Forwarded-Host

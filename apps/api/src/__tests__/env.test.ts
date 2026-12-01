@@ -23,6 +23,11 @@ describe("loadConfig", () => {
     expect(c.port).toBe(4000);
     expect(c.allowedOrigins).toContain("https://example.com");
   });
+  it("CUSTOM_DOMAIN_ORIGIN_IPS: comma-separated IPv4 addresses, empty by default", () => {
+    expect(loadConfig(prod).customDomainOriginIps).toEqual([]);
+    expect(loadConfig({ ...prod, CUSTOM_DOMAIN_ORIGIN_IPS: " 95.38.176.68 , 10.0.0.1" }).customDomainOriginIps).toEqual(["95.38.176.68", "10.0.0.1"]);
+    for (const bad of ["95.38.176", "example.com", "300.1.1.1", "::1"]) expect(() => loadConfig({ ...prod, CUSTOM_DOMAIN_ORIGIN_IPS: bad }), bad).toThrow(EnvError);
+  });
   it("defaults development to localhost", () => {
     const c = loadConfig({ NODE_ENV: "development", DATABASE_URL: prod.DATABASE_URL });
     expect(c.rootDomain).toBe("localhost:3000");

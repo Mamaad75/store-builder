@@ -135,7 +135,7 @@ describe("Caddy", () => {
     expect(api).toMatch(/expression \{http\.request\.hostport\} in \["\{\$APP_ROOT_DOMAIN\}", "www\.\{\$APP_ROOT_DOMAIN\}"\]/);
     expect(api).toMatch(/path \/api\/auth\/\* \/api\/stores \/api\/stores\/\* \/api\/public\/\*/);
     expect(api).toContain("reverse_proxy api:4000");
-    expect(api).toContain("header_up X-Forwarded-For {remote_host}");
+    expect(api).toContain("header_up X-Forwarded-For {client_ip}");
     expect(api).not.toMatch(/\/api\/\*\s/); // never the web app's own /api/health and /api/ready
   });
   it("D-DOMAINS: certificates for other names only after the API confirms a verified custom domain; that site reaches the app only, never the API", () => {
@@ -150,8 +150,11 @@ describe("Caddy", () => {
     expect(cf.slice(cf.indexOf("@api {"), cf.indexOf("handle @api"))).not.toContain("/api/internal");
     for (const f of ["docker/caddy/tls.d/tls-internal.caddy", "docker/caddy/tls.d/tls-dns.caddy.example"]) expect(read(f), f).toContain("(tls_on_demand)");
   });
-  it("REPLACES X-Forwarded-For with the connecting address and strips every other forwarding header the application ignores", () => {
-    expect(cf).toContain("header_up X-Forwarded-For {remote_host}");
+  it("REPLACES X-Forwarded-For with the client address and strips every other forwarding header the application ignores", () => {
+    expect(cf).not.toContain("{remote_host}");
+    expect(cf).toContain("header_up X-Forwarded-For {client_ip}");
+    // {client_ip} only differs from the connecting address for listed CDN ranges, parsed right to left; default loopback only
+    expect(cf).toMatch(/trusted_proxies static \{\$EDGE_TRUSTED_PROXIES:127\.0\.0\.1\/32\}\s+trusted_proxies_strict/);
     for (const h of ["X-Forwarded-Host", "Forwarded", "X-Original-Host", "X-Real-Ip"]) expect(cf).toContain(`header_up -${h}`);
   });
   it("serves the root, www and the wildcard from one site block, and TLS is a swappable snippet", () => {

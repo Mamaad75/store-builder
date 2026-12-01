@@ -102,7 +102,7 @@ export default function CustomDomainManager({ storeId }: { storeId: string }) {
   const records = c
     ? [
         { id: "txt", cells: { type: <Chip size="small" label="TXT" />, name: <Copyable text={c.verify.name} />, value: <Copyable text={c.verify.value} /> } },
-        isBareDomain(c.host)
+        isBareDomain(c.host) || !c.routing.cnameTarget
           ? { id: "a", cells: { type: <Chip size="small" label="A" />, name: <Copyable text={c.host} />, value: c.routing.ips.length ? <Stack spacing={0.5}>{c.routing.ips.map((ip) => <Copyable key={ip} text={ip} />)}</Stack> : "نشانی IP سرور (از پشتیبانی بپرسید)" } }
           : { id: "cname", cells: { type: <Chip size="small" label="CNAME" />, name: <Copyable text={c.host} />, value: <Copyable text={c.routing.cnameTarget} /> } },
       ]
@@ -237,7 +237,7 @@ export default function CustomDomainManager({ storeId }: { storeId: string }) {
                 رکوردها ممکن است از چند دقیقه تا چند ساعت طول بکشد.
               </Typography>
               <DataTable ariaLabel="رکوردهای DNS" columns={COLUMNS} rows={records} emptyText="" />
-              {!isBareDomain(c.host) && (
+              {!isBareDomain(c.host) && c.routing.cnameTarget && (
                 <Typography variant="body2" color="text.secondary">
                   اگر پنل DNS شما CNAME را برای این نام نمی‌پذیرد، به‌جای آن یک رکورد A با نشانی IP سرور ({c.routing.ips.length ? <bdi dir="ltr">{c.routing.ips.join("، ")}</bdi> : "از پشتیبانی بپرسید"}) بسازید.
                 </Typography>

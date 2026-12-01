@@ -11,6 +11,8 @@ Login and registration rate limits use the client IP. A client can send any `X-F
 |---|---|---|
 | `TRUST_PROXY_HEADERS` | `false` | If not exactly `true`, all requests share one `unknown` IP bucket (the per-email limit still protects accounts, but one noisy client can exhaust the shared IP budget). |
 | `TRUSTED_PROXY_HOPS` | `1` | Number of trusted proxies in front of the app. |
+| `EDGE_TRUSTED_PROXIES` (Caddy) | `127.0.0.1/32` | Only with a CDN proxy (e.g. ArvanCloud) in front of Caddy: the CDN's IP ranges, space separated. Caddy then takes the client address the CDN appended to XFF (right to left, `trusted_proxies_strict`) and still sends the app a single replaced XFF value, so `TRUSTED_PROXY_HOPS` stays `1`. |
+| `CUSTOM_DOMAIN_ORIGIN_IPS` (API) | empty | Only with a CDN in front of the root domain: this server's public IPv4 addresses. Merchants' own domains must point straight at them (A record, no CNAME through the CDN); the DNS check compares against them. |
 
 How the IP is chosen: XFF is read **from the right**. Each trusted proxy appends the address it
 received the connection from, so with `N` trusted proxies the real client is the `N`-th entry

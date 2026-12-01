@@ -6764,7 +6764,10 @@
                               "type": "object",
                               "properties": {
                                 "cnameTarget": {
-                                  "type": "string"
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "ips": {
                                   "type": "array",
@@ -7019,7 +7022,10 @@
                               "type": "object",
                               "properties": {
                                 "cnameTarget": {
-                                  "type": "string"
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "ips": {
                                   "type": "array",
@@ -7254,7 +7260,10 @@
                               "type": "object",
                               "properties": {
                                 "cnameTarget": {
-                                  "type": "string"
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "ips": {
                                   "type": "array",
@@ -7489,7 +7498,10 @@
                               "type": "object",
                               "properties": {
                                 "cnameTarget": {
-                                  "type": "string"
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "ips": {
                                   "type": "array",

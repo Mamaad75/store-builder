@@ -19,7 +19,7 @@ export interface StoreDomainState {
     host: string;
     status: "pending" | "active";
     verify: { name: string; value: string };
-    routing: { cnameTarget: string; ips: string[] };
+    routing: { cnameTarget: string | null; ips: string[] };
     verifiedAt: string | null;
     checkedAt: string | null;
     problem: DomainCheckProblem | null;
@@ -84,9 +84,14 @@ export class StoreDomainsService {
     return this.state(a.storeId);
   }
 
+  /** The addresses a merchant's domain must resolve to: the configured origin IPs, else whatever our root domain resolves to. */
+  private platformIps(): Promise<string[]> {
+    return this.deps.originIps?.length ? Promise.resolve([...this.deps.originIps]) : this.dns.ipv4(bareRoot(this.deps.rootDomain));
+  }
+
   private async problemOf(row: CustomDomainRow): Promise<DomainCheckProblem | null> {
     try {
-      const [txt, hostIps, platformIps] = await Promise.all([this.dns.txt(verifyRecordName(row.host)), this.dns.ipv4(row.host), this.dns.ipv4(bareRoot(this.deps.rootDomain))]);
+      const [txt, hostIps, platformIps] = await Promise.all([this.dns.txt(verifyRecordName(row.host)), this.dns.ipv4(row.host), this.platformIps()]);
       return evaluateDomainCheck({ token: row.verifyToken, txt, hostIps, platformIps });
     } catch {
       return "dns_error";
@@ -97,14 +102,16 @@ export class StoreDomainsService {
     const root = bareRoot(this.deps.rootDomain);
     const sub = label ? `${label}.${this.deps.rootDomain}` : null;
     let ips: string[] = [];
-    if (custom) ips = await this.dns.ipv4(root).catch(() => []);
+    if (custom) ips = await this.platformIps().catch(() => []);
+    // Behind a CDN the store subdomain resolves to the CDN, which does not serve the merchant's domain: only an A record to our IPs works.
+    const direct = !!this.deps.originIps?.length;
     return {
       subdomainHost: sub,
       custom: custom && {
         host: custom.host,
         status: custom.verifiedAt ? "active" : "pending",
         verify: { name: verifyRecordName(custom.host), value: verifyRecordValue(custom.verifyToken) },
-        routing: { cnameTarget: label ? `${label}.${root}` : root, ips },
+        routing: { cnameTarget: direct ? null : label ? `${label}.${root}` : root, ips },
         verifiedAt: custom.verifiedAt?.toISOString() ?? null,
         checkedAt: custom.checkedAt?.toISOString() ?? null,
         problem: custom.checkProblem,
