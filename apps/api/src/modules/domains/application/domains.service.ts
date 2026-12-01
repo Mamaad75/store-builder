@@ -148,6 +148,23 @@ export class StoreHosts {
     return this.cached(`h:${h}`, () => this.repo.labelForCustomHost(h));
   }
 
+  /**
+   * May the edge obtain a certificate for this name on demand? The platform's own names (root, www, media), every existing store
+   * subdomain, and verified custom domains; nothing else. Production serves the platform names from a wildcard certificate and asks only
+   * for custom domains; a server without a DNS-01 wildcard (DNS-only, HTTP-01 per name) asks for all of them.
+   */
+  async allowsCertificate(host: string): Promise<boolean> {
+    const h = host.toLowerCase();
+    const root = this.o.rootDomain.replace(/:\d+$/, "").toLowerCase();
+    if (h === root || h === `www.${root}` || h === `media.${root}`) return true;
+    if (h.endsWith(`.${root}`)) {
+      const label = h.slice(0, -(root.length + 1));
+      if (!/^[a-z0-9-]+$/.test(label)) return false;
+      return (await this.cached(`l:${label}`, () => this.repo.customHostForLabel(label))) !== undefined;
+    }
+    return (await this.labelForHost(h)) !== null;
+  }
+
   /** The host shoppers should use: the verified custom domain, else `<label>.<root>`. */
   async canonicalHost(label: string): Promise<string> {
     const custom = await this.cached(`l:${label}`, () => this.repo.customHostForLabel(label));

@@ -98,6 +98,9 @@ describe("custom domains: add, verify, use, remove", () => {
     expect((await get("/internal/tls/ask?domain=shop.example.ir", { "x-forwarded-for": "1.2.3.4" })).status).toBe(404);
     expect((await get("/internal/tls/ask?domain=evil.example.ir")).status).toBe(404);
     expect((await get("/internal/tls/ask")).status).toBe(404);
+    // the platform's own names and existing store subdomains (DNS-only servers ask for every name); never an unknown label or deeper name
+    for (const ok of ["localhost", "www.localhost", "media.localhost", "shop.localhost"]) expect((await get(`/internal/tls/ask?domain=${ok}`)).status, ok).toBe(200);
+    for (const no of ["nostore.localhost", "a.shop.localhost", "localhost.evil.ir"]) expect((await get(`/internal/tls/ask?domain=${no}`)).status, no).toBe(404);
 
     // shoppers may now post from the custom domain (the store is not live: 404 from the route, not 403 from the guard)
     expect((await cartFromCustom("http://shop.example.ir:3000")).status).not.toBe(403);

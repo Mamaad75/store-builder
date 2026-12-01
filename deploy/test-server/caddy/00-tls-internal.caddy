@@ -1,15 +1,20 @@
-# TEST SERVER ONLY: certificates from Caddy's own CA (no domain of our own, so no public certificate). Trust the root CA once on the
-# test computer (deploy/test-server/README.md, step 8).
+# TEST SERVER ONLY. TLS_ISSUER picks where certificates come from (.env.production):
+#   internal (default)  Caddy's own CA: no domain of our own (sslip.io). Trust the root CA once on the test computer (README, step 8).
+#   acme                Let's Encrypt, public certificates: our own domain with DNS-only records pointing at this server (README, step 12).
+#                       Ports 80 and 443 must be reachable from the internet (the HTTP-01 / TLS-ALPN-01 challenges).
+# Without a DNS-01 wildcard, every name gets its own certificate on its first request ("on demand"), and only after the API agrees
+# (/api/internal/tls/ask: the root, www, media, existing store subdomains and verified custom domains). No other name ever gets one.
 (tls_config) {
-	tls internal
+	tls {
+		on_demand
+		issuer {$TLS_ISSUER:internal}
+	}
 }
 
-# Custom domains on the test server: still asked first (the API must confirm a verified domain). CUSTOM_DOMAIN_ISSUER picks the CA:
-#   internal (default)  the same internal CA (trusted only by computers that installed it, README step 8)
-#   acme                Let's Encrypt, a public certificate (the merchant's domain must point straight at this server, port 80/443 open)
+# Merchants' own domains: the same rule and the same issuer.
 (tls_on_demand) {
 	tls {
 		on_demand
-		issuer {$CUSTOM_DOMAIN_ISSUER:internal}
+		issuer {$TLS_ISSUER:internal}
 	}
 }

@@ -84,7 +84,7 @@ export class InternalTlsController {
   async ask(@Query("domain") domain: string | undefined, @Req() req: Request): Promise<{ ok: true }> {
     if (req.headers["x-forwarded-for"] !== undefined) throw new NotFoundException();
     const h = typeof domain === "string" ? domain.toLowerCase() : "";
-    if (!/^[a-z0-9.-]{3,253}$/.test(h) || !(await this.hosts.labelForHost(h))) throw new NotFoundException();
+    if (!/^[a-z0-9.-]{3,253}$/.test(h) || !(await this.hosts.allowsCertificate(h))) throw new NotFoundException();
     return { ok: true };
   }
 }
