@@ -118,11 +118,11 @@ DC="./deploy/test-server/dc.sh"
 * بدون متغیر هم کار می‌کند: `./deploy/test-server/dc.sh ps`
 سرورهای داخل ایران به مخزن Debian (`deb.debian.org`) دسترسی ندارند و ساخت با خطای `Connection failed` و `Unable to locate package openssl` متوقف می‌شود. برای همین در `.env.production` باید mirror آروان تنظیم باشد. اول بررسی کنید که سرور به mirror دسترسی دارد (باید `200` چاپ شود):
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" http://mirror.arvancloud.ir/debian/dists/bookworm/InRelease
+curl -sL -o /dev/null -w "%{http_code} %{url_effective}\n" https://mirror.arvancloud.ir/debian/dists/bookworm/InRelease
 ```
 اگر خط `APT_MIRROR` در `.env.production` نیست، اضافه‌اش کنید:
 ```bash
-grep -q '^APT_MIRROR=' .env.production || echo 'APT_MIRROR=http://mirror.arvancloud.ir' >> .env.production
+grep -q '^APT_MIRROR=' .env.production || echo 'APT_MIRROR=https://mirror.arvancloud.ir' >> .env.production
 ```
 
 ایمیج‌ها را **یکی‌یکی** بسازید؛ ساختن هم‌زمان برای ۲ گیگابایت RAM زیاد است. هر کدام چند دقیقه طول می‌کشد.

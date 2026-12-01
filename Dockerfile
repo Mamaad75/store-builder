@@ -12,11 +12,17 @@ ARG NODE_IMAGE=node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f
 
 FROM ${NODE_IMAGE} AS os
 # openssl: Prisma's query engine; ca-certificates: TLS to the object store and mail provider.
-# APT_MIRROR (optional, e.g. http://mirror.arvancloud.ir): a Debian mirror for servers that cannot reach deb.debian.org. Empty = Debian's own.
+# APT_MIRROR (optional, e.g. https://mirror.arvancloud.ir): a Debian mirror for servers that cannot reach deb.debian.org. Empty = Debian's own.
+# An https mirror is fetched before ca-certificates exists, so TLS peer checks are off for this one step only; integrity still comes from
+# apt's GPG check of the signed Release files (debian-archive-keyring), exactly as with Debian's default plain-http sources.
 ARG APT_MIRROR=
-RUN if [ -n "$APT_MIRROR" ]; then sed -i "s#http://deb.debian.org#${APT_MIRROR%/}#g" /etc/apt/sources.list.d/debian.sources; fi \
+RUN if [ -n "$APT_MIRROR" ]; then \
+      sed -i "s#http://deb.debian.org#${APT_MIRROR%/}#g" /etc/apt/sources.list.d/debian.sources; \
+      case "$APT_MIRROR" in https:*) echo 'Acquire::https::Verify-Peer "false";' > /etc/apt/apt.conf.d/99mirror-bootstrap;; esac; \
+    fi \
  && apt-get update \
  && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && rm -f /etc/apt/apt.conf.d/99mirror-bootstrap \
  && rm -rf /var/lib/apt/lists/*
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
