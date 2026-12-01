@@ -106,10 +106,16 @@ grep -c '<generate>' .env.production
 خروجی آخر باید `0` باشد. محتوای این فایل را جایی نفرستید.
 
 ## ۷. ساختن ایمیج‌ها و اجرا
-یک میان‌بُر برای همه‌ی دستورهای بعدی:
+همه‌ی دستورهای بعدی با `$DC` نوشته شده‌اند. `$DC` یک متغیر است و **با هر ورود تازه‌ی SSH پاک می‌شود**. هر بار که وارد سرور شدید، اول این دو دستور را بزنید:
 ```bash
-DC="docker compose -f docker-compose.prod.yml -f deploy/test-server/docker-compose.test-server.yml --env-file .env.production"
+cd ~/store-builder
 ```
+```bash
+DC="./deploy/test-server/dc.sh"
+```
+* اسکریپت `dc.sh` همان `docker compose` با فایل‌های این سرور است.
+* اگر `$DC` را فراموش کنید، خطای `up: command not found` یا `Command 'logs' not found` می‌بینید؛ دو دستور بالا را دوباره بزنید.
+* بدون متغیر هم کار می‌کند: `./deploy/test-server/dc.sh ps`
 ایمیج‌ها را **یکی‌یکی** بسازید؛ ساختن هم‌زمان برای ۲ گیگابایت RAM زیاد است. هر کدام چند دقیقه طول می‌کشد.
 ```bash
 $DC build api && $DC build migrate && $DC build app
