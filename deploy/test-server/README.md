@@ -116,11 +116,20 @@ DC="./deploy/test-server/dc.sh"
 * اسکریپت `dc.sh` همان `docker compose` با فایل‌های این سرور است.
 * اگر `$DC` را فراموش کنید، خطای `up: command not found` یا `Command 'logs' not found` می‌بینید؛ دو دستور بالا را دوباره بزنید.
 * بدون متغیر هم کار می‌کند: `./deploy/test-server/dc.sh ps`
+سرورهای داخل ایران به مخزن Debian (`deb.debian.org`) دسترسی ندارند و ساخت با خطای `Connection failed` و `Unable to locate package openssl` متوقف می‌شود. برای همین در `.env.production` باید mirror آروان تنظیم باشد. اول بررسی کنید که سرور به mirror دسترسی دارد (باید `200` چاپ شود):
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://mirror.arvancloud.ir/debian/dists/bookworm/InRelease
+```
+اگر خط `APT_MIRROR` در `.env.production` نیست، اضافه‌اش کنید:
+```bash
+grep -q '^APT_MIRROR=' .env.production || echo 'APT_MIRROR=http://mirror.arvancloud.ir' >> .env.production
+```
+
 ایمیج‌ها را **یکی‌یکی** بسازید؛ ساختن هم‌زمان برای ۲ گیگابایت RAM زیاد است. هر کدام چند دقیقه طول می‌کشد.
 ```bash
 $DC build api && $DC build migrate && $DC build app
 ```
-اگر `pnpm install` با خطای شبکه یا 403 متوقف شد، خروجی را برای من بفرستید تا mirror مخزن npm را اضافه کنم.
+اگر `pnpm install` یا `npm install` با خطای شبکه یا 403 متوقف شد، در `.env.production` مقدار `NPM_REGISTRY` را روی یک mirror (مثلاً `https://registry.npmmirror.com`) بگذارید و دوباره بسازید. اگر باز خطا داد، خروجی را برای من بفرستید.
 
 ایمیج‌ها حدود ۵ گیگابایت جا می‌گیرند و cache ساخت هم چند گیگابایت دیگر. بعد از ساختن، cache را پاک کنید تا دیسک ۲۵ گیگابایتی پر نشود:
 ```bash

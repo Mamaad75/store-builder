@@ -12,14 +12,20 @@ ARG NODE_IMAGE=node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f
 
 FROM ${NODE_IMAGE} AS os
 # openssl: Prisma's query engine; ca-certificates: TLS to the object store and mail provider.
-RUN apt-get update \
+# APT_MIRROR (optional, e.g. http://mirror.arvancloud.ir): a Debian mirror for servers that cannot reach deb.debian.org. Empty = Debian's own.
+ARG APT_MIRROR=
+RUN if [ -n "$APT_MIRROR" ]; then sed -i "s#http://deb.debian.org#${APT_MIRROR%/}#g" /etc/apt/sources.list.d/debian.sources; fi \
+ && apt-get update \
  && apt-get install -y --no-install-recommends openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
 FROM os AS base
-RUN npm install -g pnpm@10.28.0 && npm cache clean --force
+# NPM_REGISTRY (optional): an npm registry mirror for npm and pnpm (written to /root/.npmrc, which pnpm reads). Empty = registry.npmjs.org.
+ARG NPM_REGISTRY=
+RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi \
+ && npm install -g pnpm@10.28.0 && npm cache clean --force
 
 FROM base AS deps
 # Only the manifests first, so dependency installation is cached until a manifest or the lockfile changes.

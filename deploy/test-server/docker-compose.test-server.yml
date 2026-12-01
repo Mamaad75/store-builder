@@ -5,6 +5,12 @@
 #   - Caddy is the official image with the repository's Caddyfile mounted (no xcaddy build, which downloads Go modules) and certificates
 #     from Caddy's internal CA (deploy/test-server/caddy). Browsers must trust that CA (README, step 8).
 #   - Smaller memory limits for a 2 GB server.
+#   - Optional package mirrors for the image build (APT_MIRROR, NPM_REGISTRY in .env.production) for servers that cannot reach
+#     deb.debian.org or registry.npmjs.org. Empty = the default sources.
+x-build-args: &build-args
+  APT_MIRROR: ${APT_MIRROR:-}
+  NPM_REGISTRY: ${NPM_REGISTRY:-}
+
 services:
   minio:
     image: bitnamilegacy/minio:2025.7.23@sha256:8935e75fa5d11295c17171e4aa49efe390a1193cd7f12e4d21b92af9ffef09d7
@@ -44,7 +50,11 @@ services:
       minio: { condition: service_healthy }
     networks: [edge]
 
+  migrate:
+    build: { args: *build-args }
+
   api:
+    build: { args: *build-args }
     depends_on:
       minio-init: { condition: service_completed_successfully }
     deploy:
@@ -52,11 +62,13 @@ services:
         limits: { memory: 512m }
 
   app:
+    build: { args: *build-args }
     deploy:
       resources:
         limits: { memory: 640m }
 
   worker:
+    build: { args: *build-args }
     depends_on:
       minio-init: { condition: service_completed_successfully }
     deploy:
