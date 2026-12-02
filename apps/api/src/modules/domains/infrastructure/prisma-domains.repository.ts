@@ -24,6 +24,16 @@ export class PrismaDomainRepository implements DomainRepository {
     return r ? toRow(r) : null;
   }
 
+  async pendingCustom(createdAfter: Date, limit: number): Promise<CustomDomainRow[]> {
+    const rows = await db.domain.findMany({
+      where: { kind: "CUSTOM", verifiedAt: null, createdAt: { gt: createdAfter } },
+      orderBy: [{ checkedAt: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }],
+      take: limit,
+      select: customSelect,
+    });
+    return rows.map(toRow);
+  }
+
   async addCustom(storeId: string, host: string, token: string, mode: CustomDomainMode, staleBefore: Date, a: DomainAudit): Promise<"added" | "taken" | "limit"> {
     try {
       return await db.$transaction(async (tx) => {

@@ -286,7 +286,8 @@ export default function CustomDomainManager({ storeId }: { storeId: string }) {
             <Stack spacing={2}>
               <Typography color="text.secondary">
                 جایی که دامنه را خریده‌اید (برای ‎.ir، پنل nic.ir)، بخش «نام‌سرورها» یا Name Server را باز کنید و نام‌سرورهای فعلی را با این دو جایگزین کنید.
-                بعد «بررسی رکوردها» را بزنید. اعمال تغییر ممکن است از چند دقیقه تا چند ساعت طول بکشد.
+                اعمال تغییر ممکن است از چند دقیقه تا چند ساعت طول بکشد. ما هر چند دقیقه خودکار بررسی می‌کنیم و دامنه خودش فعال می‌شود؛ برای بررسی فوری
+                «بررسی رکوردها» را بزنید.
               </Typography>
               <DataTable
                 ariaLabel="نام‌سرورها"
@@ -305,8 +306,8 @@ export default function CustomDomainManager({ storeId }: { storeId: string }) {
           ) : (
             <Stack spacing={2}>
               <Typography color="text.secondary">
-                در پنل DNS دامنه‌تان (جایی که دامنه را خریده‌اید یا سرویس DNS مثل ابرآروان) این دو رکورد را اضافه کنید، سپس «بررسی رکوردها» را بزنید. دیده شدن
-                رکوردها ممکن است از چند دقیقه تا چند ساعت طول بکشد.
+                در پنل DNS دامنه‌تان (جایی که دامنه را خریده‌اید یا سرویس DNS مثل ابرآروان) این دو رکورد را اضافه کنید. دیده شدن رکوردها ممکن است از
+                چند دقیقه تا چند ساعت طول بکشد؛ ما هر چند دقیقه خودکار بررسی می‌کنیم و دامنه خودش فعال می‌شود. برای بررسی فوری «بررسی رکوردها» را بزنید.
               </Typography>
               <DataTable ariaLabel="رکوردهای DNS" columns={COLUMNS} rows={records} emptyText="" />
               {!isApexDomain(c.host) && c.routing.cnameTarget && (

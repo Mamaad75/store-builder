@@ -54,7 +54,7 @@ describe("status and health", () => {
   });
   it("each job runs the SAME script as its package.json command, through tsx directly (no pnpm wrapper in the process tree)", () => {
     const scripts = (JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../../package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
-    for (const [job, pnpmScript] of [["media-cleanup", "media:cleanup"], ["db-cleanup", "db:cleanup"], ["rates-refresh", "rates:refresh"], ["payments-reconcile", "payments:reconcile"]] as const) {
+    for (const [job, pnpmScript] of [["media-cleanup", "media:cleanup"], ["db-cleanup", "db:cleanup"], ["rates-refresh", "rates:refresh"], ["payments-reconcile", "payments:reconcile"], ["domains-check", "domains:check"]] as const) {
       const [bin, ...args] = JOBS.find((j) => j.name === job)!.command;
       expect(bin, job).toBe(TSX_BIN);
       expect(`tsx ${args.join(" ")}`, job).toBe(scripts[pnpmScript]);

@@ -94,7 +94,7 @@ remove public images (content takedown is a separate procedure).
 * **Nameservers (simple):** for a registered domain only (`example.ir`, not `shop.example.ir`).
   1. The merchant enters the domain. The API reads the domain's current mail records (MX, the A records of mail servers inside the domain, the apex TXT such as SPF, and `_dmarc`), then claims the domain, then creates the zone on our PowerDNS: the apex and `www` as A records to our server, plus the copied records. A zone is written only after the claim succeeded, so a store can never touch another store's zone. If the zone cannot be created, the claim is taken back (HTTP 503).
   2. The merchant sets the domain's nameservers at the registrar (nic.ir) to ours (`DNS_HOSTING_NAMESERVERS`), with the glue IP fields empty.
-  3. «بررسی رکوردها» activates the domain once **every** nameserver of the domain is ours: the delegation is the proof of ownership (`ns_missing` until then).
+  3. The `domains-check` worker job (every 5 minutes; «بررسی رکوردها» checks at once) activates the domain once **every** nameserver of the domain is ours: the delegation is the proof of ownership (`ns_missing` until then).
   4. `www.<domain>` is served too (certificate and routing) and redirects (301) to the domain.
   5. Removing the domain deletes its zone. A merchant who does not switch the nameservers back loses the domain's DNS, email included; the panel says so before removing.
   6. **Dangling delegation:** a domain whose nameservers already point at us when it is added (its last store removed it, or the store was deleted, and nobody switched them back) would pass the check at once for anyone. It is refused unless the adding store is the one that held it last (from the `domain.custom_removed` audit); any other case goes to support, who check ownership at the registrar first.
@@ -105,7 +105,7 @@ remove public images (content takedown is a separate procedure).
 2. Add two DNS records:
    * **TXT** `_storebuilder.<domain>` = `storebuilder-verify=<token>`;
    * **CNAME** `<domain>` → `<label>.<root>`, or for a bare domain (`example.ir`) **A** records with the server's IP.
-3. Press «بررسی رکوردها».
+3. Wait: the `domains-check` worker job checks every unverified domain of the last 72 hours every 5 minutes (`pnpm domains:check`; one JSON line of counts, activations audited without an actor). «بررسی رکوردها» checks at once.
 
 **Activation and after:**
 * The domain becomes **active** only when both records pass.

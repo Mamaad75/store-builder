@@ -23,6 +23,8 @@ export interface DomainRepository {
   /** The store's platform subdomain label, or null. */
   subdomainOf(storeId: string): Promise<string | null>;
   customOf(storeId: string): Promise<CustomDomainRow | null>;
+  /** Unverified custom domains claimed after `createdAfter`, least recently checked first (never checked first), at most `limit`. */
+  pendingCustom(createdAfter: Date, limit: number): Promise<CustomDomainRow[]>;
   /**
    * Adds the store's custom domain, in one transaction with its audit row. A claim by ANOTHER store that is unverified and older than
    * `staleBefore` is released first (no squatting); any other existing claim makes it return "taken". "limit" when the store has one.

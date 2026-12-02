@@ -116,6 +116,32 @@ const schema = z.object({
 
 const blank = (v: string | undefined) => (v === undefined || v.trim() === "" ? undefined : v.trim());
 
+export interface CustomDomainSettings {
+  customDomainOriginIps: string[];
+  dnsHosting: { apiUrl: string; apiKey: string; nameservers: readonly string[] } | null;
+}
+
+/** CUSTOM_DOMAIN_ORIGIN_IPS and DNS_HOSTING_*: read by the API and by the domains-check job (the same rules). Throws EnvError (names only). */
+export function readCustomDomainSettings(env: Record<string, string | undefined>): CustomDomainSettings {
+  const originIps = (blank(env.CUSTOM_DOMAIN_ORIGIN_IPS) ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+  if (originIps.some((ip) => !IPV4.test(ip))) throw new EnvError(["CUSTOM_DOMAIN_ORIGIN_IPS: comma-separated IPv4 addresses"]);
+
+  const hostingUrl = blank(env.DNS_HOSTING_API_URL);
+  const hostingKey = blank(env.DNS_HOSTING_API_KEY);
+  const hostingNs = (blank(env.DNS_HOSTING_NAMESERVERS) ?? "").split(",").map((s) => s.trim().toLowerCase().replace(/\.$/, "")).filter(Boolean);
+  let dnsHosting: CustomDomainSettings["dnsHosting"] = null;
+  if (hostingUrl || hostingKey || hostingNs.length) {
+    const p: string[] = [];
+    if (!hostingUrl || !/^https?:\/\/[a-z0-9.-]+(:\d{1,5})?\/?$/i.test(hostingUrl)) p.push("DNS_HOSTING_API_URL: the PowerDNS API base URL, e.g. http://pdns:8081");
+    if (!hostingKey || hostingKey.length < 24) p.push("DNS_HOSTING_API_KEY: at least 24 characters (openssl rand -hex 24)");
+    if (hostingNs.length < 2 || !hostingNs.every((n) => HOST_RE.test(n) && n.includes(".") && !n.includes(":"))) p.push("DNS_HOSTING_NAMESERVERS: at least two host names, comma separated");
+    if (p.length) throw new EnvError(p);
+    dnsHosting = { apiUrl: hostingUrl!, apiKey: hostingKey!, nameservers: hostingNs };
+  }
+  return { customDomainOriginIps: originIps, dnsHosting };
+}
+
 /** Reads the phase-2.6 variables; problems are appended (names only). `busyPort` is the API port, which the metrics port may not reuse. */
 export function readObservability(env: Record<string, string | undefined>, dev: boolean, problems: string[], busyPort?: number): ObservabilityConfig {
   let metrics: ObservabilityConfig["metrics"] = null;
@@ -281,22 +307,7 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
   if (apDev && !/^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(apDev)) problems.push("AQAYEPARDAKHT_DEV_BASE_URL must be http://127.0.0.1:PORT or http://localhost:PORT");
   if (problems.length > 0 || !d) throw new EnvError(problems);
 
-  const originIps = (blank(env.CUSTOM_DOMAIN_ORIGIN_IPS) ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
-  if (originIps.some((ip) => !IPV4.test(ip))) throw new EnvError(["CUSTOM_DOMAIN_ORIGIN_IPS: comma-separated IPv4 addresses"]);
-
-  const hostingUrl = blank(env.DNS_HOSTING_API_URL);
-  const hostingKey = blank(env.DNS_HOSTING_API_KEY);
-  const hostingNs = (blank(env.DNS_HOSTING_NAMESERVERS) ?? "").split(",").map((s) => s.trim().toLowerCase().replace(/\.$/, "")).filter(Boolean);
-  let dnsHosting: ApiConfig["dnsHosting"] = null;
-  if (hostingUrl || hostingKey || hostingNs.length) {
-    const p: string[] = [];
-    if (!hostingUrl || !/^https?:\/\/[a-z0-9.-]+(:\d{1,5})?\/?$/i.test(hostingUrl)) p.push("DNS_HOSTING_API_URL: the PowerDNS API base URL, e.g. http://pdns:8081");
-    if (!hostingKey || hostingKey.length < 24) p.push("DNS_HOSTING_API_KEY: at least 24 characters (openssl rand -hex 24)");
-    if (hostingNs.length < 2 || !hostingNs.every((n) => HOST_RE.test(n) && n.includes(".") && !n.includes(":"))) p.push("DNS_HOSTING_NAMESERVERS: at least two host names, comma separated");
-    if (p.length) throw new EnvError(p);
-    dnsHosting = { apiUrl: hostingUrl!, apiKey: hostingKey!, nameservers: hostingNs };
-  }
+  const { customDomainOriginIps: originIps, dnsHosting } = readCustomDomainSettings(env);
 
   const base = `${d.APP_PROTOCOL}://${d.APP_ROOT_DOMAIN}`;
   const origins = new Set<string>([base, `${d.APP_PROTOCOL}://www.${d.APP_ROOT_DOMAIN}`]);

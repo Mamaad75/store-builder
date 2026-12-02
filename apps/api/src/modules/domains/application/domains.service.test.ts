@@ -18,6 +18,7 @@ function memoryRepo() {
   const repo: DomainRepository = {
     subdomainOf: async (storeId) => subs.get(storeId) ?? null,
     customOf: async (storeId) => rows.find((r) => r.storeId === storeId) ?? null,
+    pendingCustom: async (after, limit) => rows.filter((r) => !r.verifiedAt && r.createdAt > after).slice(0, limit),
     addCustom: async (storeId, host, token, mode, staleBefore, a) => {
       if (rows.some((r) => r.storeId === storeId)) return "limit";
       const other = rows.find((r) => r.host === host);
@@ -178,6 +179,20 @@ describe("StoreDomainsService, mode nameservers (our DNS hosts the zone)", () =>
     expect(h.zones.has(H)).toBe(false);
     await t.svc.add(a("s1"), { host: H, mode: "nameservers" });
     expect((await t.svc.check(a("s1"))).custom).toMatchObject({ status: "active" });
+  });
+
+  it("the domains-check job activates pending domains by itself (no actor), leaves the others pending with their problem", async () => {
+    const t = setup({ ns: { [H]: ["ns1.platform.ir", "ns2.platform.ir"] } }, true, undefined, memoryHosting().hosting);
+    t.audits.push({ storeId: "s1", actorId: "u1", action: "domain.custom_removed", host: H }); // s1 held it before (dangling rule)
+    await t.svc.add(a("s1"), { host: H, mode: "nameservers" });
+    await t.svc.add(a("s2"), { host: "other.ir", mode: "nameservers" }); // not delegated yet
+    expect(await t.svc.checkPending()).toEqual({ checked: 2, activated: 1 });
+    expect(t.rows.find((r) => r.host === H)!.verifiedAt).not.toBeNull();
+    expect(t.rows.find((r) => r.host === "other.ir")).toMatchObject({ verifiedAt: null, checkProblem: "ns_missing" });
+    expect(t.audits.at(-1)).toEqual({ storeId: "s1", actorId: null, action: "domain.custom_verified", host: H });
+    now += 73 * 3600_000; // past the claim window: no longer checked
+    expect(await t.svc.checkPending()).toEqual({ checked: 0, activated: 0 });
+    now -= 73 * 3600_000;
   });
 
   it("another store's domain is refused BEFORE any zone is touched", async () => {

@@ -154,6 +154,25 @@ export class StoreDomainsService {
     return this.state(a.storeId);
   }
 
+  /**
+   * The domains-check job (every few minutes): checks the unverified domains of the last 72 hours, so a merchant who switched the
+   * nameservers (or added the records) does not have to come back and press «بررسی رکوردها». Activations are audited without an actor.
+   * One failing lookup is recorded on its row (dns_error) and never stops the others.
+   */
+  async checkPending(limit = 100): Promise<{ checked: number; activated: number }> {
+    const createdAfter = new Date(this.deps.now().getTime() - UNVERIFIED_CLAIM_HOURS * 3600_000);
+    let checked = 0;
+    let activated = 0;
+    for (const row of await this.repo.pendingCustom(createdAfter, limit)) {
+      const problem = await this.problemOf(row);
+      const activate = problem === null ? { storeId: row.storeId, actorId: null, action: "domain.custom_verified" as const, host: row.host } : null;
+      await this.repo.recordCheck(row.id, this.deps.now(), problem, activate);
+      checked++;
+      if (activate) activated++;
+    }
+    return { checked, activated };
+  }
+
   async remove(a: { storeId: string; actorId: string }): Promise<StoreDomainState> {
     const host = await this.repo.removeCustom(a.storeId, { storeId: a.storeId, actorId: a.actorId });
     // Whatever the mode, no zone outlives its claim (a failure is logged: a zone nobody delegates to answers no one).
