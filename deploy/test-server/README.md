@@ -104,10 +104,15 @@ for k in POSTGRES_PASSWORD VALKEY_PASSWORD S3_SECRET_ACCESS_KEY; do sed -i "s|^$
 ```bash
 sed -i "s|^S3_ACCESS_KEY_ID=.*|S3_ACCESS_KEY_ID=$(openssl rand -hex 8)|; s|^AUTH_SECRET=.*|AUTH_SECRET=$(openssl rand -base64 32)|" .env.production
 ```
+کلید اصلی رمزنگاری «کلیدهای محرمانه‌ی فروشگاه‌ها» (مرچنت‌کد درگاه، کلید پیامک). بدون آن فروشنده نمی‌تواند کد درگاه را ذخیره کند:
+```bash
+sed -i "s|^SECRETS_MASTER_KEYS=.*|SECRETS_MASTER_KEYS=k1:$(openssl rand -base64 32)|" .env.production
+```
 ```bash
 grep -c '<generate>' .env.production
 ```
 خروجی آخر باید `0` باشد. محتوای این فایل را جایی نفرستید.
+* **از `SECRETS_MASTER_KEYS` یک نسخه بیرون از سرور نگه دارید** (مثلاً در یک مدیر رمز). اگر گم شود، مرچنت‌کدهای ذخیره‌شده دیگر خوانده نمی‌شوند و فروشنده‌ها باید دوباره واردشان کنند؛ نسخه‌ی پشتیبان پایگاه داده هم بدون آن کمکی نمی‌کند.
 
 ## ۷. ساختن ایمیج‌ها و اجرا
 همه‌ی دستورهای بعدی با `$DC` نوشته شده‌اند. `$DC` یک متغیر است و **با هر ورود تازه‌ی SSH پاک می‌شود**. هر بار که وارد سرور شدید، اول این دو دستور را بزنید:
