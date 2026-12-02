@@ -96,8 +96,12 @@ services:
   # Only with the "dns" profile (dc.sh turns it on when DNS_HOSTING_API_URL is set). Port 53 (UDP and TCP) is published on the server's
   # public address only (Ubuntu's own resolver holds 127.0.0.53:53). The API (8081) is never published: the api service reaches it on the
   # edge network with DNS_HOSTING_API_KEY; the allow-list keeps it to the Docker networks.
+  # Built from Debian's package through APT_MIRROR (deploy/test-server/pdns/Dockerfile): the official image cannot be pulled from Iran.
   pdns:
-    image: powerdns/pdns-auth-49:4.9.20@sha256:2d0245f6462b4162d515f6966f4e51bf26e8416ac795ea3d51e42956783cffcb
+    build:
+      context: ./deploy/test-server/pdns
+      args: *build-args
+    image: storebuilder-pdns:local
     profiles: ["dns"]
     restart: unless-stopped
     environment:

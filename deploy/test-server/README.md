@@ -359,12 +359,13 @@ echo "DNS_HOSTING_NAMESERVERS=ns1.onyshop.ir,ns2.onyshop.ir" >> .env.production
 git pull
 ```
 ```bash
-$DC build api && $DC build migrate && $DC build app && $DC up -d
+$DC build api && $DC build migrate && $DC build app && $DC build pdns && $DC up -d
 ```
 ```bash
 $DC ps
 ```
 سرویس تازه‌ی `pdns` باید `Up` باشد.
+* ایمیج `pdns` از بسته‌ی Debian و از همان mirror آروان (`APT_MIRROR`) ساخته می‌شود، چون ایمیج رسمی PowerDNS از mirror داکر آروان دریافت نمی‌شود.
 
 **۶. بررسی سرور DNS.** این سؤال درباره‌ی دامنه‌ای است که هنوز روی سرور ما نیست، پس پاسخ درست `REFUSED` است؛ مهم این است که سرور **پاسخ بدهد** (نه `timed out`):
 ```bash
