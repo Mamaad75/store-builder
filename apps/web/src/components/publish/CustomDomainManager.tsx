@@ -11,27 +11,32 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
 import Paper from "@mui/material/Paper";
+import Radio from "@mui/material/Radio";
+import RadioGroup from "@mui/material/RadioGroup";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { DOMAIN_CHECK_MESSAGES } from "@store-builder/shared/modules/domains/custom-domain";
+import { DOMAIN_CHECK_MESSAGES, isApexDomain } from "@store-builder/shared/modules/domains/custom-domain";
 import { addCustomDomain, checkCustomDomain, getStoreDomain, removeCustomDomain, type StoreDomainState } from "@/client/api";
 import { TextLink } from "@/components/NextLinks";
 import { date, failText } from "@/components/orders/labels";
 import DataTable, { type DataColumn } from "@/components/ui/DataTable";
 import { color, radius } from "@/theme/tokens";
 
-/** Second-level zones where `name.co.ir` is itself a registrable ("bare") domain. */
-const IR_SECOND_LEVEL = new Set(["co", "ac", "org", "net", "gov", "sch", "id"]);
-/** A bare domain (example.ir, example.co.ir) cannot have a CNAME: it needs A records. */
-export function isBareDomain(host: string): boolean {
-  const l = host.split(".");
-  return l.length === 2 || (l.length === 3 && l[2] === "ir" && IR_SECOND_LEVEL.has(l[1]!));
-}
+const NS_COLUMNS: DataColumn[] = [
+  { key: "n", label: "ردیف", nowrap: true, primary: true },
+  { key: "ns", label: "نام‌سرور (NS)" },
+];
+const ZONE_COLUMNS: DataColumn[] = [
+  { key: "type", label: "نوع", nowrap: true, primary: true },
+  { key: "name", label: "نام" },
+  { key: "value", label: "مقدار" },
+];
 
 const COLUMNS: DataColumn[] = [
   { key: "type", label: "نوع رکورد", nowrap: true, primary: true },
@@ -71,6 +76,7 @@ function Copyable({ text }: { text: string }) {
 export default function CustomDomainManager({ storeId }: { storeId: string }) {
   const [s, setS] = useState<StoreDomainState | null>(null);
   const [draft, setDraft] = useState("");
+  const [mode, setMode] = useState<"nameservers" | "records" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const base = `/dashboard/stores/${encodeURIComponent(storeId)}`;
@@ -99,10 +105,17 @@ export default function CustomDomainManager({ storeId }: { storeId: string }) {
 
   if (!s) return error ? <Alert severity="error">{error}</Alert> : <Skeleton variant="rounded" height={180} />;
   const c = s.custom;
+  // Our nameservers are the simple way when the platform hosts DNS; the records way is the only one otherwise.
+  const chosen = s.nameservers ? (mode ?? "nameservers") : "records";
+  const zoneRows = (c?.zone?.records ?? []).map((r, i) => ({
+    id: `z${i}`,
+    cells: { type: <Chip size="small" label={r.type} />, name: <bdi dir="ltr">{r.name === "@" ? c!.host : `${r.name}.${c!.host}`}</bdi>, value: <bdi dir="ltr" style={{ wordBreak: "break-all" }}>{r.content}</bdi> },
+  }));
+  const copiedMail = (c?.zone?.records ?? []).some((r) => r.type === "MX" || (r.type === "TXT" && r.name === "@"));
   const records = c
     ? [
         { id: "txt", cells: { type: <Chip size="small" label="TXT" />, name: <Copyable text={c.verify.name} />, value: <Copyable text={c.verify.value} /> } },
-        isBareDomain(c.host) || !c.routing.cnameTarget
+        isApexDomain(c.host) || !c.routing.cnameTarget
           ? { id: "a", cells: { type: <Chip size="small" label="A" />, name: <Copyable text={c.host} />, value: c.routing.ips.length ? <Stack spacing={0.5}>{c.routing.ips.map((ip) => <Copyable key={ip} text={ip} />)}</Stack> : "نشانی IP سرور (از پشتیبانی بپرسید)" } }
           : { id: "cname", cells: { type: <Chip size="small" label="CNAME" />, name: <Copyable text={c.host} />, value: <Copyable text={c.routing.cnameTarget} /> } },
       ]
@@ -163,21 +176,56 @@ export default function CustomDomainManager({ storeId }: { storeId: string }) {
               اول از <TextLink href={`${base}/publish`}>«انتشار»</TextLink> یک زیردامنه برای فروشگاه انتخاب کنید؛ دامنه‌ی اختصاصی به آن اشاره می‌کند.
             </Alert>
           )}
+          {s.nameservers && (
+            <RadioGroup
+              aria-label="روش اتصال دامنه"
+              value={chosen}
+              onChange={(e) => setMode(e.target.value as "nameservers" | "records")}
+              sx={{ mb: 2, gap: 1 }}
+            >
+              <FormControlLabel
+                value="nameservers"
+                control={<Radio />}
+                disabled={busy}
+                label={
+                  <Box sx={{ py: 0.5 }}>
+                    <Typography sx={{ fontWeight: 700 }}>ساده (پیشنهادی): تغییر نام‌سرورها</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      فقط دو نام‌سرور ما را جایی که دامنه را خریده‌اید (مثلاً nic.ir) وارد می‌کنید؛ بقیه‌ی تنظیمات با ما. فقط برای خود دامنه، مثل example.ir.
+                    </Typography>
+                  </Box>
+                }
+              />
+              <FormControlLabel
+                value="records"
+                control={<Radio />}
+                disabled={busy}
+                label={
+                  <Box sx={{ py: 0.5 }}>
+                    <Typography sx={{ fontWeight: 700 }}>پیشرفته: افزودن رکورد در DNS فعلی</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      اگر DNS دامنه را خودتان مدیریت می‌کنید (مثلاً در ابرآروان یا Cloudflare)، یا می‌خواهید یک زیردامنه مثل shop.example.ir را وصل کنید.
+                    </Typography>
+                  </Box>
+                }
+              />
+            </RadioGroup>
+          )}
           <Box
             component="form"
             onSubmit={(e) => {
               e.preventDefault();
-              if (draft.trim()) void run(() => addCustomDomain(storeId, draft.trim()));
+              if (draft.trim()) void run(() => addCustomDomain(storeId, draft.trim(), chosen));
             }}
             sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "flex-start" }}
           >
             <TextField
               label="دامنه‌ی شما"
-              placeholder="shop.example.ir"
+              placeholder={chosen === "nameservers" ? "example.ir" : "shop.example.ir"}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               disabled={!s.subdomainHost || busy}
-              helperText="بدون https:// بنویسید؛ مثلاً www.example.ir یا shop.example.ir"
+              helperText={chosen === "nameservers" ? "بدون https:// و بدون www بنویسید؛ مثلاً example.ir" : "بدون https:// بنویسید؛ مثلاً example.ir یا shop.example.ir"}
               sx={{ flex: "1 1 260px", maxWidth: 420 }}
               slotProps={{ htmlInput: { dir: "ltr", maxLength: 253, autoCapitalize: "none", spellCheck: false } }}
             />
@@ -208,7 +256,11 @@ export default function CustomDomainManager({ storeId }: { storeId: string }) {
                 startIcon={<DeleteOutlineRounded />}
                 disabled={busy}
                 onClick={() => {
-                  if (window.confirm(`دامنه‌ی ${c.host} از فروشگاه جدا شود؟ زیردامنه دوباره نشانی اصلی می‌شود.`)) void run(() => removeCustomDomain(storeId));
+                  const warn =
+                    c.mode === "nameservers"
+                      ? `دامنه‌ی ${c.host} از فروشگاه جدا شود؟ رکوردهای DNS آن هم از سرور ما پاک می‌شود: اگر نام‌سرورها را در nic.ir به حالت قبل برنگردانید، دامنه و ایمیل آن از کار می‌افتد.`
+                      : `دامنه‌ی ${c.host} از فروشگاه جدا شود؟ زیردامنه دوباره نشانی اصلی می‌شود.`;
+                  if (window.confirm(warn)) void run(() => removeCustomDomain(storeId));
                 }}
               >
                 حذف دامنه
@@ -230,6 +282,26 @@ export default function CustomDomainManager({ storeId }: { storeId: string }) {
                 </li>
               </Box>
             </Stack>
+          ) : c.mode === "nameservers" ? (
+            <Stack spacing={2}>
+              <Typography color="text.secondary">
+                جایی که دامنه را خریده‌اید (برای ‎.ir، پنل nic.ir)، بخش «نام‌سرورها» یا Name Server را باز کنید و نام‌سرورهای فعلی را با این دو جایگزین کنید.
+                بعد «بررسی رکوردها» را بزنید. اعمال تغییر ممکن است از چند دقیقه تا چند ساعت طول بکشد.
+              </Typography>
+              <DataTable
+                ariaLabel="نام‌سرورها"
+                columns={NS_COLUMNS}
+                rows={(c.zone?.nameservers ?? []).map((ns, i) => ({ id: ns, cells: { n: (i + 1).toLocaleString("fa-IR"), ns: <Copyable text={ns} /> } }))}
+                emptyText=""
+              />
+              <Alert severity="info">در nic.ir فیلدهای «IP کارگزار» را خالی بگذارید.</Alert>
+              {c.problem && (
+                <Alert severity="warning" data-testid="domain-problem">
+                  {DOMAIN_CHECK_MESSAGES[c.problem]}
+                  {c.checkedAt && <> (آخرین بررسی: {date(c.checkedAt)})</>}
+                </Alert>
+              )}
+            </Stack>
           ) : (
             <Stack spacing={2}>
               <Typography color="text.secondary">
@@ -237,7 +309,7 @@ export default function CustomDomainManager({ storeId }: { storeId: string }) {
                 رکوردها ممکن است از چند دقیقه تا چند ساعت طول بکشد.
               </Typography>
               <DataTable ariaLabel="رکوردهای DNS" columns={COLUMNS} rows={records} emptyText="" />
-              {!isBareDomain(c.host) && c.routing.cnameTarget && (
+              {!isApexDomain(c.host) && c.routing.cnameTarget && (
                 <Typography variant="body2" color="text.secondary">
                   اگر پنل DNS شما CNAME را برای این نام نمی‌پذیرد، به‌جای آن یک رکورد A با نشانی IP سرور ({c.routing.ips.length ? <bdi dir="ltr">{c.routing.ips.join("، ")}</bdi> : "از پشتیبانی بپرسید"}) بسازید.
                 </Typography>
@@ -249,6 +321,28 @@ export default function CustomDomainManager({ storeId }: { storeId: string }) {
                 </Alert>
               )}
             </Stack>
+          )}
+
+          {c.mode === "nameservers" && (
+            <Box component="section" aria-labelledby="zone-h" sx={{ mt: 3 }}>
+              <Typography id="zone-h" component="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
+                رکوردهای DNS این دامنه
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                این رکوردها را سرور DNS ما برای دامنه‌ی شما پاسخ می‌دهد.
+                {copiedMail && " رکوردهای ایمیل (MX و SPF و DMARC) از DNS قبلی دامنه کپی شده‌اند تا ایمیل شما قطع نشود."}
+              </Typography>
+              {c.zone?.records ? (
+                <DataTable ariaLabel="رکوردهای DNS دامنه" columns={ZONE_COLUMNS} rows={zoneRows} emptyText="رکوردی نیست." />
+              ) : (
+                <Alert severity="warning">فهرست رکوردها الان از سرور DNS خوانده نشد؛ کمی بعد صفحه را دوباره باز کنید.</Alert>
+              )}
+              {c.status === "pending" && (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+                  اگر برای این دامنه سرویس دیگری دارید (مثلاً ایمیل سازمانی با رکوردهای DKIM)، پیش از تغییر نام‌سرورها با پشتیبانی هماهنگ کنید تا رکوردهایش اضافه شود.
+                </Typography>
+              )}
+            </Box>
           )}
         </Paper>
       )}

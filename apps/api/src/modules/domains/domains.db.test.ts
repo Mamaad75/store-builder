@@ -1,4 +1,5 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createServer, type Server } from "node:http";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { storeDomainStateDto } from "@store-builder/shared/api/schemas";
 import { createApp } from "../../app.js";
@@ -14,10 +15,45 @@ const sessions = new TokenService(config.authSecret, config.sessionMaxAgeSeconds
 
 const dnsTxt = new Map<string, string[]>();
 const dnsA = new Map<string, string[]>();
+const dnsNs = new Map<string, string[]>();
 const dns = {
   txt: async (name: string) => dnsTxt.get(name) ?? [],
   ipv4: async (name: string) => (name === "localhost" ? [SERVER_IP] : (dnsA.get(name) ?? [])),
+  ns: async (name: string) => dnsNs.get(name) ?? [],
+  mx: async (name: string) => (name === "koorowshcoffee.ir" ? [{ priority: 10, exchange: "mx.mailhost.net" }] : []),
 };
+
+/** A minimal PowerDNS API (the calls the adapter makes), so the whole chain runs over HTTP: key check, create (409 on a duplicate), read, delete. */
+const PDNS_KEY = "test-pdns-api-key-0123456789abcdef";
+const pdnsZones = new Map<string, unknown>();
+let pdns: Server;
+let pdnsUrl = "";
+beforeAll(async () => {
+  pdns = createServer((req, res) => {
+    const send = (status: number, body?: unknown) => res.writeHead(status, { "content-type": "application/json" }).end(body === undefined ? undefined : JSON.stringify(body));
+    if (req.headers["x-api-key"] !== PDNS_KEY) return send(401, { error: "Unauthorized" });
+    const m = /^\/api\/v1\/servers\/localhost\/zones(?:\/([^/]+))?$/.exec(req.url ?? "");
+    if (!m) return send(404, { error: "Not Found" });
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", () => {
+      const id = m[1] ? decodeURIComponent(m[1]) : null;
+      if (req.method === "POST" && !id) {
+        const z = JSON.parse(raw) as { name: string; nameservers: string[]; rrsets: { name: string; type: string; records: { content: string }[] }[] };
+        if (pdnsZones.has(z.name)) return send(409, { error: "Conflict" });
+        const rrsets = [...z.rrsets, { name: z.name, type: "NS", records: z.nameservers.map((content) => ({ content })) }, { name: z.name, type: "SOA", records: [{ content: "x" }] }];
+        pdnsZones.set(z.name, { ...z, rrsets });
+        return send(201, pdnsZones.get(z.name));
+      }
+      if (id && req.method === "GET") return pdnsZones.has(id) ? send(200, pdnsZones.get(id)) : send(404, { error: "Not Found" });
+      if (id && req.method === "DELETE") return pdnsZones.delete(id) ? send(204) : send(404, { error: "Not Found" });
+      send(405, { error: "Method Not Allowed" });
+    });
+  });
+  await new Promise<void>((r) => pdns.listen(0, "127.0.0.1", () => r()));
+  pdnsUrl = `http://127.0.0.1:${(pdns.address() as { port: number }).port}`;
+});
+afterAll(() => new Promise<void>((r) => pdns.close(() => r())));
 
 let app: NestExpressApplication | undefined;
 let base = "";
@@ -25,7 +61,10 @@ beforeEach(async () => {
   await resetDb();
   dnsTxt.clear();
   dnsA.clear();
-  ({ app, base } = await listenFetchable(() => createApp(config, { dnsResolver: dns })));
+  dnsNs.clear();
+  pdnsZones.clear();
+  const withHosting = { ...config, dnsHosting: { apiUrl: pdnsUrl, apiKey: PDNS_KEY, nameservers: ["ns1.localhost.test", "ns2.localhost.test"] } };
+  ({ app, base } = await listenFetchable(() => createApp(withHosting, { dnsResolver: dns })));
 });
 afterEach(async () => {
   await app?.close();
@@ -64,7 +103,7 @@ describe("custom domains: add, verify, use, remove", () => {
   it("pending until both DNS records pass; then the edge, Caddy's ask, the CSRF guard and the payment return all use it", async () => {
     const s = await storeWithSubdomain("shop");
     const empty = await call(s.cookie, "GET", `/stores/${s.storeId}/domain`);
-    expect(storeDomainStateDto.parse(empty.json)).toEqual({ subdomainHost: "shop.localhost:3000", custom: null, canonicalOrigin: "http://shop.localhost:3000" });
+    expect(storeDomainStateDto.parse(empty.json)).toEqual({ subdomainHost: "shop.localhost:3000", custom: null, canonicalOrigin: "http://shop.localhost:3000", nameservers: ["ns1.localhost.test", "ns2.localhost.test"] });
 
     const added = await call(s.cookie, "PUT", `/stores/${s.storeId}/domain/custom`, { host: "Shop.Example.IR" });
     expect(added.status).toBe(200);
@@ -176,5 +215,50 @@ describe("custom domains: add, verify, use, remove", () => {
     await call(s.cookie, "PUT", `/stores/${s.storeId}/domain/custom`, { host: "x.example.ir" });
     await expect(prisma.domain.create({ data: { storeId: s.storeId, kind: "CUSTOM", host: "y.example.ir", verifyToken: "token_0123456789abcdef" } })).rejects.toThrow();
     await expect(prisma.domain.create({ data: { storeId: stranger.storeId, kind: "CUSTOM", host: "Bad Host", verifyToken: "token_0123456789abcdef" } })).rejects.toThrow();
+  });
+
+  it("nameservers: the zone is created on our DNS (PowerDNS API), activates on delegation, serves www, and is deleted with the domain", async () => {
+    const s = await storeWithSubdomain("coffee");
+    dnsTxt.set("koorowshcoffee.ir", ["v=spf1 include:mailhost.net ~all"]);
+    const added = await call(s.cookie, "PUT", `/stores/${s.storeId}/domain/custom`, { host: "KoorowshCoffee.ir", mode: "nameservers" });
+    expect(added.status).toBe(200);
+    storeDomainStateDto.parse(added.json);
+    expect(added.json).toMatchObject({ nameservers: ["ns1.localhost.test", "ns2.localhost.test"], custom: { host: "koorowshcoffee.ir", mode: "nameservers", status: "pending" } });
+    expect(added.json.custom.zone.records).toEqual([
+      { name: "@", type: "A", content: SERVER_IP },
+      { name: "@", type: "MX", content: "10 mx.mailhost.net." },
+      { name: "@", type: "TXT", content: '"v=spf1 include:mailhost.net ~all"' },
+      { name: "www", type: "A", content: SERVER_IP },
+    ]);
+    expect((await prisma.domain.findFirstOrThrow({ where: { kind: "CUSTOM" } })).dnsMode).toBe("NAMESERVERS");
+    // a subdomain cannot be delegated
+    const other = await storeWithSubdomain("other");
+    expect((await call(other.cookie, "PUT", `/stores/${other.storeId}/domain/custom`, { host: "shop.example.ir", mode: "nameservers" })).status).toBe(400);
+
+    expect((await call(s.cookie, "POST", `/stores/${s.storeId}/domain/custom/check`)).json.custom).toMatchObject({ status: "pending", problem: "ns_missing" });
+    dnsNs.set("koorowshcoffee.ir", ["ns1.localhost.test", "ns2.localhost.test"]);
+    expect((await call(s.cookie, "POST", `/stores/${s.storeId}/domain/custom/check`)).json.custom).toMatchObject({ status: "active", problem: null });
+    for (const h of ["koorowshcoffee.ir", "www.koorowshcoffee.ir"]) {
+      expect(await (await get(`/public/hosts/${h}`)).json(), h).toEqual({ label: "coffee", canonicalHost: "koorowshcoffee.ir:3000" });
+      expect((await get(`/internal/tls/ask?domain=${h}`)).status, h).toBe(200);
+    }
+
+    expect((await call(s.cookie, "POST", `/stores/${s.storeId}/domain/custom/delete`)).json.custom).toBeNull();
+    expect(pdnsZones.size).toBe(0);
+    expect((await get("/public/hosts/www.koorowshcoffee.ir")).status).toBe(404);
+
+    // the nameservers still point at us (dangling): another store cannot take the domain; the store that held it can
+    const taker = await call(other.cookie, "PUT", `/stores/${other.storeId}/domain/custom`, { host: "koorowshcoffee.ir", mode: "nameservers" });
+    expect(taker.status).toBe(400);
+    expect(pdnsZones.size).toBe(0);
+    expect((await call(s.cookie, "PUT", `/stores/${s.storeId}/domain/custom`, { host: "koorowshcoffee.ir", mode: "nameservers" })).status).toBe(200);
+  });
+
+  it("nameservers: www is never served for a domain connected with records", async () => {
+    const s = await storeWithSubdomain("shop");
+    await call(s.cookie, "PUT", `/stores/${s.storeId}/domain/custom`, { host: "example.ir" });
+    await prisma.domain.updateMany({ where: { kind: "CUSTOM" }, data: { verifiedAt: new Date() } });
+    expect((await get("/public/hosts/example.ir")).status).toBe(200);
+    expect((await get("/public/hosts/www.example.ir")).status).toBe(404);
   });
 });

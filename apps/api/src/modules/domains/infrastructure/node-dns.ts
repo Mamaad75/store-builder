@@ -17,5 +17,7 @@ export function createNodeDnsResolver(servers?: string[]): DnsResolver {
   return {
     txt: (name) => r.resolveTxt(name).then((rows) => rows.map((parts) => parts.join("")), empty),
     ipv4: (name) => r.resolve4(name).catch(empty),
+    ns: (name) => r.resolveNs(name).then((rows) => rows.map((n) => n.toLowerCase().replace(/\.$/, "")), empty),
+    mx: (name) => r.resolveMx(name).catch(empty),
   };
 }

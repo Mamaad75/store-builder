@@ -6,6 +6,9 @@ import { getTestStorageEnv } from "./src/storage-env";
 const PORT = 3100;
 const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..");
 export const API_PORT = 4100;
+/** A loopback fake of the PowerDNS API (src/fake-pdns.mjs): the panel's "nameservers" way, without a DNS server. */
+export const FAKE_PDNS_PORT = 4180;
+export const E2E_NAMESERVERS = ["ns1.e2e-dns.test", "ns2.e2e-dns.test"];
 /** The NestJS API of the E2E stack (ADR 0001, N3). Production build, own process, same isolated database. */
 export const E2E_API_URL = `http://127.0.0.1:${API_PORT}`;
 export const E2E_DATABASE_URL =
@@ -36,6 +39,13 @@ export default defineConfig({
   ],
   webServer: [
     {
+      cwd: REPO_ROOT,
+      command: `node apps/e2e/src/fake-pdns.mjs ${FAKE_PDNS_PORT} e2e-only-pdns-key-0123456789abcdef`,
+      url: `http://127.0.0.1:${FAKE_PDNS_PORT}/health`,
+      timeout: 30_000,
+      reuseExistingServer: false,
+    },
+    {
       // The API first: the web app asks it who is signed in. Production build against the isolated database.
       cwd: REPO_ROOT,
       command: "pnpm --filter @store-builder/api build && pnpm --filter @store-builder/api start",
@@ -56,6 +66,11 @@ export default defineConfig({
         API_HOST: "127.0.0.1",
         API_PORT: String(API_PORT),
         RATE_LIMIT_BACKEND: "postgres",
+        // Our nameservers (a fake PowerDNS API). The store's zone needs our server's address: in DNS "localhost" has none, so it is given.
+        DNS_HOSTING_API_URL: `http://127.0.0.1:${FAKE_PDNS_PORT}`,
+        DNS_HOSTING_API_KEY: "e2e-only-pdns-key-0123456789abcdef",
+        DNS_HOSTING_NAMESERVERS: E2E_NAMESERVERS.join(","),
+        CUSTOM_DOMAIN_ORIGIN_IPS: "127.0.0.1",
         // Isolated "-e2e" bucket on a local S3-compatible server (MinIO in CI); never production storage (see src/storage-env.ts).
         ...getTestStorageEnv("e2e"),
       },

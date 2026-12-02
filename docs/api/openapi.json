@@ -6737,6 +6737,13 @@
                             "host": {
                               "type": "string"
                             },
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "records",
+                                "nameservers"
+                              ]
+                            },
                             "status": {
                               "type": "string",
                               "enum": [
@@ -6801,6 +6808,7 @@
                                   "enum": [
                                     "txt_missing",
                                     "not_pointing",
+                                    "ns_missing",
                                     "dns_error"
                                   ]
                                 },
@@ -6811,17 +6819,72 @@
                             },
                             "createdAt": {
                               "type": "string"
+                            },
+                            "zone": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "nameservers": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "records": {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "type": {
+                                                "type": "string"
+                                              },
+                                              "content": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "name",
+                                              "type",
+                                              "content"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "nameservers",
+                                    "records"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
                             "host",
+                            "mode",
                             "status",
                             "verify",
                             "routing",
                             "verifiedAt",
                             "checkedAt",
                             "problem",
-                            "createdAt"
+                            "createdAt",
+                            "zone"
                           ],
                           "additionalProperties": false
                         },
@@ -6835,12 +6898,26 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "nameservers": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "subdomainHost",
                     "custom",
-                    "canonicalOrigin"
+                    "canonicalOrigin",
+                    "nameservers"
                   ],
                   "additionalProperties": false
                 }
@@ -6963,6 +7040,13 @@
                   "host": {
                     "type": "string",
                     "maxLength": 300
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "records",
+                      "nameservers"
+                    ]
                   }
                 },
                 "required": [
@@ -6994,6 +7078,13 @@
                           "properties": {
                             "host": {
                               "type": "string"
+                            },
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "records",
+                                "nameservers"
+                              ]
                             },
                             "status": {
                               "type": "string",
@@ -7059,6 +7150,7 @@
                                   "enum": [
                                     "txt_missing",
                                     "not_pointing",
+                                    "ns_missing",
                                     "dns_error"
                                   ]
                                 },
@@ -7069,17 +7161,72 @@
                             },
                             "createdAt": {
                               "type": "string"
+                            },
+                            "zone": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "nameservers": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "records": {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "type": {
+                                                "type": "string"
+                                              },
+                                              "content": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "name",
+                                              "type",
+                                              "content"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "nameservers",
+                                    "records"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
                             "host",
+                            "mode",
                             "status",
                             "verify",
                             "routing",
                             "verifiedAt",
                             "checkedAt",
                             "problem",
-                            "createdAt"
+                            "createdAt",
+                            "zone"
                           ],
                           "additionalProperties": false
                         },
@@ -7093,12 +7240,26 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "nameservers": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "subdomainHost",
                     "custom",
-                    "canonicalOrigin"
+                    "canonicalOrigin",
+                    "nameservers"
                   ],
                   "additionalProperties": false
                 }
@@ -7233,6 +7394,13 @@
                             "host": {
                               "type": "string"
                             },
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "records",
+                                "nameservers"
+                              ]
+                            },
                             "status": {
                               "type": "string",
                               "enum": [
@@ -7297,6 +7465,7 @@
                                   "enum": [
                                     "txt_missing",
                                     "not_pointing",
+                                    "ns_missing",
                                     "dns_error"
                                   ]
                                 },
@@ -7307,17 +7476,72 @@
                             },
                             "createdAt": {
                               "type": "string"
+                            },
+                            "zone": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "nameservers": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "records": {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "type": {
+                                                "type": "string"
+                                              },
+                                              "content": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "name",
+                                              "type",
+                                              "content"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "nameservers",
+                                    "records"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
                             "host",
+                            "mode",
                             "status",
                             "verify",
                             "routing",
                             "verifiedAt",
                             "checkedAt",
                             "problem",
-                            "createdAt"
+                            "createdAt",
+                            "zone"
                           ],
                           "additionalProperties": false
                         },
@@ -7331,12 +7555,26 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "nameservers": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "subdomainHost",
                     "custom",
-                    "canonicalOrigin"
+                    "canonicalOrigin",
+                    "nameservers"
                   ],
                   "additionalProperties": false
                 }
@@ -7471,6 +7709,13 @@
                             "host": {
                               "type": "string"
                             },
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "records",
+                                "nameservers"
+                              ]
+                            },
                             "status": {
                               "type": "string",
                               "enum": [
@@ -7535,6 +7780,7 @@
                                   "enum": [
                                     "txt_missing",
                                     "not_pointing",
+                                    "ns_missing",
                                     "dns_error"
                                   ]
                                 },
@@ -7545,17 +7791,72 @@
                             },
                             "createdAt": {
                               "type": "string"
+                            },
+                            "zone": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "nameservers": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "records": {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "type": {
+                                                "type": "string"
+                                              },
+                                              "content": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "name",
+                                              "type",
+                                              "content"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "nameservers",
+                                    "records"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
                             "host",
+                            "mode",
                             "status",
                             "verify",
                             "routing",
                             "verifiedAt",
                             "checkedAt",
                             "problem",
-                            "createdAt"
+                            "createdAt",
+                            "zone"
                           ],
                           "additionalProperties": false
                         },
@@ -7569,12 +7870,26 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "nameservers": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "subdomainHost",
                     "custom",
-                    "canonicalOrigin"
+                    "canonicalOrigin",
+                    "nameservers"
                   ],
                   "additionalProperties": false
                 }

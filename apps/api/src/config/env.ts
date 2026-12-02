@@ -33,6 +33,11 @@ export interface ApiConfig {
    * straight at our server (A record), so the check compares against these addresses and the panel shows them. Empty = the root's own.
    */
   customDomainOriginIps?: readonly string[];
+  /**
+   * Custom domains on our own nameservers (DNS_HOSTING_API_URL + DNS_HOSTING_API_KEY + DNS_HOSTING_NAMESERVERS): the PowerDNS API on the
+   * internal network and the nameserver names merchants enter at the registrar. null = mode "nameservers" is not offered.
+   */
+  dnsHosting?: { apiUrl: string; apiKey: string; nameservers: readonly string[] } | null;
   /** Number of trusted reverse-proxy hops in front of the API (Caddy = 1); 0 trusts no forwarding header. */
   trustProxyHops: number;
   /** Origins allowed to send state-changing requests (see OriginGuard). */
@@ -280,6 +285,19 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
   const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
   if (originIps.some((ip) => !IPV4.test(ip))) throw new EnvError(["CUSTOM_DOMAIN_ORIGIN_IPS: comma-separated IPv4 addresses"]);
 
+  const hostingUrl = blank(env.DNS_HOSTING_API_URL);
+  const hostingKey = blank(env.DNS_HOSTING_API_KEY);
+  const hostingNs = (blank(env.DNS_HOSTING_NAMESERVERS) ?? "").split(",").map((s) => s.trim().toLowerCase().replace(/\.$/, "")).filter(Boolean);
+  let dnsHosting: ApiConfig["dnsHosting"] = null;
+  if (hostingUrl || hostingKey || hostingNs.length) {
+    const p: string[] = [];
+    if (!hostingUrl || !/^https?:\/\/[a-z0-9.-]+(:\d{1,5})?\/?$/i.test(hostingUrl)) p.push("DNS_HOSTING_API_URL: the PowerDNS API base URL, e.g. http://pdns:8081");
+    if (!hostingKey || hostingKey.length < 24) p.push("DNS_HOSTING_API_KEY: at least 24 characters (openssl rand -hex 24)");
+    if (hostingNs.length < 2 || !hostingNs.every((n) => HOST_RE.test(n) && n.includes(".") && !n.includes(":"))) p.push("DNS_HOSTING_NAMESERVERS: at least two host names, comma separated");
+    if (p.length) throw new EnvError(p);
+    dnsHosting = { apiUrl: hostingUrl!, apiKey: hostingKey!, nameservers: hostingNs };
+  }
+
   const base = `${d.APP_PROTOCOL}://${d.APP_ROOT_DOMAIN}`;
   const origins = new Set<string>([base, `${d.APP_PROTOCOL}://www.${d.APP_ROOT_DOMAIN}`]);
   if (dev) for (const o of ["http://localhost:3000", "http://localhost:3100"]) origins.add(o);
@@ -295,6 +313,7 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
     protocol: d.APP_PROTOCOL,
     trustProxyHops: d.TRUST_PROXY_HOPS,
     customDomainOriginIps: originIps,
+    dnsHosting,
     allowedOrigins: [...origins],
     bodyLimitBytes: d.API_BODY_LIMIT_BYTES,
     authSecret: d.AUTH_SECRET,

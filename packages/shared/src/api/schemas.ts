@@ -551,6 +551,8 @@ export const platformActivityDto = z.object({ id: z.string(), action: z.string()
 // ---- custom domains (D-DOMAINS)
 export const customDomainDto = z.object({
   host: z.string(),
+  /** How it is connected: our nameservers (we host the zone) or the merchant's own DNS records. */
+  mode: z.enum(["records", "nameservers"]),
   status: z.enum(["pending", "active"]),
   /** The ownership record the merchant adds (TXT). */
   verify: z.object({ name: z.string(), value: z.string() }),
@@ -558,8 +560,10 @@ export const customDomainDto = z.object({
   routing: z.object({ cnameTarget: z.string().nullable(), ips: z.array(z.string()) }),
   verifiedAt: z.string().nullable(),
   checkedAt: z.string().nullable(),
-  problem: z.enum(["txt_missing", "not_pointing", "dns_error"]).nullable(),
+  problem: z.enum(["txt_missing", "not_pointing", "ns_missing", "dns_error"]).nullable(),
   createdAt: z.string(),
+  /** Mode "nameservers": the nameservers to set at the registrar, and the records we serve (null when the zone could not be read). */
+  zone: z.object({ nameservers: z.array(z.string()), records: z.array(z.object({ name: z.string(), type: z.string(), content: z.string() })).nullable() }).nullable(),
 });
 export const storeDomainStateDto = z.object({
   /** The store's platform address (null before a subdomain is chosen). */
@@ -567,5 +571,7 @@ export const storeDomainStateDto = z.object({
   custom: customDomainDto.nullable(),
   /** Where shoppers land: the verified custom domain, else the subdomain (null when neither exists). */
   canonicalOrigin: z.string().nullable(),
+  /** Our nameservers when the platform hosts DNS (mode "nameservers" can be chosen); null when it does not. */
+  nameservers: z.array(z.string()).nullable(),
 });
 export const hostRouteDto = z.object({ label: z.string(), canonicalHost: z.string() });

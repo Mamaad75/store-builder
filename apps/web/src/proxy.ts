@@ -50,6 +50,13 @@ async function route(req: NextRequest): Promise<Response> {
   if (customName) {
     const label = await labelForCustomHost(customName).catch(() => null);
     if (label) {
+      // A domain on our nameservers also answers on www (we serve its zone): every page there moves to the domain itself, once.
+      if (customName.startsWith("www.") && (req.method === "GET" || req.method === "HEAD")) {
+        const canonical = await canonicalHostOf(label).catch(() => null);
+        if (canonical && host && canonical !== host) {
+          return NextResponse.redirect(`${env.APP_PROTOCOL}://${canonical}${req.nextUrl.pathname}${req.nextUrl.search}`, { status: 301, headers: NO_STORE });
+        }
+      }
       decision = decideStoreRoute(label, req.nextUrl.pathname);
       viaCustomDomain = true;
     }

@@ -44,6 +44,11 @@ x-api-env: &api-env
   # D-DOMAINS, only with a CDN proxy in front of the root domain: this server's public IPv4 addresses (comma separated), which merchants'
   # own domains must point at directly. Empty = the root domain's own addresses.
   CUSTOM_DOMAIN_ORIGIN_IPS: ${CUSTOM_DOMAIN_ORIGIN_IPS:-}
+  # Custom domains on our own nameservers (PowerDNS API on the internal network, its key, the NS names merchants enter at the registrar).
+  # All three or none; none = only the "records" way is offered.
+  DNS_HOSTING_API_URL: ${DNS_HOSTING_API_URL:-}
+  DNS_HOSTING_API_KEY: ${DNS_HOSTING_API_KEY:-}
+  DNS_HOSTING_NAMESERVERS: ${DNS_HOSTING_NAMESERVERS:-}
   DATABASE_URL: postgresql://${POSTGRES_USER:-storebuilder}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-storebuilder}
   AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET}
   TRUST_PROXY_HOPS: "1"

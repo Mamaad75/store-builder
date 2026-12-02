@@ -92,5 +92,30 @@ services:
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./deploy/test-server/caddy:/etc/caddy/tls.d:ro
 
+  # Our nameservers (ns1/ns2.<root>) for merchants' domains connected "with nameservers": PowerDNS, zones in SQLite on its own volume.
+  # Only with the "dns" profile (dc.sh turns it on when DNS_HOSTING_API_URL is set). Port 53 (UDP and TCP) is published on the server's
+  # public address only (Ubuntu's own resolver holds 127.0.0.53:53). The API (8081) is never published: the api service reaches it on the
+  # edge network with DNS_HOSTING_API_KEY; the allow-list keeps it to the Docker networks.
+  pdns:
+    image: powerdns/pdns-auth-49:4.9.20@sha256:2d0245f6462b4162d515f6966f4e51bf26e8416ac795ea3d51e42956783cffcb
+    profiles: ["dns"]
+    restart: unless-stopped
+    environment:
+      PDNS_AUTH_API_KEY: ${DNS_HOSTING_API_KEY:-}
+    command:
+      - --default-soa-content=ns1.${APP_ROOT_DOMAIN} hostmaster.@ 0 10800 3600 604800 3600
+      - --webserver-allow-from=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      - --version-string=anonymous
+    volumes:
+      - pdnsdata:/var/lib/powerdns
+    ports:
+      - "${DNS_PUBLIC_IP:-127.0.0.1}:53:53/udp"
+      - "${DNS_PUBLIC_IP:-127.0.0.1}:53:53/tcp"
+    networks: [edge]
+    deploy:
+      resources:
+        limits: { memory: 128m }
+
 volumes:
   miniodata:
+  pdnsdata:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customLookupName, normalizeCustomHost, verifyRecordName, verifyRecordValue } from "./custom-domain.js";
+import { addCustomDomainSchema, customLookupName, isApexDomain, normalizeCustomHost, verifyRecordName, verifyRecordValue } from "./custom-domain.js";
 
 const ROOT = "platform.ir";
 const n = (s: string) => normalizeCustomHost(s, ROOT);
@@ -50,5 +50,19 @@ describe("customLookupName (which raw hosts the edge asks about)", () => {
     expect(customLookupName("shop.example.test:9999", "localhost:3100")).toBeNull();
     expect(customLookupName("1.2.3.4", "platform.ir")).toBeNull();
     expect(customLookupName("localhost:3100", "localhost:3100")).toBeNull();
+  });
+});
+
+describe("isApexDomain (only a registered domain can be delegated to our nameservers, and it cannot have a CNAME)", () => {
+  it.each(["example.ir", "example.com", "example.co.ir", "example.ac.ir"])("%s is a registered domain", (h) => expect(isApexDomain(h)).toBe(true));
+  it.each(["www.example.ir", "shop.example.com", "www.example.co.ir", "a.b.example.ir"])("%s is not", (h) => expect(isApexDomain(h)).toBe(false));
+});
+
+describe("addCustomDomainSchema", () => {
+  it("takes an optional mode, records or nameservers, and nothing else", () => {
+    expect(addCustomDomainSchema.safeParse({ host: "example.ir" }).success).toBe(true);
+    expect(addCustomDomainSchema.safeParse({ host: "example.ir", mode: "nameservers" }).success).toBe(true);
+    expect(addCustomDomainSchema.safeParse({ host: "example.ir", mode: "cname" }).success).toBe(false);
+    expect(addCustomDomainSchema.safeParse({ host: "example.ir", extra: 1 }).success).toBe(false);
   });
 });

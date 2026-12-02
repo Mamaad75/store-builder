@@ -28,6 +28,19 @@ describe("loadConfig", () => {
     expect(loadConfig({ ...prod, CUSTOM_DOMAIN_ORIGIN_IPS: " 95.38.176.68 , 10.0.0.1" }).customDomainOriginIps).toEqual(["95.38.176.68", "10.0.0.1"]);
     for (const bad of ["95.38.176", "example.com", "300.1.1.1", "::1"]) expect(() => loadConfig({ ...prod, CUSTOM_DOMAIN_ORIGIN_IPS: bad }), bad).toThrow(EnvError);
   });
+  it("DNS hosting (our nameservers): all three settings or none; a short key or a single nameserver is refused", () => {
+    expect(loadConfig(prod).dnsHosting).toBeNull();
+    const ok = { ...prod, DNS_HOSTING_API_URL: "http://pdns:8081", DNS_HOSTING_API_KEY: "k".repeat(48), DNS_HOSTING_NAMESERVERS: "NS1.onyshop.ir., ns2.onyshop.ir" };
+    expect(loadConfig(ok).dnsHosting).toEqual({ apiUrl: "http://pdns:8081", apiKey: "k".repeat(48), nameservers: ["ns1.onyshop.ir", "ns2.onyshop.ir"] });
+    for (const bad of [{ DNS_HOSTING_API_KEY: "short" }, { DNS_HOSTING_NAMESERVERS: "ns1.onyshop.ir" }, { DNS_HOSTING_API_URL: "pdns:8081" }, { DNS_HOSTING_API_URL: undefined }]) {
+      expect(() => loadConfig({ ...ok, ...bad }), JSON.stringify(bad)).toThrow(EnvError);
+    }
+    try {
+      loadConfig({ ...ok, DNS_HOSTING_NAMESERVERS: "x" });
+    } catch (e) {
+      expect((e as Error).message).not.toContain("k".repeat(48)); // the key never appears in the error
+    }
+  });
   it("defaults development to localhost", () => {
     const c = loadConfig({ NODE_ENV: "development", DATABASE_URL: prod.DATABASE_URL });
     expect(c.rootDomain).toBe("localhost:3000");

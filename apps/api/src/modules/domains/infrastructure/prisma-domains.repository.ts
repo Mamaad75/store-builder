@@ -1,12 +1,13 @@
 import type { Prisma } from "@prisma/client";
-import type { DomainCheckProblem } from "@store-builder/shared/modules/domains/custom-domain";
+import type { CustomDomainMode, DomainCheckProblem } from "@store-builder/shared/modules/domains/custom-domain";
 import { db } from "../../../lib/db.js";
 import type { CustomDomainRow, DomainAudit, DomainRepository } from "../application/ports.js";
 
-const customSelect = { id: true, storeId: true, host: true, verifyToken: true, verifiedAt: true, checkedAt: true, checkProblem: true, createdAt: true } as const;
-const toRow = (r: { id: string; storeId: string; host: string; verifyToken: string | null; verifiedAt: Date | null; checkedAt: Date | null; checkProblem: string | null; createdAt: Date }): CustomDomainRow => ({
+const customSelect = { id: true, storeId: true, host: true, verifyToken: true, verifiedAt: true, checkedAt: true, checkProblem: true, createdAt: true, dnsMode: true } as const;
+const toRow = ({ dnsMode, ...r }: { id: string; storeId: string; host: string; dnsMode: string; verifyToken: string | null; verifiedAt: Date | null; checkedAt: Date | null; checkProblem: string | null; createdAt: Date }): CustomDomainRow => ({
   ...r,
   verifyToken: r.verifyToken ?? "",
+  mode: dnsMode === "NAMESERVERS" ? "nameservers" : "records",
   checkProblem: (r.checkProblem as DomainCheckProblem | null) ?? null,
 });
 const audit = (a: DomainAudit) => ({ storeId: a.storeId, actorId: a.actorId, action: a.action, targetType: "domain", targetId: a.host.slice(0, 64), metadata: { host: a.host } as Prisma.InputJsonValue });
@@ -23,7 +24,7 @@ export class PrismaDomainRepository implements DomainRepository {
     return r ? toRow(r) : null;
   }
 
-  async addCustom(storeId: string, host: string, token: string, staleBefore: Date, a: DomainAudit): Promise<"added" | "taken" | "limit"> {
+  async addCustom(storeId: string, host: string, token: string, mode: CustomDomainMode, staleBefore: Date, a: DomainAudit): Promise<"added" | "taken" | "limit"> {
     try {
       return await db.$transaction(async (tx) => {
         await lockHost(tx, host);
@@ -35,7 +36,7 @@ export class PrismaDomainRepository implements DomainRepository {
           await tx.domain.delete({ where: { id: other.id } });
           await tx.auditEvent.create({ data: { ...audit({ ...a, storeId: other.storeId, actorId: null, action: "domain.custom_removed" }), metadata: { host, reason: "stale_claim" } } });
         }
-        await tx.domain.create({ data: { storeId, kind: "CUSTOM", host, verifyToken: token } });
+        await tx.domain.create({ data: { storeId, kind: "CUSTOM", host, verifyToken: token, dnsMode: mode === "nameservers" ? "NAMESERVERS" : "RECORDS" } });
         await tx.auditEvent.create({ data: audit(a) });
         return "added";
       });
@@ -63,11 +64,17 @@ export class PrismaDomainRepository implements DomainRepository {
     });
   }
 
+  async lastHolderOf(host: string): Promise<string | null> {
+    const e = await db.auditEvent.findFirst({ where: { action: "domain.custom_removed", targetType: "domain", targetId: host.slice(0, 64) }, orderBy: { createdAt: "desc" }, select: { storeId: true, metadata: true } });
+    return e && (e.metadata as { host?: string } | null)?.host === host ? e.storeId : null;
+  }
+
   async labelForCustomHost(host: string): Promise<string | null> {
     const rows = await db.$queryRaw<{ label: string }[]>`
       SELECT s."host" AS "label"
       FROM "Domain" c JOIN "Domain" s ON s."storeId" = c."storeId" AND s."kind" = 'SUBDOMAIN'
-      WHERE c."kind" = 'CUSTOM' AND c."host" = ${host} AND c."verifiedAt" IS NOT NULL`;
+      WHERE c."kind" = 'CUSTOM' AND c."verifiedAt" IS NOT NULL
+        AND (c."host" = ${host} OR (c."dnsMode" = 'NAMESERVERS' AND 'www.' || c."host" = ${host}))`;
     return rows[0]?.label ?? null;
   }
 

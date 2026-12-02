@@ -13,6 +13,7 @@ Login and registration rate limits use the client IP. A client can send any `X-F
 | `TRUSTED_PROXY_HOPS` | `1` | Number of trusted proxies in front of the app. |
 | `EDGE_TRUSTED_PROXIES` (Caddy) | `127.0.0.1/32` | Only with a CDN proxy (e.g. ArvanCloud) in front of Caddy: the CDN's IP ranges, space separated. Caddy then takes the client address the CDN appended to XFF (right to left, `trusted_proxies_strict`) and still sends the app a single replaced XFF value, so `TRUSTED_PROXY_HOPS` stays `1`. |
 | `CUSTOM_DOMAIN_ORIGIN_IPS` (API) | empty | Only with a CDN in front of the root domain: this server's public IPv4 addresses. Merchants' own domains must point straight at them (A record, no CNAME through the CDN); the DNS check compares against them. |
+| `DNS_HOSTING_API_URL`, `DNS_HOSTING_API_KEY`, `DNS_HOSTING_NAMESERVERS` (API) | empty | All three or none. Our nameservers for merchants' domains: the PowerDNS API base URL (internal network), its key (24+ characters, never logged), and the nameserver names merchants enter at the registrar (at least two, comma separated). None = only the records method is offered. |
 | `TLS_ISSUER` (test server Caddy) | `internal` | `internal` = Caddy's own CA (sslip.io); `acme` = Let's Encrypt per name on demand, for a DNS-only domain without a DNS-01 wildcard. The API's `/api/internal/tls/ask` then approves the root, `www`, `media`, existing store subdomains and verified custom domains. |
 
 How the IP is chosen: XFF is read **from the right**. Each trusted proxy appends the address it

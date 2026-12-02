@@ -19,3 +19,10 @@ export class DomainCheckRateLimitedError extends Error {
     this.name = "DomainCheckRateLimitedError";
   }
 }
+/** Our DNS hosting (the nameservers) did not answer while creating or changing a zone (HTTP 503). */
+export class DnsHostingUnavailableError extends Error {
+  constructor() {
+    super("سرویس DNS ما موقتاً پاسخ نداد؛ چند دقیقه بعد دوباره امتحان کنید.");
+    this.name = "DnsHostingUnavailableError";
+  }
+}

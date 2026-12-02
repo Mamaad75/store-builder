@@ -331,17 +331,19 @@ model Media {
 }
 
 model Domain {
-  id         String     @id @default(cuid())
-  storeId    String
-  kind       DomainKind
-  host       String
-  verifiedAt DateTime?
-  createdAt  DateTime   @default(now())
+  id           String     @id @default(cuid())
+  storeId      String
+  kind         DomainKind
+  host         String
+  verifiedAt   DateTime?
+  createdAt    DateTime   @default(now())
   /// CUSTOM only: the per-store token of the TXT ownership record (custom domains, D-DOMAINS).
   verifyToken  String?
   /// CUSTOM only: the last DNS check and what failed (txt_missing | not_pointing | dns_error), null when it passed.
   checkedAt    DateTime?
   checkProblem String?
+  /// CUSTOM only: RECORDS (the merchant's own DNS: TXT + CNAME/A) or NAMESERVERS (delegated to our nameservers; we host the zone).
+  dnsMode      String     @default("RECORDS")
 
   store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
 

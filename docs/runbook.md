@@ -90,7 +90,17 @@ remove public images (content takedown is a separate procedure).
 
 ## Custom domains (D-DOMAINS)
 
-**What a merchant does** (`/dashboard/stores/<id>/domain`):
+**Two ways to connect** (decided 2026-12-02). When the platform hosts DNS (`DNS_HOSTING_*` set), the panel offers both and suggests the first:
+* **Nameservers (simple):** for a registered domain only (`example.ir`, not `shop.example.ir`).
+  1. The merchant enters the domain. The API reads the domain's current mail records (MX, the A records of mail servers inside the domain, the apex TXT such as SPF, and `_dmarc`), then claims the domain, then creates the zone on our PowerDNS: the apex and `www` as A records to our server, plus the copied records. A zone is written only after the claim succeeded, so a store can never touch another store's zone. If the zone cannot be created, the claim is taken back (HTTP 503).
+  2. The merchant sets the domain's nameservers at the registrar (nic.ir) to ours (`DNS_HOSTING_NAMESERVERS`), with the glue IP fields empty.
+  3. «بررسی رکوردها» activates the domain once **every** nameserver of the domain is ours: the delegation is the proof of ownership (`ns_missing` until then).
+  4. `www.<domain>` is served too (certificate and routing) and redirects (301) to the domain.
+  5. Removing the domain deletes its zone. A merchant who does not switch the nameservers back loses the domain's DNS, email included; the panel says so before removing.
+  6. **Dangling delegation:** a domain whose nameservers already point at us when it is added (its last store removed it, or the store was deleted, and nobody switched them back) would pass the check at once for anyone. It is refused unless the adding store is the one that held it last (from the `domain.custom_removed` audit); any other case goes to support, who check ownership at the registrar first.
+* **Records (advanced):** the merchant keeps their DNS:
+
+**What a merchant does with records** (`/dashboard/stores/<id>/domain`):
 1. Enter the domain.
 2. Add two DNS records:
    * **TXT** `_storebuilder.<domain>` = `storebuilder-verify=<token>`;
@@ -113,6 +123,11 @@ remove public images (content takedown is a separate procedure).
     ```
   * Record why in the support ticket.
 * **Caches:** a change takes effect at once on the API instance that made it, and within 30 s everywhere else (host caches in the API and the web app).
+* **Our nameservers (PowerDNS):**
+  * The test server runs PowerDNS as the `pdns` service (profile `dns`, zones in SQLite on the `pdnsdata` volume; `deploy/test-server/README.md`, step 13). Port 53 UDP and TCP is published on the public IP only; the API on 8081 is never published, is reachable only from the Docker networks, and needs `DNS_HOSTING_API_KEY`.
+  * Both nameservers currently resolve to the same server: when it is down, every domain on our nameservers is down too, email included. Move to a second server (and a dedicated DNS domain) once there are more than about ten such merchants; changing only the A record of `ns2` needs nothing from merchants, while a NEW nameserver name needs every merchant to change it at the registrar.
+  * Check a zone: `nslookup <domain> <server IP>`. Logs: `$DC logs pdns`.
+  * Records beyond the copied ones (e.g. DKIM): support adds them through the PowerDNS API (`PATCH /api/v1/servers/localhost/zones/<domain>.` with the API key, from inside the Docker network) until the panel has a record editor.
 * **Audit:** `domain.custom_added`, `domain.custom_verified` and `domain.custom_removed` are in the store's activity log.
 * **Payment gateways:** the merchant registers the custom domain at Zarinpal or Aghaye Pardakht. The return address shown in «روش‌های پرداخت» already uses it.
 
