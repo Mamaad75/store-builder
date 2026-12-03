@@ -6,6 +6,7 @@ import { changePasswordSchema, loginSchema, recoverAccountSchema, registerSchema
 import { createInviteSchema, recoveryRequestSchema } from "../modules/platform/pilot.js";
 import { createCategorySchema, deleteCategoryOptionsSchema, updateCategorySchema } from "../modules/categories/schemas.js";
 import { createProductSchema, statusSchema, updateProductSchema } from "../modules/products/schemas.js";
+import { importBatchSchema } from "../modules/products/import.js";
 import { secretValueSchema } from "../modules/secrets/schemas.js";
 import { replaceVariantsSchema } from "../modules/inventory/variants.js";
 import { addressInputSchema, cartLineInputSchema, checkoutQuoteSchema, replaceShippingMethodsSchema } from "../modules/checkout/checkout.js";
@@ -130,6 +131,7 @@ export const ROUTES: readonly RouteSpec[] = [
     }),
     response: S.productCursorListDto,
   }),
+  r("POST", st("/products/import"), "Import products from a spreadsheet: one batch of mapped rows (create, or update the product of the same name)", { permission: "catalog.write", status: 200, body: importBatchSchema, response: S.productImportResultDto }),
   r("POST", st("/products"), "Create a product (as draft)", { permission: "catalog.write", status: 201, body: createProductSchema, response: S.productDto }),
   r("GET", st("/products/:productId"), "A product", { permission: "store.view", response: S.productDto }),
   r("PATCH", st("/products/:productId"), "Update a product", { permission: "catalog.write", body: updateProductSchema, response: S.productDto }),

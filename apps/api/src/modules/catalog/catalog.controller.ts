@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Res, UseGua
 import type { Response } from "express";
 import { isV1 } from "../../http/api-version.js";
 import { SessionGuard } from "../../auth/session.guard.js";
+import { importProducts } from "../products/import.js";
 import { changeProductStatus, createProduct, deleteProduct, getProduct, listProducts, listProductsAfter, updateProduct } from "../products/service.js";
 import { parseProductListParams } from "@store-builder/shared/modules/products/schemas";
 import { Audit, RequirePermission, StoreAccess, StoreAccessGuard, type StoreAccessContext } from "../access/access.api.js";
@@ -16,6 +17,15 @@ export class CatalogController {
     // v1 (phase 2.5): keyset pages (limit, cursor); the deprecated unversioned path keeps page numbers.
     if (isV1(res)) return listProductsAfter(a.ownerId, storeId, query);
     return listProducts(a.ownerId, storeId, parseProductListParams(query));
+  }
+
+  /** One batch (at most 20 rows) of a spreadsheet import; the panel sends the file batch by batch and shows each row's outcome. */
+  @Post("products/import")
+  @HttpCode(200)
+  @RequirePermission("catalog.write")
+  @Audit("products.imported")
+  importBatch(@StoreAccess() a: StoreAccessContext, @Body() body: unknown) {
+    return importProducts(a, body);
   }
 
   @Post("products")

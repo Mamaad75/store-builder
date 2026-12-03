@@ -198,6 +198,8 @@ export const redeemReferral = (storeId: string, code: string) => send("POST", `$
 
 // ---- custom domains (D-DOMAINS)
 export type StoreDomainState = z.infer<typeof storeDomainStateDto>;
+export type ProductImportOutcome = { row: number; name: string } & ({ result: "created" | "updated"; productId: string; warnings: string[] } | { result: "failed"; error: string; limit?: true });
+export const importProducts = (storeId: string, items: unknown[]) => send<{ outcomes: ProductImportOutcome[] }>("POST", `${store(storeId)}/products/import`, { body: { items } });
 export const getStoreDomain = (storeId: string) => send<StoreDomainState>("GET", `${store(storeId)}/domain`);
 export const addCustomDomain = (storeId: string, host: string, mode: "records" | "nameservers" = "records") =>
   send<StoreDomainState>("PUT", `${store(storeId)}/domain/custom`, { body: { host, mode } });

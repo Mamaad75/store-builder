@@ -55,6 +55,12 @@ export class ProductRepository {
     return { storeId, store: { ownerId: this.ownerId }, AND: and };
   }
 
+  /** Ids of the store's products with exactly this name (at most `take`): the spreadsheet import updates a product of the same name. */
+  async idsByName(storeId: string, name: string, take: number): Promise<string[]> {
+    const rows = await db.product.findMany({ where: { storeId, store: { ownerId: this.ownerId }, name }, select: { id: true }, orderBy: { createdAt: "asc" }, take });
+    return rows.map((r) => r.id);
+  }
+
   async list(storeId: string, f: ProductFilters) {
     const where = this.where(storeId, f);
     const total = await db.product.count({ where });

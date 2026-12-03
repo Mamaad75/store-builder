@@ -49,6 +49,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, { group: AuditGroup; label: 
   "product.updated": A("catalog", "محصول ویرایش شد"),
   "product.deleted": A("catalog", "محصول حذف شد"),
   "product.status_changed": A("catalog", "وضعیت محصول تغییر کرد"),
+  "products.imported": A("catalog", "محصولات از فایل وارد شدند"),
   "product.image_set": A("catalog", "تصویر محصول بارگذاری شد"),
   "product.gallery_image_added": A("catalog", "تصویر به گالری محصول اضافه شد"),
   "product.gallery_image_removed": A("catalog", "تصویر گالری محصول حذف شد"),

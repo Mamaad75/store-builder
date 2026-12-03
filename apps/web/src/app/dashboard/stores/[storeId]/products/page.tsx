@@ -110,9 +110,14 @@ export default async function ProductsPage({
         <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>
           محصولات
         </Typography>
-        <LinkButton href={`${productsUrl(storeId)}/new`} variant="contained">
-          افزودن محصول
-        </LinkButton>
+        <Stack direction="row" spacing={1}>
+          <LinkButton href={`${productsUrl(storeId)}/import`} variant="outlined">
+            ورود از اکسل
+          </LinkButton>
+          <LinkButton href={`${productsUrl(storeId)}/new`} variant="contained">
+            افزودن محصول
+          </LinkButton>
+        </Stack>
       </Stack>
       <DataTable
         ariaLabel="فهرست محصولات"

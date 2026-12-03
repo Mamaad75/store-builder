@@ -56,6 +56,15 @@ export const productDto = z.object({
   _count: z.object({ variants: z.number().int(), priceLinks: z.number().int() }).describe("with variants, price and stock come from them; a link on a product without variants owns its price"),
   gallery: z.array(z.object({ media: mediaRefDto })).describe("the extra images after `image` (at most five), in order"),
 });
+/** Product import: what happened to each row of one batch. */
+export const productImportResultDto = z.object({
+  outcomes: z.array(
+    z.union([
+      z.object({ row: z.number().int(), name: z.string(), result: z.enum(["created", "updated"]), productId: z.string(), warnings: z.array(z.string()) }),
+      z.object({ row: z.number().int(), name: z.string(), result: z.literal("failed"), error: z.string(), limit: z.literal(true).optional().describe("the store's product limit is reached; the panel stops the import") }),
+    ]),
+  ),
+});
 /** Phase 3.2: one purchasable combination of a product. */
 export const variantDto = z.object({
   id: z.string(),

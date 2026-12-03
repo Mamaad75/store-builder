@@ -483,3 +483,35 @@ Owner decisions: the gateway is **Zarinpal** (the same adapter the stores' shopp
 * **Job:** the existing `payments-reconcile` (every 5 minutes) also runs `PlatformPaymentsService.reconcile()`: open payments older than 2 minutes are asked about (paid → granted; failed or older than 30 minutes and unpaid → closed, credit returned).
 * **Audit:** `platform.self_purchase`, `platform.wallet_topup`, `platform.payment_late_credited` (platform activity log, group money). Revenue in the super-admin dashboard counts these purchases like staff-recorded ones.
 * **Not in this phase:** refunds to the card (Zarinpal `reverse.json` needs the server IP registered), invoices/VAT, automatic renewal, plan downgrade rules, a notification when credit arrives.
+
+## Price before discount (compare-at price, 2026-12-03)
+* **What:** an optional «قیمت قبل از تخفیف» on a product without variants and on each variant (`compareAtPrice`, Toman, null = none).
+* **Rules:**
+  * It must be higher than the price. A quick price edit that reaches it ends the discount (it is cleared) instead of failing.
+  * A price moved past it in another way (a dollar or gold price link) simply hides it on the storefront.
+  * The DB only checks the range (1..1,000,000,000).
+* **Storefront:**
+  * The data carries it only while it is a discount; it is absent otherwise, so stores without discounts keep their data and content hash.
+  * Every registered template and version shows it struck through, with the whole percent off (`templates/common/Discount.tsx`).
+  * For a product with variants, the discount shown on the card is that of its lowest-priced variant (the price shown); the variants table shows each variant's own.
+* **Orders:** unchanged. The order line stores the price paid, never the price before discount.
+
+## Product import from a spreadsheet (2026-12-03)
+* **Format:** the first supported format is Mixin's product export (sheets «همه محصولات» and «محصولات تنوع دار», matched by their column titles). Mapping: `packages/shared/src/modules/products/import.ts`.
+* **Flow:**
+  * The panel («محصولات» ← «ورود از اکسل») reads the .xlsx in the browser (`apps/web/src/lib/xlsx.ts`: fflate + string parsing, bounded file, unzipped size, sheets, rows and columns).
+  * It shows a preview (counts, adapted values, rows that cannot be imported, the first ten products), and nothing is sent before the merchant confirms.
+  * It then sends batches of 20 to `POST /stores/:id/products/import` (`catalog.write`, audited `products.imported`).
+* **API:** every row is validated again (`importItemSchema`) and goes through the same services as the panel (limits, plan, store lock, revision, price links), one by one. A bad row fails alone, reported with its source row.
+* **Same name = update:**
+  * When exactly one product has the same name, it is updated: price, price before discount and stock, or its variant set when the file has variants. Its name, description, images, category and status are left alone.
+  * Two products of that name are never guessed: the row fails.
+  * Within one file, a repeated name gets a number («… (۲)»), so a second import updates each product once.
+* **Create:** the category is created by name when missing; the brand becomes a specification row «برند»; the SEO description becomes the description; the product is made active when the source says it is.
+* **Values adapted** (and listed in the preview):
+  * «نامحدود» stock becomes 1,000.
+  * «ناموجود» and «تماس بگیرید» become 0.
+  * A price before discount that is not above the price is dropped.
+  * Option names are inferred from the values: مقدار (weights and volumes), سایز (numbers or S/M/L), رنگ (colours), else نوع.
+* **Limits:** the plan's product limit stops creating. The row is flagged `limit`, the panel stops and says so; importing the same file again after an upgrade continues without duplicates.
+* **Not imported:** images (the export has none), barcodes and SKUs (empty in the export), SEO titles, dimensions.
