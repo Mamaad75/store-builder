@@ -7,6 +7,8 @@ export interface VariantView {
   optionsKey: string;
   sku: string | null;
   price: number;
+  /** The price before discount (struck through); null = none. */
+  compareAtPrice: number | null;
   stockQuantity: number;
   position: number;
 }
@@ -16,6 +18,8 @@ export interface VariantData {
   optionsKey: string;
   sku: string | null;
   price: number;
+  /** The price before discount (struck through); null = none. */
+  compareAtPrice: number | null;
   stockQuantity: number;
   position: number;
 }

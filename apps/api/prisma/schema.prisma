@@ -264,26 +264,28 @@ model ProductCategory {
 }
 
 model Product {
-  id            String        @id @default(cuid())
-  storeId       String
-  categoryId    String?
-  imageId       String?
-  name          String
-  slug          String
-  description   String        @default("")
-  price         Int
-  stockQuantity Int           @default(0)
+  id             String        @id @default(cuid())
+  storeId        String
+  categoryId     String?
+  imageId        String?
+  name           String
+  slug           String
+  description    String        @default("")
+  price          Int
+  /// The price before discount (struck through on the storefront), only when higher than `price`; null = none. Without variants only.
+  compareAtPrice Int?
+  stockQuantity  Int           @default(0)
   /// Phase 3.3: shipping weight in grams (0..1,000,000; CHECK), null = unknown.
-  weightGrams   Int?
-  searchKey     String        @default("")
+  weightGrams    Int?
+  searchKey      String        @default("")
   // Ordered [{label, value}] text rows owned by the product (independent of theme and business category).
   // Empty by default; the database only guarantees "an array of at most 30 elements" (see the phase9c migration):
   // element-level validity is checked by the application and invalid stored values are preserved, never replaced.
-  specs         Json          @default("[]")
-  status        ProductStatus @default(DRAFT)
-  position      Int           @default(0)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  specs          Json          @default("[]")
+  status         ProductStatus @default(DRAFT)
+  position       Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   store        Store              @relation(fields: [storeId], references: [id], onDelete: Cascade)
   category     ProductCategory?   @relation(fields: [storeId, categoryId], references: [storeId, id], onDelete: Restrict)
@@ -571,19 +573,21 @@ model PlatformSecret {
 /// price and stock. When a product has variants, Product.price is the LOWEST variant price and Product.stockQuantity the SUM of their stock
 /// (kept in the same transaction by the inventory module), so listings and the storefront keep working unchanged.
 model ProductVariant {
-  id            String   @id @default(cuid())
-  storeId       String
-  productId     String
+  id             String   @id @default(cuid())
+  storeId        String
+  productId      String
   /// [{name, value}] in the option order of the product (1..3 entries; validated by the application).
-  options       Json
+  options        Json
   /// Canonical JSON of the options ([["name","value"],...]): one variant per combination.
-  optionsKey    String   @db.VarChar(500)
-  sku           String?  @db.VarChar(64)
-  price         Int
-  stockQuantity Int      @default(0)
-  position      Int      @default(0)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  optionsKey     String   @db.VarChar(500)
+  sku            String?  @db.VarChar(64)
+  price          Int
+  /// The price before discount of this combination (struck through), only when higher than `price`; null = none.
+  compareAtPrice Int?
+  stockQuantity  Int      @default(0)
+  position       Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   product      Product            @relation(fields: [storeId, productId], references: [storeId, id], onDelete: Cascade)
   reservations StockReservation[]

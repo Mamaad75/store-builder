@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { enamadSchema } from "../lib/enamad.js";
 import { announcementSchema, infoPagesSchema } from "../modules/stores/info-pages.js";
-import { formatToman, MAX_PRICE_TOMAN } from "../lib/money.js";
+import { discountOf, formatToman, MAX_PRICE_TOMAN } from "../lib/money.js";
 import { MAX_SPEC_ROWS, specRowSchema } from "../lib/product-specs.js";
 import { MAX_OPTIONS, MAX_VARIANTS_PER_PRODUCT } from "../modules/inventory/variants.js";
 import { MEDIA_KEY_RE } from "../lib/storage/keys.js";
@@ -85,6 +85,9 @@ export const storefrontVariantSchema = z
     id,
     options: z.array(z.object({ name: z.string().min(1).max(30), value: z.string().min(1).max(40) }).strict()).min(1).max(MAX_OPTIONS),
     price: z.number().int().min(0).max(MAX_PRICE_TOMAN),
+    // The price before discount, struck through. OPTIONAL WITHOUT a default and absent when there is none (as `gallery`), so the data and
+    // content hash of a store without discounts are byte-for-byte what they were before.
+    compareAtPrice: z.number().int().min(1).max(MAX_PRICE_TOMAN).optional(),
     stockQuantity: z.number().int().min(0).max(1_000_000),
   })
   .strict();
@@ -96,6 +99,8 @@ export const storefrontProductSchema = z
     slug,
     description: z.string().max(5000),
     price: z.number().int().min(0).max(MAX_PRICE_TOMAN),
+    // Without variants only (with variants each variant carries its own); absent when there is none (see the variant schema).
+    compareAtPrice: z.number().int().min(1).max(MAX_PRICE_TOMAN).optional(),
     stockQuantity: z.number().int().min(0).max(1_000_000),
     categoryId: id.nullable(),
     image: mediaRefSchema.nullable().default(null),
@@ -153,6 +158,16 @@ export type StorefrontVariant = z.infer<typeof storefrontVariantSchema>;
 /** Phase 3.2: the product has variants at different prices, so `price` is the lowest and reads "from" ("از"). */
 export function hasPriceRange(product: Pick<StorefrontProduct, "price" | "variants">): boolean {
   return product.variants.some((v) => v.price !== product.price);
+}
+
+/**
+ * The discount shown next to the price on a product card or page: for a product with variants, that of the variant with the lowest price
+ * (the price shown); null when there is none.
+ */
+export function productDiscount(product: Pick<StorefrontProduct, "price" | "compareAtPrice" | "variants">): { compareAt: number; percent: number } | null {
+  if (product.variants.length === 0) return discountOf(product.price, product.compareAtPrice);
+  const cheapest = product.variants.reduce((a, b) => (b.price < a.price ? b : a));
+  return discountOf(cheapest.price, cheapest.compareAtPrice);
 }
 
 /** The price as every theme prints it: "۱۲۵٬۰۰۰ تومان", or "از ۱۲۵٬۰۰۰ تومان" for a price range. */

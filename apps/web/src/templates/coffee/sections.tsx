@@ -10,6 +10,7 @@ import { initial } from "./Layout";
 import s from "./coffee.module.css";
 import BuyBox from "../commerce/BuyBox";
 import { GalleryStrip } from "../common/GalleryStrip";
+import { ProductDiscount } from "../common/Discount";
 
 function Section({ title, children, alt, id, level = 2 }: { title?: string; children: ReactNode; alt?: boolean; id: string; level?: 1 | 2 }) {
   const H = `h${level}` as "h1" | "h2";
@@ -72,7 +73,7 @@ function MenuList({ ctx, items }: { ctx: RenderContext; items: StorefrontProduct
                   <Stock stock={p.stockQuantity} />
                 </div>
               </div>
-              <p className={s.price}>{formatToman(p.price)}</p>
+              <p className={s.price}>{formatToman(p.price)}<ProductDiscount product={p} /></p>
             </article>
           </li>
         );
@@ -231,7 +232,7 @@ export const ProductDetail: SectionComponent<"productDetail"> = ({ section, ctx 
             <h1 id={`${section.id}-title`} className={s.detailTitle}>
               {p.name}
             </h1>
-            <p className={s.detailPrice}>{formatToman(p.price)}</p>
+            <p className={s.detailPrice}>{formatToman(p.price)}<ProductDiscount product={p} /></p>
             <Stock stock={p.stockQuantity} />
             <BuyBox ctx={ctx} product={p} />
             {p.description ? (

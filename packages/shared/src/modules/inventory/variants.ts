@@ -33,6 +33,8 @@ export const variantInputSchema = z
   .object({
     options: z.array(variantOptionSchema).min(1).max(MAX_OPTIONS),
     price: z.number().int().min(0).max(MAX_PRICE_TOMAN),
+    /** The price before discount of this combination (struck through); higher than `price`, or absent / null. */
+    compareAtPrice: z.number().int().min(1).max(MAX_PRICE_TOMAN).nullable().optional(),
     stockQuantity: z.number().int().min(0).max(MAX_STOCK),
     sku: z
       .string()
@@ -41,7 +43,8 @@ export const variantInputSchema = z
       .regex(/^[A-Za-z0-9._-]*$/, "کد انبار فقط حروف انگلیسی، عدد و . _ -")
       .optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => v.compareAtPrice == null || v.compareAtPrice > v.price, { path: ["compareAtPrice"], message: "قیمت قبل از تخفیف باید بیشتر از قیمت باشد" });
 export type VariantInput = z.output<typeof variantInputSchema>;
 
 /** The whole variant set of a product (replace semantics: [] = the product has no variants any more). */

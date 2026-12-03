@@ -27,6 +27,13 @@ const description = z
   .pipe(z.string().max(5000, "توضیحات حداکثر ۵۰۰۰ کاراکتر است"));
 
 const price = intField(0, MAX_PRICE_TOMAN, "قیمت باید عدد صحیح بین ۰ تا ۱٬۰۰۰٬۰۰۰٬۰۰۰ تومان باشد");
+/**
+ * The price before discount (struck through on the storefront). Null = none. It must be HIGHER than the price; the check runs on the
+ * combined values (createProductSchema below, and updateProduct against the stored price).
+ */
+export const COMPARE_AT_MESSAGE = "قیمت قبل از تخفیف باید عدد صحیح و بیشتر از قیمت فعلی باشد";
+const compareAtPrice = z.union([intField(1, MAX_PRICE_TOMAN, COMPARE_AT_MESSAGE), z.null()], { error: COMPARE_AT_MESSAGE });
+export const compareAtValid = (price: number, compareAt: number | null | undefined) => compareAt == null || compareAt > price;
 const stockQuantity = intField(0, MAX_STOCK_QUANTITY, "موجودی باید عدد صحیح بین ۰ تا ۱٬۰۰۰٬۰۰۰ باشد");
 /** Phase 3.3: shipping weight in grams (null = unknown; weight-based shipping then counts the method's default). */
 const WEIGHT_MESSAGE = "وزن باید عدد صحیح بین ۰ تا ۱٬۰۰۰٬۰۰۰ گرم باشد";
@@ -52,13 +59,15 @@ export const createProductSchema = z
     name,
     description: description.optional().default(""),
     price,
+    compareAtPrice: compareAtPrice.optional().default(null),
     stockQuantity: stockQuantity.optional().default(0),
     weightGrams: weightGrams.optional().default(null),
     categoryId: categoryId.optional().default(null),
     slug: slug.optional(),
     specs: specsInputSchema.optional().default([]),
   })
-  .strict();
+  .strict()
+  .refine((d) => compareAtValid(d.price, d.compareAtPrice), { path: ["compareAtPrice"], message: COMPARE_AT_MESSAGE });
 
 /** Whitelist of editable fields. `status` is intentionally absent: it changes only via changeProductStatus. */
 export const updateProductSchema = z
@@ -66,6 +75,7 @@ export const updateProductSchema = z
     name: name.optional(),
     description: description.optional(),
     price: price.optional(),
+    compareAtPrice: compareAtPrice.optional(),
     stockQuantity: stockQuantity.optional(),
     weightGrams: weightGrams.optional(),
     categoryId: categoryId.optional(),

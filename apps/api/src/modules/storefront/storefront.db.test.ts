@@ -306,6 +306,20 @@ describe("published reader: draft/published isolation", () => {
   });
 });
 
+describe("price before discount in the storefront data", () => {
+  it("is in the data only while it is above the price (absent otherwise, so stores without discounts keep their data); DB range CHECK", async () => {
+    const { a, a1 } = await twoTenants();
+    const p = await activeProduct(a.id, a1, { price: 80_000, compareAtPrice: 100_000 });
+    expect((await getDraftPreview(a.id, a1)).data.products[0]).toMatchObject({ price: 80_000, compareAtPrice: 100_000 });
+    // a price written past it directly (as a price link would) hides it instead of showing a "discount" upwards
+    await prisma.product.update({ where: { id: p.id }, data: { price: 120_000 } });
+    expect((await getDraftPreview(a.id, a1)).data.products[0]).not.toHaveProperty("compareAtPrice");
+    await updateProduct(a.id, a1, p.id, { compareAtPrice: null });
+    expect((await getDraftPreview(a.id, a1)).data.products[0]).not.toHaveProperty("compareAtPrice");
+    await expect(prisma.product.update({ where: { id: p.id }, data: { compareAtPrice: 0 } })).rejects.toThrow(); // DB CHECK
+  });
+});
+
 describe("phase 3.3: product weight", () => {
   it("is set and changed through the product API, bounded, and reaches the storefront data (for weight-based shipping)", async () => {
     const { a, a1 } = await twoTenants();

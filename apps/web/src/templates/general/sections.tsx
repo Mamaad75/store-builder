@@ -8,6 +8,7 @@ import ProductCard, { ProductArt, StockBadge, initial } from "./ProductCard";
 import s from "./general.module.css";
 import BuyBox from "../commerce/BuyBox";
 import { GalleryStrip } from "../common/GalleryStrip";
+import { ProductDiscount } from "../common/Discount";
 
 function Section({
   title,
@@ -210,7 +211,7 @@ export const ProductDetail: SectionComponent<"productDetail"> = ({ section, ctx 
             <h1 id={`${section.id}-title`} className={s.detailTitle}>
               {p.name}
             </h1>
-            <p className={s.detailPrice}>{formatToman(p.price)}</p>
+            <p className={s.detailPrice}>{formatToman(p.price)}<ProductDiscount product={p} /></p>
             <StockBadge stock={p.stockQuantity} />
             <BuyBox ctx={ctx} product={p} />
             {p.description ? (

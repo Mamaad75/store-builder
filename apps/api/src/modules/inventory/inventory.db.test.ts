@@ -37,6 +37,21 @@ describe("variants (DB)", () => {
     await expect(updateProduct(a.id, a1, pid, { name: "نام تازه" })).resolves.toMatchObject({ name: "نام تازه" });
   });
 
+  it("each variant keeps its own price before discount (above its price, or none); replacing the set writes it", async () => {
+    const { a, a1 } = await twoTenants();
+    const pid = await activeProduct(a.id, a1);
+    const set = await svc.replaceVariants({ storeId: a1, ownerId: a.id }, pid, {
+      variants: [
+        { options: [{ name: "وزن", value: "۲۵۰ گرم" }], price: 300, compareAtPrice: 350, stockQuantity: 1 },
+        { options: [{ name: "وزن", value: "۵۰۰ گرم" }], price: 550, stockQuantity: 1 },
+      ],
+    });
+    expect(set.map((v) => v.compareAtPrice)).toEqual([350, null]);
+    await expect(svc.replaceVariants({ storeId: a1, ownerId: a.id }, pid, { variants: [{ options: [{ name: "وزن", value: "۲۵۰ گرم" }], price: 300, compareAtPrice: 300, stockQuantity: 1 }] })).rejects.toBeInstanceOf(ValidationError);
+    const again = await svc.replaceVariants({ storeId: a1, ownerId: a.id }, pid, { variants: [{ options: [{ name: "وزن", value: "۲۵۰ گرم" }], price: 300, compareAtPrice: null, stockQuantity: 1 }] });
+    expect(again.map((v) => v.compareAtPrice)).toEqual([null]);
+  });
+
   it("another store's product is not found for reads and writes (tenant isolation)", async () => {
     const { a, b, a1, b1 } = await twoTenants();
     const pid = await activeProduct(a.id, a1);

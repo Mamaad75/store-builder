@@ -22,7 +22,7 @@ export interface StorefrontSource {
   template: { key: string; version: number; defaultSettings: unknown };
   pages: { type: string; title: string; slug: string; position: number; sections: unknown }[];
   categories: { id: string; name: string; slug: string }[];
-  products: { id: string; name: string; slug: string; description: string; price: number; stockQuantity: number; weightGrams?: number | null; categoryId: string | null; image?: MediaSource | null; gallery?: { media: MediaSource }[]; specs?: unknown; variants?: { id: string; options: unknown; price: number; stockQuantity: number }[] }[];
+  products: { id: string; name: string; slug: string; description: string; price: number; compareAtPrice?: number | null; stockQuantity: number; weightGrams?: number | null; categoryId: string | null; image?: MediaSource | null; gallery?: { media: MediaSource }[]; specs?: unknown; variants?: { id: string; options: unknown; price: number; compareAtPrice?: number | null; stockQuantity: number }[] }[];
   /** READY media of the store that sections may reference, by media id (only ids found here can ever be rendered). */
   images?: Record<string, MediaSource>;
   /** Products that exist but are not storefront-eligible (draft/archived). Only a count: never their data. */
@@ -113,11 +113,14 @@ export function buildStorefrontData(src: StorefrontSource): { data: StorefrontDa
     store: { name: src.store.name, direction: resolved.direction, primaryColor: resolved.primaryColor, contact: resolved.contact, social: resolved.social, logo: toMediaRef(src.store.logo), typography: resolved.typography, ...(resolved.description ? { description: resolved.description } : {}), ...(resolved.enamad ? { enamad: resolved.enamad } : {}), ...(Object.keys(filledPages).length > 0 ? { infoPages: filledPages } : {}), ...(resolved.announcement ? { announcement: resolved.announcement } : {}) },
     pages,
     categories: src.categories,
-    products: src.products.map(({ image, gallery, specs, variants, ...p }) => {
+    products: src.products.map(({ image, gallery, specs, variants, compareAtPrice, ...p }) => {
       const a = analyzeSpecs(specs ?? []);
+      // The price before discount only when it is still above the price (a later price change or a price link may have passed it);
+      // absent otherwise, so data without discounts keeps its hash.
+      const compare = (price: number, c: number | null | undefined) => (c != null && c > price ? { compareAtPrice: c } : {});
       // Stored JSON is validated, never trusted: a variant whose options are malformed is left out (the API never writes one).
-      const shown = (variants ?? []).flatMap((v) => {
-        const r = storefrontVariantSchema.safeParse(v);
+      const shown = (variants ?? []).flatMap(({ compareAtPrice: vc, ...v }) => {
+        const r = storefrontVariantSchema.safeParse({ ...v, ...compare(v.price, vc) });
         return r.success ? [r.data] : [];
       });
       if (!a.ok) invalidSpecsProductCount += 1; // never rendered, never repaired here
@@ -126,7 +129,7 @@ export function buildStorefrontData(src: StorefrontSource): { data: StorefrontDa
         const ref = toMediaRef(g.media);
         return ref ? [ref] : [];
       });
-      return { ...p, image: toMediaRef(image), ...(extra.length ? { gallery: extra } : {}), specs: a.ok ? a.rows : [], variants: shown };
+      return { ...p, ...(shown.length === 0 ? compare(p.price, compareAtPrice) : {}), image: toMediaRef(image), ...(extra.length ? { gallery: extra } : {}), specs: a.ok ? a.rows : [], variants: shown };
     }),
     images,
     // Absent (not an empty list) when the store has no published post, so existing data and its hash are unchanged.

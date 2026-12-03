@@ -58,6 +58,12 @@ function toState(e: unknown, notFoundUrl: string): CatalogFormState {
 
 // ---------------------------------------------------------------- products
 
+/** The price before discount: empty = none (null); anything else goes to the API's rule (an integer above the price) as typed. */
+const compareAtFrom = (fd: FormData): string | null => {
+  const v = str(fd, "compareAtPrice").trim();
+  return v === "" ? null : v;
+};
+
 /** The weight field: empty = unknown (null); anything else goes to the API's integer rule as typed. */
 const weightFrom = (fd: FormData): string | null => {
   const v = str(fd, "weightGrams").trim();
@@ -71,6 +77,7 @@ export async function createProductAction(_prev: CatalogFormState, fd: FormData)
       name: str(fd, "name"),
       description: str(fd, "description"),
       price: str(fd, "price"),
+      compareAtPrice: compareAtFrom(fd),
       stockQuantity: str(fd, "stockQuantity"),
       categoryId: str(fd, "categoryId"),
       slug: str(fd, "slug"),
@@ -94,6 +101,7 @@ export async function updateProductAction(_prev: CatalogFormState, fd: FormData)
       // A product with variants (or a price linked to a rate) has those fields owned elsewhere: the form disables them, and the API would
       // refuse them, so they are only sent when the form had them.
       ...(fd.has("price") ? { price: str(fd, "price") } : {}),
+      ...(fd.has("compareAtPrice") ? { compareAtPrice: compareAtFrom(fd) } : {}),
       ...(fd.has("stockQuantity") ? { stockQuantity: str(fd, "stockQuantity") } : {}),
       categoryId: str(fd, "categoryId"),
       slug: str(fd, "slug"),

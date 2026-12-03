@@ -13,6 +13,7 @@ import { pageWindow } from "./kit";
 import { Icon } from "./icons";
 import s from "./primitives.module.css";
 import BuyBox from "../commerce/BuyBox";
+import { Discount, ProductDiscount } from "../common/Discount";
 
 export const frame = s.frame!;
 export const enter = s.enter!;
@@ -87,7 +88,7 @@ export function Art({ ctx, product, imageId, priority = false, alt = "", fallbac
   return <img className={s.image} src={image.url} srcSet={image.srcSet} sizes={image.sizes} width={image.width} height={image.height} alt={alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding="async" />;
 }
 
-export function Price({ product }: { product: StorefrontProduct }) { return <strong className={s.price}>{productPriceLabel(product)}</strong>; }
+export function Price({ product }: { product: StorefrontProduct }) { return <><strong className={s.price}>{productPriceLabel(product)}</strong><ProductDiscount product={product} /></>; }
 /** Phase 3.2 (D32-1): the purchasable combinations with their own price and stock, on every product page. */
 export function Variants({ product }: { product: StorefrontProduct }) {
   if (product.variants.length === 0) return null;
@@ -99,7 +100,7 @@ export function Variants({ product }: { product: StorefrontProduct }) {
         {product.variants.map((v) => (
           <tr key={v.id} data-available={v.stockQuantity > 0}>
             <th scope="row">{v.options.map((o) => o.value).join(" / ")}</th>
-            <td>{formatToman(v.price)}</td>
+            <td>{formatToman(v.price)}<Discount price={v.price} compareAt={v.compareAtPrice} /></td>
             <td>{v.stockQuantity > 0 ? "موجود" : "ناموجود"}</td>
           </tr>
         ))}

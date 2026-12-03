@@ -20,6 +20,7 @@ import BuyBox from "../commerce/BuyBox";
 import ShopNav from "../commerce/ShopNav";
 import EnamadSeal from "../common/EnamadSeal";
 import { GalleryStrip } from "../common/GalleryStrip";
+import { Discount, ProductDiscount } from "../common/Discount";
 
 /**
  * The storefront kit, v2 (2026-11): one accessible implementation of every core section and of the kit sections, styled by
@@ -176,6 +177,7 @@ function createKitTemplate(definition: ThemeDefinition, theme: Styles, opts: Kit
             <div className={s.cardFoot}>
               <Stock stock={product.stockQuantity} />
               <Price amount={product.price} className={s.price} from={hasPriceRange(product)} />
+              <ProductDiscount product={product} />
             </div>
             {cta && ctaHref && (
               <a className={s.cardCta} href={ctaHref} {...external(ctaHref)} aria-label={`${cta.label}: ${product.name}`}>
@@ -736,6 +738,7 @@ function createKitTemplate(definition: ThemeDefinition, theme: Styles, opts: Kit
               </div>
               <aside className={s.buyBox} aria-label="سفارش">
                 <Price amount={p.price} className={s.detailPrice} from={hasPriceRange(p)} />
+                <ProductDiscount product={p} />
                 <Stock stock={p.stockQuantity} />
                 {p.variants.length > 0 && (
                   <table className={s.variants}>
@@ -753,6 +756,7 @@ function createKitTemplate(definition: ThemeDefinition, theme: Styles, opts: Kit
                           <th scope="row">{v.options.map((o) => o.value).join(" / ")}</th>
                           <td>
                             <Price amount={v.price} className={s.variantPrice} />
+                            <Discount price={v.price} compareAt={v.compareAtPrice} />
                           </td>
                           <td>
                             <Stock stock={v.stockQuantity} />

@@ -5,6 +5,7 @@ import type { RenderContext } from "../types";
 import { formatToman } from "@store-builder/shared/lib/money";
 import { formatNumberFa } from "@store-builder/shared/lib/money";
 import s from "./general.module.css";
+import { ProductDiscount } from "../common/Discount";
 
 /** Stock is shown independently of product status: a visible product with zero stock is "ناموجود", not hidden. */
 export function StockBadge({ stock }: { stock: number }) {
@@ -52,7 +53,7 @@ export default function ProductCard({ product, category, ctx }: { product: Store
           </h3>
           <CardSpecs specs={product.specs} classes={{ list: s.cardSpecs, row: s.cardSpecRow, term: s.cardSpecTerm, def: s.cardSpecDef }} />
           <StockBadge stock={product.stockQuantity} />
-          <p className={s.price}>{formatToman(product.price)}</p>
+          <p className={s.price}>{formatToman(product.price)}<ProductDiscount product={product} /></p>
         </div>
       </article>
     </li>

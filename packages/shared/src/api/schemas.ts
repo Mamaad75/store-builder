@@ -43,6 +43,7 @@ export const productDto = z.object({
   slug: z.string(),
   description: z.string(),
   price: z.number().describe("Toman"),
+  compareAtPrice: z.number().nullable().describe("Toman: the price before discount, struck through on the storefront; null = none"),
   stockQuantity: z.number(),
   weightGrams: z.number().nullable().describe("grams; null = unknown (weight-based shipping counts the method's default)"),
   specs: z.unknown(),
@@ -62,6 +63,7 @@ export const variantDto = z.object({
   optionsKey: z.string(),
   sku: z.string().nullable(),
   price: z.number(),
+  compareAtPrice: z.number().nullable().describe("Toman: the price before discount of this combination; null = none"),
   stockQuantity: z.number().describe("sellable quantity: active reservations are already taken out"),
   position: z.number(),
 });

@@ -6,6 +6,7 @@ import { Art, productHref, Specs } from "./kit/primitives";
 import { Icon } from "./kit/icons";
 import type { ExtraSectionComponent, RenderContext, SectionComponent, TemplateModule } from "./types";
 import s from "./landing.module.css";
+import { ProductDiscount } from "./common/Discount";
 
 type BlockProps = Parameters<ExtraSectionComponent>[0];
 
@@ -87,6 +88,7 @@ const Shelf: ExtraSectionComponent = ({ section, ctx }) => {
                 <h3>{item.name}</h3>
                 {(ctx.data.template.key === "circuit" || ctx.data.template.key === "khaneh" || ctx.data.template.key === "arcade") && <Specs product={item} />}
                 <strong>{productPriceLabel(item)}</strong>
+                <ProductDiscount product={item} />
                 {item.stockQuantity <= 0 && <span>ناموجود</span>}
               </div>
             </a>
@@ -197,7 +199,7 @@ const TechHero: SectionComponent<"hero"> = ({ section, ctx }) => {
       </div>
       <figure><Art ctx={ctx} imageId={imageId} priority fallbackProduct /></figure>
       {pick && <aside className={s.techSpec} aria-label="مشخصات کالای منتخب">
-        <h2><a href={productHref(ctx, pick)}>{pick.name}</a></h2><Specs product={pick} /><strong>{productPriceLabel(pick)}</strong>
+        <h2><a href={productHref(ctx, pick)}>{pick.name}</a></h2><Specs product={pick} /><strong>{productPriceLabel(pick)}</strong><ProductDiscount product={pick} />
       </aside>}
     </section>
   );

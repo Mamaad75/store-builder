@@ -63,8 +63,8 @@ export class InventoryService {
       if (removesLinked && a.role !== undefined && !can(a.role, "publish")) throw new ValidationError({ variants: [LINKED_VARIANT_REMOVAL_MESSAGE] });
       if (plan.remove.length) await w.delete(plan.remove);
       if (removesLinked) await w.syncLivePrices(productId);
-      for (const u of plan.update) await w.update(u.id, { options: u.input.options, optionsKey: u.optionsKey, sku: u.input.sku || null, price: priceOf(u.id, u.input.price), stockQuantity: u.input.stockQuantity, position: u.position });
-      for (const i of plan.insert) await w.insert(productId, { options: i.input.options, optionsKey: i.optionsKey, sku: i.input.sku || null, price: i.input.price, stockQuantity: i.input.stockQuantity, position: i.position });
+      for (const u of plan.update) await w.update(u.id, { options: u.input.options, optionsKey: u.optionsKey, sku: u.input.sku || null, price: priceOf(u.id, u.input.price), compareAtPrice: u.input.compareAtPrice ?? null, stockQuantity: u.input.stockQuantity, position: u.position });
+      for (const i of plan.insert) await w.insert(productId, { options: i.input.options, optionsKey: i.optionsKey, sku: i.input.sku || null, price: i.input.price, compareAtPrice: i.input.compareAtPrice ?? null, stockQuantity: i.input.stockQuantity, position: i.position });
       const summary = variantSummary([...plan.update.map((u) => ({ price: priceOf(u.id, u.input.price), stockQuantity: u.input.stockQuantity })), ...plan.insert.map((i) => i.input)]);
       if (summary) await w.setProductSummary(productId, summary);
       return w.list(productId);

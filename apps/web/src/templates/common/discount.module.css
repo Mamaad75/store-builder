@@ -1,0 +1,33 @@
+/* The struck-through price before discount and the percent badge (every theme). Colours come from the theme (--primary / --on-primary)
+   with safe fallbacks; the old price keeps the text colour (a lighter grey would fail contrast on some themes). */
+.discount {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15em 0.5em;
+  margin-inline-start: 0.5em;
+  font-size: 0.85em;
+  font-weight: 400;
+  vertical-align: middle;
+}
+.old {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.badge {
+  display: inline-block;
+  padding: 0.05em 0.55em;
+  border-radius: 999px;
+  background: var(--primary, #b91c1c);
+  color: var(--on-primary, #ffffff);
+  font-weight: 700;
+  line-height: 1.6;
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

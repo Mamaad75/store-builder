@@ -13,8 +13,8 @@ import { log } from "../../../logging/json-logger.js";
 // THE stock ledger (D32-1): the only code outside the catalog repositories that writes Product rows (raw stockQuantity moves by checkout,
 // which are not draft edits: they lock product rows only and never bump the draft revision). Guarded in domain.architecture.test.ts.
 
-const variantSelect = { id: true, options: true, optionsKey: true, sku: true, price: true, stockQuantity: true, position: true } as const;
-type VariantRow = { id: string; options: Prisma.JsonValue; optionsKey: string; sku: string | null; price: number; stockQuantity: number; position: number };
+const variantSelect = { id: true, options: true, optionsKey: true, sku: true, price: true, compareAtPrice: true, stockQuantity: true, position: true } as const;
+type VariantRow = { id: string; options: Prisma.JsonValue; optionsKey: string; sku: string | null; price: number; compareAtPrice: number | null; stockQuantity: number; position: number };
 const toView = (r: VariantRow): VariantView => ({ ...r, options: r.options as unknown as VariantOption[] });
 const byPosition = [{ position: "asc" as const }, { id: "asc" as const }];
 
@@ -29,7 +29,7 @@ export class PrismaVariantReader implements VariantReader {
 
 function writesFor(ctx: MutationContext): VariantWrites {
   const { tx, storeId } = ctx;
-  const data = (d: VariantData) => ({ options: d.options as unknown as Prisma.InputJsonValue, optionsKey: d.optionsKey, sku: d.sku, price: d.price, stockQuantity: d.stockQuantity, position: d.position });
+  const data = (d: VariantData) => ({ options: d.options as unknown as Prisma.InputJsonValue, optionsKey: d.optionsKey, sku: d.sku, price: d.price, compareAtPrice: d.compareAtPrice, stockQuantity: d.stockQuantity, position: d.position });
   return {
     async lockProduct(productId) {
       const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Product" WHERE id = ${productId} AND "storeId" = ${storeId} FOR UPDATE`;

@@ -123,6 +123,7 @@ export default function VariantsEditor({ storeId, productId, variants, links, ra
                 <TableRow>
                   <TableCell>ترکیب</TableCell>
                   <TableCell>قیمت (تومان)</TableCell>
+                  <TableCell>قبل از تخفیف (اختیاری)</TableCell>
                   <TableCell>موجودی</TableCell>
                   <TableCell>کد انبار (اختیاری)</TableCell>
                   <TableCell><span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>عملیات</span></TableCell>
@@ -139,6 +140,9 @@ export default function VariantsEditor({ storeId, productId, variants, links, ra
                       <TableCell sx={{ minWidth: 150 }}>
                         <TextField size="small" value={link?.lastPriceToman != null ? String(link.lastPriceToman) : r.price} onChange={(e) => setRow(i, { price: e.target.value })} disabled={!!link} slotProps={{ ...num, htmlInput: { ...num.htmlInput, "aria-label": `قیمت ${name}` } }} />
                         {link && <Box sx={{ mt: 0.5 }}><LinkChip link={link} /></Box>}
+                      </TableCell>
+                      <TableCell sx={{ minWidth: 140 }}>
+                        <TextField size="small" value={r.compareAt} onChange={(e) => setRow(i, { compareAt: e.target.value })} slotProps={{ ...num, htmlInput: { ...num.htmlInput, "aria-label": `قیمت قبل از تخفیف ${name}` } }} />
                       </TableCell>
                       <TableCell sx={{ minWidth: 100 }}>
                         <TextField size="small" value={r.stock} onChange={(e) => setRow(i, { stock: e.target.value })} slotProps={{ ...num, htmlInput: { ...num.htmlInput, "aria-label": `موجودی ${name}` } }} />

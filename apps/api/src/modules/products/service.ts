@@ -31,6 +31,8 @@ import {
   PRODUCT_PAGE_SIZE_DEFAULT,
   PRODUCT_PAGE_SIZE_MAX,
   activationSchema,
+  COMPARE_AT_MESSAGE,
+  compareAtValid,
   createProductSchema,
   statusSchema,
   updateProductSchema,
@@ -174,6 +176,7 @@ export async function createProduct(ownerId: string, storeId: unknown, input: un
         slug,
         description: data.description,
         price: data.price,
+        compareAtPrice: data.compareAtPrice,
         stockQuantity: data.stockQuantity,
         weightGrams: data.weightGrams,
         categoryId: data.categoryId,
@@ -211,6 +214,12 @@ export async function updateProduct(
     }
     if (patch.description !== undefined && patch.description !== cur.description) c.description = patch.description;
     if (patch.price !== undefined && patch.price !== cur.price) c.price = patch.price;
+    if (patch.compareAtPrice !== undefined && patch.compareAtPrice !== cur.compareAtPrice) c.compareAtPrice = patch.compareAtPrice;
+    // The price before discount must stay above the price. Set together with the price: checked (below). Only the price changed and it
+    // reached the old price before discount: the discount is over, so the struck-through price goes too (a quick price edit never fails).
+    const nextPrice = c.price ?? cur.price;
+    const nextCompare = c.compareAtPrice !== undefined ? c.compareAtPrice : cur.compareAtPrice;
+    if (patch.compareAtPrice === undefined && c.price !== undefined && !compareAtValid(nextPrice, nextCompare)) c.compareAtPrice = null;
     if (patch.stockQuantity !== undefined && patch.stockQuantity !== cur.stockQuantity) c.stockQuantity = patch.stockQuantity;
     if (patch.weightGrams !== undefined && patch.weightGrams !== cur.weightGrams) c.weightGrams = patch.weightGrams;
     if (patch.categoryId !== undefined && patch.categoryId !== cur.categoryId) c.categoryId = patch.categoryId;
@@ -223,12 +232,15 @@ export async function updateProduct(
 
   const current = await new ProductRepository(ownerId).find(sid, pid);
   if (!current) throw new NotFoundError();
+  const compareAtProblem = (cur: ProductView) => patch.compareAtPrice !== undefined && !compareAtValid(patch.price ?? cur.price, patch.compareAtPrice);
+  if (compareAtProblem(current)) throw new ValidationError({ compareAtPrice: [COMPARE_AT_MESSAGE] });
   if (Object.keys(buildChanges(current)).length === 0) return current; // no-op: no write, no revision bump
 
   try {
     return await withStoreMutation(ownerId, sid, async (ctx) => {
       const locked = await findInTx(ctx, pid);
       if (!locked) throw new NotFoundError();
+      if (compareAtProblem(locked)) throw new ValidationError({ compareAtPrice: [COMPARE_AT_MESSAGE] });
       const changes = buildChanges(locked);
       if (changes.slug !== undefined && patch.confirmSlugChange !== true && (await getPublishedSlug(ctx, pid)) != null) {
         throw new ValidationError({ slug: [SLUG_CONFIRM_MESSAGE] });

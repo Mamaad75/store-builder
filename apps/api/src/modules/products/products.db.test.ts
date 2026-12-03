@@ -97,6 +97,25 @@ describe("createProduct", () => {
   });
 });
 
+describe("price before discount (compareAtPrice)", () => {
+  it("is optional, must be above the price, and is cleared when a later price change reaches it", async () => {
+    const { a, a1 } = await twoTenants();
+    const p = await createProduct(a.id, a1, validProduct({ price: 80_000, compareAtPrice: "۱۰۰٬۰۰۰" }));
+    expect(p.compareAtPrice).toBe(100_000);
+    expect((await createProduct(a.id, a1, validProduct({ name: "بدون تخفیف" }))).compareAtPrice).toBeNull();
+    for (const bad of [80_000, 70_000, 0, -1, "abc"]) expect(await fieldError(createProduct(a.id, a1, validProduct({ name: `x${bad}`, price: 80_000, compareAtPrice: bad })))).toHaveProperty("compareAtPrice");
+
+    // explicit changes are checked against the resulting price
+    expect(await fieldError(updateProduct(a.id, a1, p.id, { compareAtPrice: 50_000 }))).toHaveProperty("compareAtPrice");
+    expect(await fieldError(updateProduct(a.id, a1, p.id, { price: 120_000, compareAtPrice: 110_000 }))).toHaveProperty("compareAtPrice");
+    expect((await updateProduct(a.id, a1, p.id, { price: 90_000 })).compareAtPrice).toBe(100_000); // still a discount: kept
+    // a quick price edit that reaches the old price ends the discount instead of failing
+    expect(await updateProduct(a.id, a1, p.id, { price: 100_000 })).toMatchObject({ price: 100_000, compareAtPrice: null });
+    expect((await updateProduct(a.id, a1, p.id, { compareAtPrice: 130_000 })).compareAtPrice).toBe(130_000);
+    expect((await updateProduct(a.id, a1, p.id, { compareAtPrice: null })).compareAtPrice).toBeNull();
+  });
+});
+
 describe("categories on products (no cross-store references)", () => {
   it("accepts a category of the same store, and rejects another store's category (same owner or other owner) or a missing one with the same error", async () => {
     const { a, b, a1, a2, b1 } = await twoTenants();

@@ -20,6 +20,8 @@ export interface ProductFormValues {
   slug: string;
   description: string;
   price: number;
+  /** The price before discount; null = none. */
+  compareAtPrice: number | null;
   stockQuantity: number;
   categoryId: string | null;
   /** Grams; null = not entered. */
@@ -49,11 +51,15 @@ export default function ProductForm({ mode, storeId, categories, product, specs 
   const [name, setName] = useState(product?.name ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [price, setPrice] = useState(product ? String(product.price) : "");
+  const [compareAt, setCompareAt] = useState(product?.compareAtPrice != null ? String(product.compareAtPrice) : "");
   const [stock, setStock] = useState(product ? String(product.stockQuantity) : "0");
   const [weight, setWeight] = useState(product?.weightGrams != null ? String(product.weightGrams) : "");
 
   const priceNum = parseIntegerInput(price);
   const priceOk = price.trim() !== "" && Number.isFinite(priceNum) && priceNum <= MAX_PRICE_TOMAN;
+  const compareNum = parseIntegerInput(compareAt);
+  const compareOk = compareAt.trim() === "" || (Number.isFinite(compareNum) && compareNum <= MAX_PRICE_TOMAN && (!priceOk || compareNum > priceNum));
+  const percentOff = compareAt.trim() !== "" && compareOk && priceOk && compareNum > 0 ? Math.max(1, Math.round(((compareNum - priceNum) / compareNum) * 100)) : null;
 
   return (
     <form action={action}>
@@ -125,6 +131,21 @@ export default function ProductForm({ mode, storeId, categories, product, specs 
             }
             slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }}
           />
+          {!hasVariants && (
+            <TextField
+              name="compareAtPrice"
+              label="قیمت قبل از تخفیف (اختیاری)"
+              value={compareAt}
+              onChange={(e) => setCompareAt(e.target.value)}
+              fullWidth
+              error={!!fe(state, "compareAtPrice") || !compareOk}
+              helperText={
+                fe(state, "compareAtPrice") ??
+                (!compareOk ? "باید عدد صحیح و بیشتر از قیمت فعلی باشد" : percentOff !== null ? `خط‌خورده نمایش داده می‌شود: ${percentOff.toLocaleString("fa-IR")}٪ تخفیف` : "اگر پر شود، در فروشگاه خط‌خورده کنار قیمت نمایش داده می‌شود")
+              }
+              slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }}
+            />
+          )}
           <TextField
             name="stockQuantity"
             label="موجودی (عدد)"

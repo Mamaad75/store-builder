@@ -10,6 +10,7 @@ import { initial } from "./Layout";
 import s from "./appliances.module.css";
 import BuyBox from "../commerce/BuyBox";
 import { GalleryStrip } from "../common/GalleryStrip";
+import { ProductDiscount } from "../common/Discount";
 
 function Section({ title, children, alt, id, level = 2 }: { title?: string; children: ReactNode; alt?: boolean; id: string; level?: 1 | 2 }) {
   const H = `h${level}` as "h1" | "h2";
@@ -66,7 +67,7 @@ function Grid({ ctx, items }: { ctx: RenderContext; items: StorefrontProduct[] }
                   </a>
                 </h3>
                 <CardSpecs specs={p.specs} classes={{ list: s.cardSpecs, row: s.cardSpecRow, term: s.cardSpecTerm, def: s.cardSpecDef }} />
-                <p className={s.price}>{formatToman(p.price)}</p>
+                <p className={s.price}>{formatToman(p.price)}<ProductDiscount product={p} /></p>
                 <StockText stock={p.stockQuantity} />
               </div>
             </article>
@@ -220,7 +221,7 @@ export const ProductDetail: SectionComponent<"productDetail"> = ({ section, ctx 
             <h1 id={`${section.id}-title`} className={s.detailTitle}>
               {p.name}
             </h1>
-            <p className={s.detailPrice}>{formatToman(p.price)}</p>
+            <p className={s.detailPrice}>{formatToman(p.price)}<ProductDiscount product={p} /></p>
             <StockText stock={p.stockQuantity} />
             <BuyBox ctx={ctx} product={p} />
             {p.description ? (

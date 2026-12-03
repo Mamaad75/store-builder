@@ -14364,6 +14364,13 @@
                             "type": "number",
                             "description": "Toman"
                           },
+                          "compareAtPrice": {
+                            "description": "Toman: the price before discount, struck through on the storefront; null = none",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "stockQuantity": {
                             "type": "number"
                           },
@@ -14528,6 +14535,7 @@
                           "slug",
                           "description",
                           "price",
+                          "compareAtPrice",
                           "stockQuantity",
                           "weightGrams",
                           "specs",
@@ -14689,6 +14697,18 @@
                     "minimum": 0,
                     "maximum": 1000000000
                   },
+                  "compareAtPrice": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "stockQuantity": {
                     "type": "integer",
                     "minimum": 0,
@@ -14773,6 +14793,13 @@
                     "price": {
                       "type": "number",
                       "description": "Toman"
+                    },
+                    "compareAtPrice": {
+                      "description": "Toman: the price before discount, struck through on the storefront; null = none",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "stockQuantity": {
                       "type": "number"
@@ -14938,6 +14965,7 @@
                     "slug",
                     "description",
                     "price",
+                    "compareAtPrice",
                     "stockQuantity",
                     "weightGrams",
                     "specs",
@@ -15093,6 +15121,13 @@
                       "type": "number",
                       "description": "Toman"
                     },
+                    "compareAtPrice": {
+                      "description": "Toman: the price before discount, struck through on the storefront; null = none",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "stockQuantity": {
                       "type": "number"
                     },
@@ -15257,6 +15292,7 @@
                     "slug",
                     "description",
                     "price",
+                    "compareAtPrice",
                     "stockQuantity",
                     "weightGrams",
                     "specs",
@@ -15404,6 +15440,18 @@
                     "minimum": 0,
                     "maximum": 1000000000
                   },
+                  "compareAtPrice": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "stockQuantity": {
                     "type": "integer",
                     "minimum": 0,
@@ -15487,6 +15535,13 @@
                     "price": {
                       "type": "number",
                       "description": "Toman"
+                    },
+                    "compareAtPrice": {
+                      "description": "Toman: the price before discount, struck through on the storefront; null = none",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "stockQuantity": {
                       "type": "number"
@@ -15652,6 +15707,7 @@
                     "slug",
                     "description",
                     "price",
+                    "compareAtPrice",
                     "stockQuantity",
                     "weightGrams",
                     "specs",
@@ -17331,6 +17387,13 @@
                       "type": "number",
                       "description": "Toman"
                     },
+                    "compareAtPrice": {
+                      "description": "Toman: the price before discount, struck through on the storefront; null = none",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "stockQuantity": {
                       "type": "number"
                     },
@@ -17495,6 +17558,7 @@
                     "slug",
                     "description",
                     "price",
+                    "compareAtPrice",
                     "stockQuantity",
                     "weightGrams",
                     "specs",
@@ -17670,6 +17734,13 @@
                       "price": {
                         "type": "number"
                       },
+                      "compareAtPrice": {
+                        "description": "Toman: the price before discount of this combination; null = none",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "stockQuantity": {
                         "type": "number",
                         "description": "sellable quantity: active reservations are already taken out"
@@ -17684,6 +17755,7 @@
                       "optionsKey",
                       "sku",
                       "price",
+                      "compareAtPrice",
                       "stockQuantity",
                       "position"
                     ],
@@ -17844,6 +17916,18 @@
                           "minimum": 0,
                           "maximum": 1000000000
                         },
+                        "compareAtPrice": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "stockQuantity": {
                           "type": "integer",
                           "minimum": 0,
@@ -17916,6 +18000,13 @@
                       "price": {
                         "type": "number"
                       },
+                      "compareAtPrice": {
+                        "description": "Toman: the price before discount of this combination; null = none",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "stockQuantity": {
                         "type": "number",
                         "description": "sellable quantity: active reservations are already taken out"
@@ -17930,6 +18021,7 @@
                       "optionsKey",
                       "sku",
                       "price",
+                      "compareAtPrice",
                       "stockQuantity",
                       "position"
                     ],

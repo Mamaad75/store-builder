@@ -89,6 +89,7 @@ export default async function EditProductPage({
               stockQuantity: product.stockQuantity,
               categoryId: product.categoryId,
               weightGrams: product.weightGrams,
+              compareAtPrice: product.compareAtPrice,
             }}
             hasVariants={variants.length > 0}
             priceLinked={productLink !== null}

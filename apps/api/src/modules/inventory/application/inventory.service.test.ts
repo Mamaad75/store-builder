@@ -23,7 +23,7 @@ class Memory implements VariantReader, VariantUnitOfWork, StockLedger {
     return this.variants
       .filter((v) => v.productId === productId)
       .sort((a, b) => a.position - b.position)
-      .map((v) => ({ id: v.id, options: v.options, optionsKey: v.optionsKey, sku: v.sku, price: v.price, stockQuantity: v.stockQuantity, position: v.position }));
+      .map((v) => ({ id: v.id, options: v.options, optionsKey: v.optionsKey, sku: v.sku, price: v.price, compareAtPrice: (v as { compareAtPrice?: number | null }).compareAtPrice ?? null, stockQuantity: v.stockQuantity, position: v.position }));
   }
 
   async run<T>(_ownerId: string, storeId: string, work: (w: VariantWrites) => Promise<T>): Promise<T> {

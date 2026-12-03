@@ -63,6 +63,8 @@ export interface ProductDto {
   slug: string;
   description: string;
   price: number;
+  /** The price before discount (struck through on the storefront), null = none. */
+  compareAtPrice: number | null;
   stockQuantity: number;
   /** Phase 3.3: grams, null = unknown. */
   weightGrams: number | null;

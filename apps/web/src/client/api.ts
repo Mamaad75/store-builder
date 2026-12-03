@@ -76,7 +76,7 @@ export type StoreOverview = z.infer<typeof storeOverviewDto>;
 export type VariantView = z.infer<typeof variantDto>;
 export type PriceLinkView = z.infer<typeof priceLinkDto>;
 export type CurrentRates = z.infer<typeof currentRatesDto>;
-export type VariantDraft = { options: { name: string; value: string }[]; price: number; stockQuantity: number; sku?: string };
+export type VariantDraft = { options: { name: string; value: string }[]; price: number; compareAtPrice?: number | null; stockQuantity: number; sku?: string };
 export const replaceVariants = (storeId: string, productId: string, variants: VariantDraft[]) => send<VariantView[]>("PUT", `${store(storeId)}/products/${enc(productId)}/variants`, { body: { variants } });
 export const getRates = (storeId: string) => send<CurrentRates>("GET", `${store(storeId)}/rates`);
 export const setPriceLink = (storeId: string, productId: string, variantId: string | null, link: unknown) =>

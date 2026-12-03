@@ -10,6 +10,8 @@ export interface VariantRow {
   /** The combination, one value per option name (same order as the names). */
   options: { name: string; value: string }[];
   price: string;
+  /** The price before discount (struck through); "" = none. */
+  compareAt: string;
   stock: string;
   sku: string;
 }
@@ -41,7 +43,7 @@ export function combinations(names: string[], valuesText: string[], previous: Va
     acc = acc.flatMap((prefix) => lists[i]!.map((value) => [...prefix, { name, value }]));
   });
   const old = new Map(previous.map((r) => [optionsKeyOf(r.options), r]));
-  return { ok: true, rows: acc.map((options) => old.get(optionsKeyOf(options)) ?? { options, price: defaultPrice, stock: "0", sku: "" }) };
+  return { ok: true, rows: acc.map((options) => old.get(optionsKeyOf(options)) ?? { options, price: defaultPrice, compareAt: "", stock: "0", sku: "" }) };
 }
 
 export const labelOf = (r: { options: { name: string; value: string }[] }): string => r.options.map((o) => o.value).join(" / ");
@@ -56,8 +58,11 @@ export function toDrafts(rows: VariantRow[]): Draft {
     const stock = parseScaled(r.stock, 0);
     if (price === null) return { ok: false, error: `قیمت «${labelOf(r)}» را به تومان و به‌صورت عدد صحیح وارد کنید.` };
     if (stock === null) return { ok: false, error: `موجودی «${labelOf(r)}» را به‌صورت عدد صحیح وارد کنید.` };
+    const compareAt = r.compareAt.trim() === "" ? null : parseScaled(r.compareAt, 0);
+    if (compareAt === null && r.compareAt.trim() !== "") return { ok: false, error: `قیمت قبل از تخفیف «${labelOf(r)}» را به تومان و به‌صورت عدد صحیح وارد کنید.` };
+    if (compareAt !== null && compareAt <= price) return { ok: false, error: `قیمت قبل از تخفیف «${labelOf(r)}» باید بیشتر از قیمت آن باشد (یا خالی بماند).` };
     const sku = asciiNumber(r.sku).trim();
-    out.push({ options: r.options, price, stockQuantity: stock, ...(sku ? { sku } : {}) });
+    out.push({ options: r.options, price, compareAtPrice: compareAt, stockQuantity: stock, ...(sku ? { sku } : {}) });
   }
   return { ok: true, variants: out };
 }
@@ -67,5 +72,5 @@ export function initialFrom(variants: VariantView[]): { names: string[]; valuesT
   if (variants.length === 0) return { names: ["رنگ"], valuesText: [""], rows: [] };
   const names = variants[0]!.options.map((o) => o.name);
   const valuesText = names.map((_, i) => [...new Set(variants.map((v) => v.options[i]?.value ?? ""))].filter(Boolean).join("، "));
-  return { names, valuesText, rows: variants.map((v) => ({ options: v.options, price: String(v.price), stock: String(v.stockQuantity), sku: v.sku ?? "" })) };
+  return { names, valuesText, rows: variants.map((v) => ({ options: v.options, price: String(v.price), compareAt: v.compareAtPrice != null ? String(v.compareAtPrice) : "", stock: String(v.stockQuantity), sku: v.sku ?? "" })) };
 }

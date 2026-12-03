@@ -13,7 +13,7 @@ describe("combinations", () => {
   it("builds every combination once, in a stable order, with the default price", () => {
     const r = combinations(["رنگ", "سایز"], ["قرمز، آبی", "S، M"], [], "100000");
     expect(r.ok && r.rows.map(labelOf)).toEqual(["قرمز / S", "قرمز / M", "آبی / S", "آبی / M"]);
-    expect(r.ok && r.rows[0]).toEqual({ options: [{ name: "رنگ", value: "قرمز" }, { name: "سایز", value: "S" }], price: "100000", stock: "0", sku: "" });
+    expect(r.ok && r.rows[0]).toEqual({ options: [{ name: "رنگ", value: "قرمز" }, { name: "سایز", value: "S" }], price: "100000", compareAt: "", stock: "0", sku: "" });
   });
   it("keeps price, stock and sku of combinations that already existed", () => {
     const first = combinations(["رنگ"], ["قرمز"], [], "5");
@@ -35,15 +35,20 @@ describe("combinations", () => {
 });
 
 describe("toDrafts", () => {
-  const row = (o: Partial<VariantRow> = {}): VariantRow => ({ options: [{ name: "رنگ", value: "قرمز" }], price: "۱٬۲۰۰", stock: "۵", sku: "", ...o });
+  const row = (o: Partial<VariantRow> = {}): VariantRow => ({ options: [{ name: "رنگ", value: "قرمز" }], price: "۱٬۲۰۰", compareAt: "", stock: "۵", sku: "", ...o });
   it("turns the text into integers (Persian digits and separators accepted); an empty sku is left out", () => {
     expect(toDrafts([row(), row({ options: [{ name: "رنگ", value: "آبی" }], sku: "BLUE.1" })])).toEqual({
       ok: true,
       variants: [
-        { options: [{ name: "رنگ", value: "قرمز" }], price: 1200, stockQuantity: 5 },
-        { options: [{ name: "رنگ", value: "آبی" }], price: 1200, stockQuantity: 5, sku: "BLUE.1" },
+        { options: [{ name: "رنگ", value: "قرمز" }], price: 1200, compareAtPrice: null, stockQuantity: 5 },
+        { options: [{ name: "رنگ", value: "آبی" }], price: 1200, compareAtPrice: null, stockQuantity: 5, sku: "BLUE.1" },
       ],
     });
+  });
+  it("a price before discount is an integer above the price, or empty (none)", () => {
+    expect(toDrafts([row({ compareAt: "۱٬۵۰۰" })])).toMatchObject({ ok: true, variants: [{ price: 1200, compareAtPrice: 1500 }] });
+    expect(toDrafts([row({ compareAt: "1200" })])).toMatchObject({ ok: false, error: expect.stringContaining("بیشتر از قیمت") });
+    expect(toDrafts([row({ compareAt: "x" })])).toMatchObject({ ok: false, error: expect.stringContaining("قبل از تخفیف") });
   });
   it("names the combination whose price or stock is not a plain whole number", () => {
     const a = toDrafts([row({ price: "abc" })]);
@@ -54,7 +59,7 @@ describe("toDrafts", () => {
 });
 
 describe("initialFrom", () => {
-  const v = (id: string, options: { name: string; value: string }[], price: number, stock: number, sku: string | null = null): VariantView => ({ id, options, optionsKey: id, sku, price, stockQuantity: stock, position: 0 });
+  const v = (id: string, options: { name: string; value: string }[], price: number, stock: number, sku: string | null = null): VariantView => ({ id, options, optionsKey: id, sku, price, compareAtPrice: null, stockQuantity: stock, position: 0 });
   it("an empty product starts with one empty option; existing variants give names, values and rows", () => {
     expect(initialFrom([])).toEqual({ names: ["رنگ"], valuesText: [""], rows: [] });
     const r = initialFrom([v("a", [{ name: "رنگ", value: "قرمز" }, { name: "سایز", value: "S" }], 10, 2, "R-S"), v("b", [{ name: "رنگ", value: "قرمز" }, { name: "سایز", value: "M" }], 12, 0)]);

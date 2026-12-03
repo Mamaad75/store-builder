@@ -10,6 +10,7 @@ export const productSelect = {
   slug: true,
   description: true,
   price: true,
+  compareAtPrice: true,
   stockQuantity: true,
   weightGrams: true,
   specs: true, // raw stored JSON: analysed (never rewritten) by lib/product-specs
@@ -131,6 +132,7 @@ export interface NewProductRow {
   slug: string;
   description: string;
   price: number;
+  compareAtPrice: number | null;
   stockQuantity: number;
   weightGrams: number | null;
   categoryId: string | null;

@@ -35,7 +35,7 @@ export class DraftStorefrontRepository {
         },
         products: {
           where: { status: "ACTIVE" },
-          select: { id: true, name: true, slug: true, description: true, price: true, stockQuantity: true, weightGrams: true, categoryId: true, specs: true, image: { select: { key: true, width: true, height: true, status: true, variantsReady: true } }, gallery: { select: { media: { select: { key: true, width: true, height: true, status: true, variantsReady: true } } }, orderBy: { position: "asc" } }, variants: { select: { id: true, options: true, price: true, stockQuantity: true }, orderBy: [{ position: "asc" }, { id: "asc" }] } },
+          select: { id: true, name: true, slug: true, description: true, price: true, compareAtPrice: true, stockQuantity: true, weightGrams: true, categoryId: true, specs: true, image: { select: { key: true, width: true, height: true, status: true, variantsReady: true } }, gallery: { select: { media: { select: { key: true, width: true, height: true, status: true, variantsReady: true } } }, orderBy: { position: "asc" } }, variants: { select: { id: true, options: true, price: true, compareAtPrice: true, stockQuantity: true }, orderBy: [{ position: "asc" }, { id: "asc" }] } },
           orderBy: [{ position: "asc" }, { createdAt: "desc" }, { id: "asc" }],
         },
         posts: { where: { status: "PUBLISHED" }, select: { slug: true, title: true, excerpt: true, body: true, publishedAt: true }, orderBy: [{ publishedAt: "desc" }, { id: "desc" }], take: 50 },
