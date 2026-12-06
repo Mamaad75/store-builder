@@ -1,15 +1,18 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import StorefrontIcon from "@mui/icons-material/Storefront";
 import { RouterBridge } from "@/client/nav";
 import { TextLink } from "@/components/NextLinks";
 import SkipLink from "@/components/SkipLink";
 import { assertPlatformHost } from "@/lib/host-guard";
 import ThemeRegistry from "@/theme/ThemeRegistry";
-import { color, gradient, palette, radius, shadow } from "@/theme/tokens";
+import { BRAND, BrandLogo, PLATFORM_ICONS } from "@/components/brand/BrandLogo";
+import { color, gradient, palette, radius } from "@/theme/tokens";
+
+export const metadata: Metadata = { icons: PLATFORM_ICONS };
 
 const BENEFITS = ["قالب فارسی و راست‌چین، آماده برای موبایل", "پرداخت آنلاین، کارت‌به‌کارت و پرداخت در محل", "ارسال، سفارش‌ها و گزارش فروش در یک داشبورد"];
 
@@ -26,13 +29,8 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
       <Box sx={{ minHeight: "100vh", display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) minmax(0, 1fr)" }, bgcolor: color.background }}>
         <Stack sx={{ px: { xs: 2, sm: 4, md: 6 }, py: { xs: 2.5, md: 4 }, minHeight: "100vh" }}>
           <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
-            <Box component="a" href="/" aria-label="سایت‌ساز فروشگاهی، صفحه‌ی اصلی" sx={{ display: "flex", alignItems: "center", gap: 1.25, textDecoration: "none", color: color.text, borderRadius: `${radius.sm}px`, "&:focus-visible": { outline: `3px solid ${color.focus}`, outlineOffset: 2 } }}>
-              <Box aria-hidden sx={{ width: 36, height: 36, borderRadius: `${radius.sm + 2}px`, display: "grid", placeItems: "center", color: "#fff", background: gradient.brand, boxShadow: shadow.brand }}>
-                <StorefrontIcon fontSize="small" />
-              </Box>
-              <Typography component="span" sx={{ fontWeight: 800, fontSize: 17 }}>
-                سایت‌ساز فروشگاهی
-              </Typography>
+            <Box component="a" href="/" aria-label="آنی‌شاپ، صفحه‌ی اصلی" sx={{ display: "flex", alignItems: "center", gap: 1.25, textDecoration: "none", color: color.text, borderRadius: `${radius.sm}px`, "&:focus-visible": { outline: `3px solid ${color.focus}`, outlineOffset: 2 } }}>
+              <BrandLogo size={38} />
             </Box>
             <TextLink href="/" sx={{ fontSize: 14 }}>
               بازگشت به صفحه‌ی اصلی
@@ -69,6 +67,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
           <Box aria-hidden sx={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px)", backgroundSize: "22px 22px" }} />
           <Box aria-hidden sx={{ position: "absolute", width: 460, height: 460, borderRadius: "50%", insetInlineStart: -140, bottom: -180, background: `radial-gradient(closest-side, ${palette.turquoise[500]}55, transparent)` }} />
           <Stack spacing={3} sx={{ position: "relative", maxWidth: 480 }}>
+            <Box component="span" sx={{ alignSelf: "flex-start", px: 2, py: 0.75, borderRadius: 99, bgcolor: BRAND.accent, color: BRAND.dark, fontWeight: 700, fontSize: 15 }}>{BRAND.slogan}</Box>
             <Typography sx={{ fontFamily: "inherit", fontWeight: 900, fontSize: { md: 30, lg: 36 }, lineHeight: 1.5 }}>از ایده تا اولین فروش، در یک داشبورد فارسی</Typography>
             <Stack component="ul" spacing={1.5} sx={{ listStyle: "none", p: 0, m: 0 }}>
               {BENEFITS.map((b) => (

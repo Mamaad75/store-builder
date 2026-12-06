@@ -5,9 +5,11 @@ import SiteFooter from "@/components/SiteFooter";
 import SkipLink from "@/components/SkipLink";
 import { getCurrentUser } from "@/modules/auth/session";
 import ThemeRegistry from "@/theme/ThemeRegistry";
+import { PLATFORM_ICONS } from "@/components/brand/BrandLogo";
 
 export const metadata: Metadata = {
-  title: { absolute: "سایت‌ساز فروشگاهی | فروشگاه اینترنتی خود را بسازید" },
+  title: { absolute: "آنی‌شاپ | کسب و کارت از اینجا شروع میشه" },
+  icons: PLATFORM_ICONS,
   description: "فروشگاه اینترنتی خود را بدون نیاز به برنامه‌نویسی بسازید: قالب فارسی، پرداخت آنلاین و کارت‌به‌کارت، ارسال و مدیریت سفارش در یک داشبورد.",
   robots: { index: true, follow: true },
 };

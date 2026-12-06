@@ -9,7 +9,7 @@ export function buildMetadata(ctx: SeoContext, baseUrl: string): Metadata {
   // The browser tab and home-screen icon: the store's logo (not the platform's), when it has one.
   const logo = ctx.data.store.logo ? ctx.mediaUrl(ctx.data.store.logo.key) : null;
   return {
-    title: { absolute: title }, // never the platform's "| سایت‌ساز فروشگاهی" suffix
+    title: { absolute: title }, // never the platform's "| آنی‌شاپ" suffix
     description,
     ...(logo ? { icons: { icon: [{ url: logo, type: "image/webp" }], apple: [{ url: logo }] } } : {}),
     alternates: { canonical: url },

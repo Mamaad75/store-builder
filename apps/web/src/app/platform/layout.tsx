@@ -14,6 +14,7 @@ import { getPlatformRole } from "@/gateway/platform";
 import { assertPlatformHost } from "@/lib/host-guard";
 import { requireUser } from "@/modules/auth/session";
 import ThemeRegistry from "@/theme/ThemeRegistry";
+import { PLATFORM_ICONS } from "@/components/brand/BrandLogo";
 import { color } from "@/theme/tokens";
 
 // Per-request: the session and the platform role are evaluated on the server for every page.
@@ -21,7 +22,7 @@ export const dynamic = "force-dynamic";
 /** The title names the area only for a super admin: anyone else gets the plain 404 with nothing that reveals the area exists. */
 export async function generateMetadata(): Promise<Metadata> {
   const role = await getPlatformRole().catch(() => null);
-  return { robots: { index: false, follow: false }, ...(role === "SUPER_ADMIN" ? { title: "مدیریت پلتفرم" } : {}) };
+  return { robots: { index: false, follow: false }, icons: PLATFORM_ICONS, ...(role === "SUPER_ADMIN" ? { title: "مدیریت پلتفرم" } : {}) };
 }
 
 /**

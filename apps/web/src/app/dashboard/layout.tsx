@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PLATFORM_ICONS } from "@/components/brand/BrandLogo";
 import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import { RouterBridge } from "@/client/nav";
@@ -12,7 +13,7 @@ import { requireUser } from "@/modules/auth/session";
 export const dynamic = "force-dynamic";
 
 // The application is never indexed (it also sits behind a login).
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const metadata: Metadata = { robots: { index: false, follow: false }, icons: PLATFORM_ICONS };
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   await assertPlatformHost(); // never through a store host

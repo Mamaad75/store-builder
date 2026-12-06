@@ -14,7 +14,7 @@ import "@fontsource/ibm-plex-sans-arabic/600.css";
 import "@fontsource/ibm-plex-sans-arabic/700.css";
 
 export const metadata: Metadata = {
-  title: { default: "سایت‌ساز فروشگاهی", template: "%s | سایت‌ساز فروشگاهی" },
+  title: { default: "آنی‌شاپ", template: "%s | آنی‌شاپ" },
   description: "فروشگاه اینترنتی خود را بدون نیاز به برنامه‌نویسی بسازید و منتشر کنید.",
 };
 

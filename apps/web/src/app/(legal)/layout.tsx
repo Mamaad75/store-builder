@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { PLATFORM_ICONS } from "@/components/brand/BrandLogo";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
@@ -7,6 +9,8 @@ import SkipLink from "@/components/SkipLink";
 import { TextLink } from "@/components/NextLinks";
 import { assertPlatformHost } from "@/lib/host-guard";
 import ThemeRegistry from "@/theme/ThemeRegistry";
+
+export const metadata: Metadata = { icons: PLATFORM_ICONS };
 
 /** Legal pages exist on the platform host only (never on a store subdomain). */
 export default async function LegalLayout({ children }: { children: ReactNode }) {

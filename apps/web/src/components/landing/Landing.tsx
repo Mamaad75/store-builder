@@ -17,10 +17,10 @@ import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 import PaletteIcon from "@mui/icons-material/Palette";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
-import StorefrontIcon from "@mui/icons-material/Storefront";
 import TravelExploreIcon from "@mui/icons-material/TravelExplore";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import { LinkButton } from "@/components/NextLinks";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { color, gradient, palette, radius, shadow } from "@/theme/tokens";
 
 /**
@@ -113,22 +113,7 @@ export function LandingHeader({ user }: LandingProps) {
       <Container sx={{ py: 1.5 }}>
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 2 }}>
           <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
-            <Box
-              aria-hidden
-              sx={{
-                width: 36,
-                height: 36,
-                borderRadius: "10px",
-                display: "grid",
-                placeItems: "center",
-                color: "#fff",
-                background: gradient.brand,
-                boxShadow: "0 6px 16px rgba(79,70,229,0.35)",
-              }}
-            >
-              <StorefrontIcon fontSize="small" />
-            </Box>
-            <Typography sx={{ fontWeight: 800, color: INK, fontSize: { xs: 15, sm: 17 } }}>سایت‌ساز فروشگاهی</Typography>
+<BrandLogo size={38} />
           </Stack>
           <Stack component="nav" aria-label="بخش‌های صفحه" direction="row" spacing={3} sx={{ display: { xs: "none", md: "flex" } }}>
             {[
