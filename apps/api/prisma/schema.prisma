@@ -200,6 +200,7 @@ model Store {
   smsMessages      SmsMessage[]
   receipts         TransferReceipt[]
   counter          StoreCounter?
+  channels         StoreChannel[]
 
   @@index([ownerId, createdAt])
   @@index([status])
@@ -1490,4 +1491,17 @@ model Referral {
   referred Store @relation("Referred", fields: [referredStoreId], references: [id], onDelete: Cascade)
 
   @@index([referrerStoreId, createdAt])
+}
+
+/// A sales channel the store is connected to (Torob first): its products are sent there only while this row exists (decided 2026-12-06).
+model StoreChannel {
+  id          String   @id @default(cuid())
+  storeId     String
+  /// torob (CHECK; the application's CHANNEL_KEYS)
+  channel     String
+  connectedAt DateTime @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, channel])
 }

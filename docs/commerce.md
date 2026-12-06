@@ -519,7 +519,8 @@ Owner decisions: the gateway is **Zarinpal** (the same adapter the stores' shopp
 ## Torob (ترب) integration (2026-12-06)
 Torob's support asked the platform for two things to pick up every store's products automatically: a generator tag on every store, and (recommended) Torob's product API. Reference: https://github.com/Torob/Torob-Sync (product_api_v3.md, torob_api_token_guide.md).
 
-* **Generator tag:** every page on a store's own host carries `<meta name="generator" content="<root domain>">`, e.g. `onyshop.ir`, from `APP_ROOT_DOMAIN` without the port (`apps/web/src/app/store-host/[label]/layout.tsx`).
+* **Opt-in (sales channels):** nothing reaches Torob until the merchant presses «اتصال به ترب» on «کانال‌های فروش» (`/dashboard/stores/:id/channels`). See *Sales channels* below.
+* **Generator tag:** every page on the host of a store **connected to Torob** carries `<meta name="generator" content="<root domain>">`, e.g. `onyshop.ir`, from `APP_ROOT_DOMAIN` without the port (`apps/web/src/app/store-host/[label]/layout.tsx`, from `channels` of the public store answer).
 * **Product API v3:** `POST https://<store host>/torob_api/v3/products` on every store, on its subdomain and its verified custom domain. The web edge forwards it to `POST /api/public/stores/:label/torob/products` (module `torob`).
   * **Token:** Torob's JWT in `X-Torob-Token` is verified with Torob's Ed25519 public key (EdDSA only; `none` and HMAC are refused).
     * `exp` and `nbf` are checked with 60 s tolerance.
@@ -537,3 +538,12 @@ Torob's support asked the platform for two things to pick up every store's produ
   * **Tests:** a test key replaces Torob's only outside production (`TOROB_PUBLIC_KEY_PEM_FOR_TESTS`).
 * **Checking a store from the server:** `$DC exec worker pnpm --silent torob:check <subdomain-label>` runs the same path as a Torob request (a throw-away key signs a token for the store's canonical host). It prints the API address, the number of items, the first three items exactly as Torob receives them, and what keeps products off Torob: no image, an image under 600x600, or an available product at price 0.
 * **Not built yet** (offered by Torob, optional): the product webhook (tell Torob at once when a product changes), order tracking / CPO, and the Shop API with per-shop connection approval. Each needs a Torob partner token for the platform.
+
+## Sales channels (کانال‌های فروش, 2026-12-06)
+Marketplaces and shopping search engines a store can send its products to. Torob now; Emalls, Digikala and Basalam are listed as «به‌زودی».
+
+* **Explicit:** a channel gets nothing before the merchant connects it, and nothing after disconnecting. Table `StoreChannel` (row = connected; unique per store and channel; CHECK on the keys that can be connected; cascade with the store). Migration `20261224090000_store_channels` (EXPAND, `down.sql` drilled).
+* **Catalog:** `packages/shared/src/modules/channels/channels.ts` (`CHANNEL_CATALOG`, `CHANNEL_KEYS`). A new channel = a catalog entry, its key in `CHANNEL_KEYS` and in the table's CHECK (new migration), and its own module for the feed or API.
+* **API (module `channels`):** `GET /stores/:id/channels` (store.view): every catalog channel with `connected`, `connectedAt` and, for Torob, the API address and readiness (published or not, items sent, products without an image, images under 600×600). `POST /stores/:id/channels/:key/connect` and `/disconnect` (store.settings, audited `channel.connected` / `channel.disconnected`, idempotent). Connecting needs a subdomain; an unknown or coming-soon key is 404.
+* **Effect on Torob:** the generator tag and the product API both check the connection: a store not connected answers Torob an empty list (still 401 for a bad token) and has no tag.
+* **Panel:** «کانال‌های فروش» in the sidebar group «محصولات و فروش» (`ChannelsManager`), with a confirmation before connecting or disconnecting.

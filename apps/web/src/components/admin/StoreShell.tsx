@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
+import HubOutlined from '@mui/icons-material/HubOutlined';
 import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
 import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
@@ -107,6 +108,7 @@ function buildNav(base: string): Group[] {
         item('محصولات', '/products', <Inventory2Outlined />),
         item('دسته‌بندی‌ها', '/categories', <CategoryOutlined />),
         item('کدهای تخفیف', '/discounts', <LocalOfferOutlined />),
+        item('کانال‌های فروش', '/channels', <HubOutlined />),
       ],
     },
     {
@@ -178,6 +180,7 @@ const NAV_PERMISSION: Record<string, Permission> = {
   ظاهر: 'theme.switch',
   انتشار: 'publish',
   'دامنه‌ی اختصاصی': 'domain.manage',
+  'کانال‌های فروش': 'store.settings',
   تیم: 'members.manage',
   'گزارش فعالیت‌ها': 'audit.view',
   تنظیمات: 'store.settings',

@@ -3,7 +3,7 @@ import type { EditResultDto, PageEditorViewDto, PublishResultDto } from "@store-
 import type { ThemeRef } from "@store-builder/shared/modules/stores/theme-switch-types";
 import { enc, send } from "./http";
 import type { z } from "zod";
-import type { variantDto, priceLinkDto, currentRatesDto, teamDto, auditEventDto, myInvitationDto, sharedStoreDto, storeAnalyticsDto, storeSetupDto, storeOverviewDto, merchantBankCardsDto, bankCardDto, discountDto, ticketDto, ticketDetailDto, storeReviewDto, blogPostDto, blogPostSummaryDto, storeBillingDto, walletDto, payResultDto, topupResultDto, platformPaymentReturnDto, platformPaymentDto, referralInfoDto, storeSmsSettingsViewDto, storeDomainStateDto, orderDto, orderListDto, paymentAttemptDto, paymentSettingsViewDto, receiptDto, shippingMethodDto } from "@store-builder/shared/api/schemas";
+import type { variantDto, priceLinkDto, currentRatesDto, teamDto, auditEventDto, myInvitationDto, sharedStoreDto, storeAnalyticsDto, storeSetupDto, storeOverviewDto, merchantBankCardsDto, bankCardDto, discountDto, ticketDto, ticketDetailDto, storeReviewDto, blogPostDto, blogPostSummaryDto, storeBillingDto, walletDto, payResultDto, topupResultDto, platformPaymentReturnDto, platformPaymentDto, referralInfoDto, storeSmsSettingsViewDto, storeDomainStateDto, orderDto, orderListDto, paymentAttemptDto, paymentSettingsViewDto, receiptDto, shippingMethodDto, channelsDto } from "@store-builder/shared/api/schemas";
 import { GATEWAY_SECRETS, type Gateway } from "@store-builder/shared/modules/orders/orders";
 
 /** Every write the dashboard can make, as browser calls (reads are rendered by the server components through `@/gateway`). */
@@ -128,6 +128,12 @@ export const searchProducts = (storeId: string, q: string) =>
 export const getCategories = (storeId: string) => send<{ id: string; name: string }[]>("GET", `${store(storeId)}/categories`);
 
 // phase 3.6: order SMS of the store
+// sales channels (Torob now; Emalls, Digikala and Basalam later): nothing is sent to a channel before the merchant connects it
+export type ChannelsView = z.infer<typeof channelsDto>;
+export type ChannelCard = ChannelsView["channels"][number];
+export const getChannels = (storeId: string) => send<ChannelsView>("GET", `${store(storeId)}/channels`);
+export const connectChannel = (storeId: string, key: string) => send<ChannelsView>("POST", `${store(storeId)}/channels/${enc(key)}/connect`);
+export const disconnectChannel = (storeId: string, key: string) => send<ChannelsView>("POST", `${store(storeId)}/channels/${enc(key)}/disconnect`);
 export type StoreSmsView = z.infer<typeof storeSmsSettingsViewDto>;
 export const getSmsSettings = (storeId: string) => send<StoreSmsView>("GET", `${store(storeId)}/sms-settings`);
 export const putSmsSettings = (storeId: string, body: { enabled: boolean; merchantPhone: string }) => send<StoreSmsView>("PUT", `${store(storeId)}/sms-settings`, { body });

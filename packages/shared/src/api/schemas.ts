@@ -56,6 +56,23 @@ export const productDto = z.object({
   _count: z.object({ variants: z.number().int(), priceLinks: z.number().int() }).describe("with variants, price and stock come from them; a link on a product without variants owns its price"),
   gallery: z.array(z.object({ media: mediaRefDto })).describe("the extra images after `image` (at most five), in order"),
 });
+/** Sales channels of a store (Torob first). */
+export const channelCardDto = z.object({
+  key: z.string(),
+  name: z.string(),
+  description: z.string(),
+  available: z.boolean().describe("false = coming soon"),
+  connected: z.boolean(),
+  connectedAt: z.string().nullable(),
+  torob: z
+    .object({
+      apiUrl: z.string().nullable(),
+      readiness: z.object({ published: z.boolean(), items: z.number().int(), products: z.number().int(), withoutImage: z.array(z.string()), smallImage: z.array(z.string()) }),
+    })
+    .nullable(),
+});
+export const channelsDto = z.object({ channels: z.array(channelCardDto) });
+
 /** Product import: what happened to each row of one batch. */
 export const productImportResultDto = z.object({
   outcomes: z.array(
@@ -135,7 +152,7 @@ export const draftPreviewDto = z.object({
   candidate: z.object({ key: z.string(), name: z.string() }).nullable(),
 });
 export const liveStoreDto = z.object({ storeId: z.string(), versionId: z.string(), liveSince: iso });
-export const publicStoreDto = z.object({ live: liveStoreDto, data: storefrontData });
+export const publicStoreDto = z.object({ live: liveStoreDto, data: storefrontData, channels: z.array(z.string()).describe("sales channels the store is connected to (e.g. torob): the storefront adds their tags") });
 
 export const sessionUserDto = z.object({ id: z.string(), username: z.string(), name: z.string() });
 export const memberDto = z.object({ userId: z.string(), username: z.string(), name: z.string(), role: z.enum(STORE_ROLES), since: iso.nullable() });

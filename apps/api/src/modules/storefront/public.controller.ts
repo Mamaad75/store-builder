@@ -1,4 +1,5 @@
 import { Controller, Get, NotFoundException, Param, Query } from "@nestjs/common";
+import { connectedChannels } from "../channels/channels.api.js";
 import { livePricesOf, loadPublishedSnapshot, resolveLiveStore, resolveProductRedirect, withLivePrices } from "../publishing/public-read.js";
 
 const LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -17,7 +18,7 @@ export class PublicStoresController {
     const data = await loadPublishedSnapshot(live.versionId);
     if (!data) throw new NotFoundException();
     // Phase 3.2b: products linked to the dollar or gold show their current price on top of the published snapshot.
-    return { live, data: withLivePrices(data, await livePricesOf(live.storeId)) };
+    return { live, data: withLivePrices(data, await livePricesOf(live.storeId)), channels: await connectedChannels(live.storeId) };
   }
 
   @Get(":label/product-redirect")

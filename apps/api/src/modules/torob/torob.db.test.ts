@@ -30,6 +30,9 @@ afterEach(async () => {
 });
 afterAll(() => prisma.$disconnect());
 
+/** The merchant pressed «اتصال به ترب» (the channels module's own tests cover the button's route). */
+const connectTorob = (storeId: string) => prisma.storeChannel.create({ data: { storeId, channel: "torob" } });
+
 const ask = (label: string, body: unknown, tok?: string, headers: Record<string, string> = {}) =>
   fetch(`${base}/api/public/stores/${label}/torob/products`, { method: "POST", headers: { "content-type": "application/json", ...(tok ? { "x-torob-token": tok, "x-torob-token-version": "1" } : {}), ...headers }, body: JSON.stringify(body) });
 
@@ -39,6 +42,10 @@ describe("Torob product API (per store)", () => {
     await updateProduct(t.owner.id, t.storeId, t.productIds[0]!, { price: 80_000, compareAtPrice: 100_000 });
     await publishStore(t.owner.id, t.storeId, { expectedDraftRevision: await draftRevisionOf(t.storeId) });
     const host = `${t.label}.localhost:3000`;
+
+    // nothing is given to Torob before the merchant connects it: a valid token gets an empty list
+    expect(await (await ask(t.label, { page: 1, sort: "date_added_desc" }, token(host))).json()).toMatchObject({ total: 0, products: [] });
+    await connectTorob(t.storeId);
 
     const r = await ask(t.label, { page: 1, sort: "date_added_desc" }, token(host));
     expect(r.status).toBe(200);
@@ -60,6 +67,8 @@ describe("Torob product API (per store)", () => {
     const t = await publishableStore({ products: 1 });
     await publishStore(t.owner.id, t.storeId, { expectedDraftRevision: await draftRevisionOf(t.storeId) });
     const other = await publishableStore({ products: 1 });
+    await connectTorob(t.storeId);
+    await connectTorob(other.storeId);
     const host = `${t.label}.localhost:3000`;
     expect((await ask(t.label, { page: 1, sort: "date_added_desc" })).status).toBe(401);
     expect((await ask(t.label, { page: 1, sort: "date_added_desc" }, token(`${other.label}.localhost:3000`))).status).toBe(401); // made for another shop

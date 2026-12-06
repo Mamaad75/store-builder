@@ -2,6 +2,7 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { createStoreHosts } from "../src/modules/domains/domains.api.js";
 import { loadPublishedSnapshot, resolveLiveStore } from "../src/modules/publishing/publishing.api.js";
 import { createTorobFeedService } from "../src/modules/torob/torob.api.js";
+import { connectedChannels } from "../src/modules/channels/channels.api.js";
 import { db } from "../src/lib/db.js";
 import { bootstrapJob } from "./bootstrap.js";
 
@@ -39,6 +40,10 @@ async function main() {
     return;
   }
   const body = r.body;
+  const live0 = await resolveLiveStore(label);
+  if (live0 && !(await connectedChannels(live0.storeId)).includes("torob")) {
+    console.log("Torob is NOT connected for this store: Torob receives an empty list and the pages have no generator tag. Connect it in the panel: «کانال‌های فروش» → «اتصال به ترب».");
+  }
   console.log(`Torob API address of this store: ${origin}/torob_api/v3/products`);
   console.log(`Generator tag value: ${root.replace(/:\d+$/, "")}`);
   console.log(`Items Torob receives: ${body.total} (pages of 100: ${body.max_pages})`);

@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getAppEnv } from "@/lib/env";
+import { loadPublicStore } from "./_public";
 import VisitBeacon from "@/components/shop/VisitBeacon";
 
 /**
- * Torob (and other shopping search engines) recognise the platform's stores by this tag: `<meta name="generator" content="onyshop.ir">`
- * (the platform's root domain, without a port). Required by Torob to fetch every store's products from its product API.
+ * Torob recognises the platform's stores by `<meta name="generator" content="onyshop.ir">` (the platform's root domain, without a port)
+ * and then reads the store's products. Only on a store whose merchant connected Torob on «کانال‌های فروش»: nothing is automatic.
  */
-export function generateMetadata(): Metadata {
+export async function generateMetadata({ params }: { params: Promise<{ label: string }> }): Promise<Metadata> {
+  const { label } = await params;
+  const store = await loadPublicStore(label).catch(() => null);
+  if (!store?.channels.includes("torob")) return {};
   const root = getAppEnv().APP_ROOT_DOMAIN.replace(/:\d+$/, "");
   return root ? { generator: root } : {};
 }
