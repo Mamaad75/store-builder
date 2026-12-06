@@ -6,6 +6,8 @@ import { StoreHosts } from "../modules/domains/domains.api.js";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** Shopper routes a store's own origin may post to: sign-in and saved addresses (3.1), the cart and the checkout summary (3.3), and the page-view beacon. Nothing else. */
+/** Torob's product API (read-only, POST only because Torob sends its query as a body; authenticated by Torob's signed token, no cookie). */
+const TOROB_ROUTE = /^\/api\/public\/stores\/[a-z0-9-]+\/torob\/products$/;
 const CUSTOMER_ROUTE = /^\/api\/public\/stores\/[a-z0-9-]+\/(?:customer\/|cart(?:\/|$)|checkout\/|visit$|reviews$)/;
 
 /**
@@ -28,6 +30,8 @@ export class OriginGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
     if (SAFE_METHODS.has(req.method.toUpperCase())) return true;
+    // a server-to-server read without a browser and without a session: there is nothing to forge (the controller checks the token)
+    if (TOROB_ROUTE.test(req.path) && req.headers.cookie === undefined) return true;
     const origin = req.headers.origin;
     const site = req.headers["sec-fetch-site"];
     if (typeof origin !== "string" || site === "cross-site") throw new ForbiddenException();

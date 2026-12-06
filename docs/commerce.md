@@ -515,3 +515,24 @@ Owner decisions: the gateway is **Zarinpal** (the same adapter the stores' shopp
   * Option names are inferred from the values: مقدار (weights and volumes), سایز (numbers or S/M/L), رنگ (colours), else نوع.
 * **Limits:** the plan's product limit stops creating. The row is flagged `limit`, the panel stops and says so; importing the same file again after an upgrade continues without duplicates.
 * **Not imported:** images (the export has none), barcodes and SKUs (empty in the export), SEO titles, dimensions.
+
+## Torob (ترب) integration (2026-12-06)
+Torob's support asked the platform for two things to pick up every store's products automatically: a generator tag on every store, and (recommended) Torob's product API. Reference: https://github.com/Torob/Torob-Sync (product_api_v3.md, torob_api_token_guide.md).
+
+* **Generator tag:** every page on a store's own host carries `<meta name="generator" content="<root domain>">`, e.g. `onyshop.ir`, from `APP_ROOT_DOMAIN` without the port (`apps/web/src/app/store-host/[label]/layout.tsx`).
+* **Product API v3:** `POST https://<store host>/torob_api/v3/products` on every store, on its subdomain and its verified custom domain. The web edge forwards it to `POST /api/public/stores/:label/torob/products` (module `torob`).
+  * **Token:** Torob's JWT in `X-Torob-Token` is verified with Torob's Ed25519 public key (EdDSA only; `none` and HMAC are refused).
+    * `exp` and `nbf` are checked with 60 s tolerance.
+    * `aud` must be exactly one of the store's hosts (with the port when the platform has one), so a token made for another shop is useless here.
+    * Refused tokens get 401 `{"error"}` and are logged without their content.
+  * **Requests:** Torob's four shapes: `page_urls`, `page_uniques`, `page` + `sort` (`date_added_desc` or `date_updated_desc`, 100 per page), and cursor pages (`sort: product_id_desc` with `next_cursor`). No defaults: an incomplete body is 400 `{"error": "..."}` (e.g. `sort parameter is not provided`).
+  * **Data:** the PUBLISHED storefront (what shoppers see), with live dollar/gold prices applied.
+    * A product without variants is one item (`page_unique` = product id).
+    * A product with variants is one item per variant: `page_unique` = `<product>_<variant>`, `product_group_id` = product, `page_url` = `…/products/<slug>?variant=<id>`, and its options added to `spec`.
+    * `old_price` is the price before discount while it is a discount; `availability` is stock > 0.
+    * Images are the main image then the gallery, at their public URLs. The specs become `spec`, the category becomes `category_name`, and the description becomes `short_desc`.
+    * `date_added` and `date_updated` are the product's createdAt and updatedAt (UTC offset).
+    * A product deleted since publishing is left out; a store that is not live answers an empty list.
+  * **CSRF:** the route is read-only and authenticated by the token, so the CSRF guard lets it through without an Origin only when no cookie is sent.
+  * **Tests:** a test key replaces Torob's only outside production (`TOROB_PUBLIC_KEY_PEM_FOR_TESTS`).
+* **Not built yet** (offered by Torob, optional): the product webhook (tell Torob at once when a product changes), order tracking / CPO, and the Shop API with per-shop connection approval. Each needs a Torob partner token for the platform.

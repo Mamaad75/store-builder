@@ -26,6 +26,7 @@ import { BillingModule } from "./modules/billing/billing.module.js";
 import { BlogModule } from "./modules/blog/blog.module.js";
 import { ReviewsModule } from "./modules/reviews/reviews.module.js";
 import { DomainsModule } from "./modules/domains/domains.module.js";
+import { TorobModule } from "./modules/torob/torob.module.js";
 import { SupportModule } from "./modules/support/support.module.js";
 import { OrdersModule } from "./modules/orders/orders.module.js";
 import { NotificationsModule } from "./modules/notifications/notifications.module.js";
@@ -90,7 +91,7 @@ export class AppModule {
       module: AppModule,
       // Global, so the feature modules (ADR 0002 layout) resolve SessionGuard and its dependencies without importing AppModule back.
       global: true,
-      imports: [AccessModule, CategoriesModule, SecretsModule, CustomersModule, PlatformModule, InventoryModule, PricingModule, CheckoutModule, OrdersModule, AnalyticsModule, NotificationsModule, DiscountsModule, SupportModule, ReviewsModule, DomainsModule, BlogModule, BillingModule, InsightsModule],
+      imports: [AccessModule, CategoriesModule, SecretsModule, CustomersModule, PlatformModule, InventoryModule, PricingModule, CheckoutModule, OrdersModule, AnalyticsModule, NotificationsModule, DiscountsModule, SupportModule, ReviewsModule, DomainsModule, TorobModule, BlogModule, BillingModule, InsightsModule],
       controllers: [HealthController, AuthController, StoresController, CatalogController, PagesController, MediaController, PublishingController, PublicStoresController, ...(overrides.extraControllers ?? [])],
       providers,
       exports: [CONFIG, LOGGER, DATABASE, RATE_LIMITER, PAYMENT_GATEWAY, DNS_RESOLVER, AuthService, SessionGuard],

@@ -38,6 +38,8 @@ export interface ApiConfig {
    * internal network and the nameserver names merchants enter at the registrar. null = mode "nameservers" is not offered.
    */
   dnsHosting?: { apiUrl: string; apiKey: string; nameservers: readonly string[] } | null;
+  /** Tests only (TOROB_PUBLIC_KEY_PEM_FOR_TESTS outside production): the key Torob's request tokens are checked with; Torob's real key otherwise. */
+  torobPublicKeyPem?: string;
   /** Number of trusted reverse-proxy hops in front of the API (Caddy = 1); 0 trusts no forwarding header. */
   trustProxyHops: number;
   /** Origins allowed to send state-changing requests (see OriginGuard). */
@@ -325,6 +327,7 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
     trustProxyHops: d.TRUST_PROXY_HOPS,
     customDomainOriginIps: originIps,
     dnsHosting,
+    ...(dev && env.TOROB_PUBLIC_KEY_PEM_FOR_TESTS ? { torobPublicKeyPem: env.TOROB_PUBLIC_KEY_PEM_FOR_TESTS } : {}),
     allowedOrigins: [...origins],
     bodyLimitBytes: d.API_BODY_LIMIT_BYTES,
     authSecret: d.AUTH_SECRET,

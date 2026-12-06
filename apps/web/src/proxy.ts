@@ -29,6 +29,8 @@ function requireSession(req: NextRequest): NextResponse {
 }
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
+/** Where Torob reads a store's products (the path Torob's documentation uses). */
+const TOROB_PRODUCTS_PATH = "/torob_api/v3/products";
 
 
 
@@ -81,6 +83,13 @@ async function route(req: NextRequest): Promise<Response> {
     const apiPath = shopApiPath(decision.label, req.nextUrl.pathname);
     if (!apiPath) return neutralNotFound(req);
     return NextResponse.rewrite(new URL(`${apiPath}${req.nextUrl.search}`, apiBaseUrl()), { headers: NO_STORE });
+  }
+
+  // Torob's product API on the store's own host (Torob-Sync product_api_v3): forwarded to the API, which checks Torob's token (made for
+  // this very host) and answers from the published storefront. POST only; anything else is the neutral 404.
+  if (decision.kind === "store" && req.nextUrl.pathname.replace(/\/$/, "") === TOROB_PRODUCTS_PATH) {
+    if (req.method !== "POST") return neutralNotFound(req);
+    return NextResponse.rewrite(new URL(`/api/public/stores/${encodeURIComponent(decision.label)}/torob/products`, apiBaseUrl()), { headers: NO_STORE });
   }
 
   if (decision.kind === "store") {
