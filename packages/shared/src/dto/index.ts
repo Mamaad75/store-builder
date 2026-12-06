@@ -180,7 +180,7 @@ export interface PublicStoreDto {
   live: LiveStoreDto;
   data: StorefrontData;
   /** Sales channels the store is connected to (e.g. "torob"): the storefront adds their tags. */
-  channels?: string[];
+  channels: string[];
 }
 
 // ---- session, staff and audit (2.3), secrets (2.4): added with the API contract (phase 2.5)

@@ -48,7 +48,7 @@ export interface PublicStore {
 export const loadPublicStore = cache(async (label: string): Promise<PublicStore | null> => {
   const found = await getPublicStore(label);
   if (!found) return null;
-  return { live: found.live, data: found.data, channels: found.channels ?? [], baseUrl: await canonicalStoreUrl(label) };
+  return { live: found.live, data: found.data, channels: found.channels, baseUrl: await canonicalStoreUrl(label) };
 });
 
 /** An unconfigured/invalid storage URL must never break a public page: images fall back to placeholders. */
