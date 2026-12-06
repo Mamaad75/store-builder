@@ -23,6 +23,7 @@
     "rates:refresh": "tsx scripts/refresh-rates.ts",
     "payments:reconcile": "tsx scripts/reconcile-payments.ts",
     "domains:check": "tsx scripts/check-domains.ts",
+    "torob:check": "tsx scripts/torob-check.ts",
     "media:cleanup": "tsx scripts/cleanup-media.ts",
     "media:backfill-variants": "tsx scripts/backfill-media-variants.ts",
     "publish:stats": "tsx scripts/publish-stats.ts",

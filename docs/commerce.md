@@ -535,4 +535,5 @@ Torob's support asked the platform for two things to pick up every store's produ
     * A product deleted since publishing is left out; a store that is not live answers an empty list.
   * **CSRF:** the route is read-only and authenticated by the token, so the CSRF guard lets it through without an Origin only when no cookie is sent.
   * **Tests:** a test key replaces Torob's only outside production (`TOROB_PUBLIC_KEY_PEM_FOR_TESTS`).
+* **Checking a store from the server:** `$DC exec worker pnpm --silent torob:check <subdomain-label>` runs the same path as a Torob request (a throw-away key signs a token for the store's canonical host). It prints the API address, the number of items, the first three items exactly as Torob receives them, and what keeps products off Torob: no image, an image under 600x600, or an available product at price 0.
 * **Not built yet** (offered by Torob, optional): the product webhook (tell Torob at once when a product changes), order tracking / CPO, and the Shop API with per-shop connection approval. Each needs a Torob partner token for the platform.
