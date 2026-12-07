@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { makeUser, prisma, resetDb } from "../../test/db-helpers.js";
-import { NotFoundError, StoreLimitError, ValidationError } from "@store-builder/shared/modules/stores/errors";
+import { NotFoundError, PlatformStoreLimitError, StoreLimitError, ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { starterAssetForKey } from "@store-builder/shared/lib/storage/keys";
 import { loadThemeDemo } from "@store-builder/shared/templates/demo";
 import { getDraftPreview } from "../storefront/service.js";
@@ -246,5 +246,20 @@ describe("deleteStore (owner)", () => {
     const { id } = await createStore(u.id, { name: "S", templateKey: "coffee" });
     await deleteStore(u.id, id, "S");
     await expect(deleteStore(u.id, id, "S")).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe("pilot: platform-wide store cap (ADR 0005 §18 P-3)", () => {
+  it("refuses a store beyond the cap; concurrent creates by different people never overshoot it; no cap = no limit", async () => {
+    const owner = await makeUser();
+    await createStore(owner.id, { name: "Existing", templateKey: "coffee" }, { maxStores: 3 });
+    const people = await Promise.all(Array.from({ length: 6 }, () => makeUser()));
+    const rs = await Promise.allSettled(people.map((u, i) => createStore(u.id, { name: `Race ${i}`, templateKey: "coffee" }, { maxStores: 3 })));
+    expect(rs.filter((r) => r.status === "fulfilled")).toHaveLength(2);
+    expect(rs.filter((r) => r.status === "rejected").every((r) => (r as PromiseRejectedResult).reason instanceof PlatformStoreLimitError)).toBe(true);
+    expect(await prisma.store.count()).toBe(3);
+    await expect(createStore(owner.id, { name: "Over", templateKey: "coffee" }, { maxStores: 3 })).rejects.toBeInstanceOf(PlatformStoreLimitError);
+    await expect(createStore(owner.id, { name: "Unlimited", templateKey: "coffee" }, { maxStores: null })).resolves.toHaveProperty("id");
+    expect(await prisma.store.count()).toBe(4);
   });
 });

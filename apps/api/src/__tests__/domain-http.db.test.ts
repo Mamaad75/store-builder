@@ -81,6 +81,12 @@ const STORE_ROUTES: [string, string, unknown?][] = [
   ["POST", "/stores/:id/logo/delete"],
 ];
 
+/** Pilot limits for one test (the PlatformSetting row is removed after each test, so every test starts from the defaults). */
+async function setPilot(value: { maxOrderTotalToman: number | null; maxStores: number | null; newOrdersPaused: boolean }) {
+  await prisma.platformSetting.upsert({ where: { key: "pilot" }, create: { key: "pilot", value }, update: { value } });
+}
+afterEach(() => prisma.platformSetting.deleteMany({ where: { key: "pilot" } }));
+
 describe("authentication and CSRF on every domain route", () => {
   it("answers 401 without a session on every route (nothing is read or written)", async () => {
     const { bId } = await twoOwners();
@@ -158,11 +164,22 @@ describe("owner flows and error transport", () => {
   });
   it("the store limit is a StoreLimitError (422) carrying the limit", async () => {
     const { a } = await twoOwners();
+    // this case is the per-user limit: the platform-wide pilot cap (10 stores by default) is lifted for it
+    await setPilot({ maxOrderTotalToman: null, maxStores: null, newOrdersPaused: false });
     const call = await as(a.id);
     for (let i = 0; i < 9; i++) expect((await call("POST", "/stores", { name: `s${i}`, templateKey: "general" })).status).toBe(201);
     const r = await call("POST", "/stores", { name: "eleventh", templateKey: "general" });
     expect(r.status).toBe(422);
     expect(r.json).toMatchObject({ errorName: "StoreLimitError", payload: { limit: 10 } });
+  });
+  it("pilot: the platform-wide store cap is a PlatformStoreLimitError (409) that carries no number", async () => {
+    const { a } = await twoOwners(); // two stores on the platform
+    await setPilot({ maxOrderTotalToman: null, maxStores: 2, newOrdersPaused: false });
+    const r = await (await as(a.id))("POST", "/stores", { name: "third", templateKey: "general" });
+    expect(r.status).toBe(409);
+    expect(r.json).toMatchObject({ errorName: "PlatformStoreLimitError" });
+    expect(JSON.stringify(r.json)).not.toMatch(/"limit"|:2[,}]/);
+    expect(await prisma.store.count()).toBe(2);
   });
   it("catalog: category and product round trip; a category with products needs confirmation (CategoryNotEmptyError)", async () => {
     const { a, aId } = await twoOwners();

@@ -30673,6 +30673,45 @@
                             "mode"
                           ],
                           "additionalProperties": false
+                        },
+                        "pilot": {
+                          "type": "object",
+                          "properties": {
+                            "maxOrderTotalToman": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1000,
+                                  "maximum": 1000000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "maxStores": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "newOrdersPaused": {
+                              "default": false,
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "maxOrderTotalToman",
+                            "maxStores",
+                            "newOrdersPaused"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -30680,7 +30719,8 @@
                         "payment",
                         "ai",
                         "rates",
-                        "registration"
+                        "registration",
+                        "pilot"
                       ],
                       "additionalProperties": false
                     },
@@ -30925,7 +30965,7 @@
     "/api/v1/platform/settings/{group}": {
       "patch": {
         "operationId": "patchApiV1PlatformSettingsGroup",
-        "summary": "Update one settings group (sms, payment, ai, rates)",
+        "summary": "Update one settings group (sms, payment, ai, rates, pilot)",
         "tags": [
           "platform"
         ],
@@ -30953,7 +30993,7 @@
                 "type": "object",
                 "properties": {
                   "...": {
-                    "description": "the group's fields (smsSettingsSchema, paymentSettingsSchema, aiSettingsSchema, ratesSettingsSchema)"
+                    "description": "the group's fields (smsSettingsSchema, paymentSettingsSchema, aiSettingsSchema, ratesSettingsSchema, pilotSettingsSchema)"
                   }
                 },
                 "required": [
@@ -31204,6 +31244,45 @@
                         "mode"
                       ],
                       "additionalProperties": false
+                    },
+                    "pilot": {
+                      "type": "object",
+                      "properties": {
+                        "maxOrderTotalToman": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1000,
+                              "maximum": 1000000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "maxStores": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "newOrdersPaused": {
+                          "default": false,
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "maxOrderTotalToman",
+                        "maxStores",
+                        "newOrdersPaused"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -31211,7 +31290,8 @@
                     "payment",
                     "ai",
                     "rates",
-                    "registration"
+                    "registration",
+                    "pilot"
                   ],
                   "additionalProperties": false
                 }

@@ -310,7 +310,7 @@ export const ROUTES: readonly RouteSpec[] = [
   r("POST", "/api/platform/admins", "Make an existing account a super admin", { platform: true, status: 201, body: doc({ username: z.string().max(64) }), bodyDoc: true, response: z.object({ userId: z.string() }) }),
   r("POST", "/api/platform/admins/:userId/revoke", "Revoke a super admin (never oneself or the last one)", { platform: true, status: 204 }),
   r("GET", "/api/platform/settings", "SMS, payment and AI settings, and which platform secrets are set (never their values)", { platform: true, response: S.platformSettingsViewDto }),
-  r("PATCH", "/api/platform/settings/:group", "Update one settings group (sms, payment, ai, rates)", { platform: true, body: doc({ "...": z.unknown().describe("the group's fields (smsSettingsSchema, paymentSettingsSchema, aiSettingsSchema, ratesSettingsSchema)") }), bodyDoc: true, response: S.platformSettingsDto }),
+  r("PATCH", "/api/platform/settings/:group", "Update one settings group (sms, payment, ai, rates, pilot)", { platform: true, body: doc({ "...": z.unknown().describe("the group's fields (smsSettingsSchema, paymentSettingsSchema, aiSettingsSchema, ratesSettingsSchema, pilotSettingsSchema)") }), bodyDoc: true, response: S.platformSettingsDto }),
   r("POST", "/api/platform/secrets/:name", "Set a platform secret (write-only; allowlisted names)", { platform: true, status: 204, body: secretValueSchema }),
   r("POST", "/api/platform/secrets/:name/delete", "Delete a platform secret", { platform: true, status: 204 }),
 

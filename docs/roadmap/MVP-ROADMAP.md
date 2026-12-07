@@ -253,7 +253,7 @@ Previously stated: "V0, V1, V2 before the first real merchant" (ADR 0005 §15.8)
   V0-1) with the audit in the same transaction (masked before/after); masked card reads for managers and operators (D-22 / V0-6);
   `APP_ENV` (validated by the API, the worker and the reconcile job), effective sandbox = stored AND not production, production refuses
   `sandbox: true` at the settings API (400 VALIDATION_FAILED, audited `security.sandbox_refused`), default sandbox `false` (D-19).
-  Not done: the generic `PayoutGuard`, the `PRODUCTION_ROOT_DOMAIN` cross-check (domain not decided), a STAGING banner, notices.
+  Not done: the generic `PayoutGuard`, the `PRODUCTION_ROOT_DOMAIN` cross-check (domain not decided), notices. The STAGING banner was added on 2026-12-07 (every page when `APP_ENV=staging`).
 * **Dependencies:** none. The deployment files and the smoke compose file must set `APP_ENV` in the same change.
 * **Security controls:** as listed.
 * **Tests:**
@@ -291,7 +291,7 @@ Previously stated: "V0, V1, V2 before the first real merchant" (ADR 0005 §15.8)
 ### M5 — Limited invited pilot (G-PILOT)
 
 **Status (2026-11-25, MVP plan item 2):** invite-only registration and administrator-assisted recovery are **implemented** (below; runbook
-"Pilot access"). Still open: exposure limits (D-PILOT-CAP amount pending) and the "stop the pilot" runbook step.
+"Pilot access"). Exposure limits and the "stop the pilot" runbook step were added on 2026-12-07 (per-order cap 50,000,000 toman, 10 stores).
 
 **Pilot controls that did not exist (verified) and must ship before the first invited merchant:**
 * **Invite-only registration:** `POST /api/auth/register` is public (`apps/api/src/auth/auth.controller.ts`); a platform switch that
@@ -395,7 +395,7 @@ No existing test is removed or weakened; every milestone ends with all suites gr
 | D-STAGING-SMS | No real SMS on staging | **Approved** |
 | D-PILOT-BILLING | Free pilot | **Approved** |
 | D-DOMAINS | Subdomains for MVP | **Conditionally approved**; provider/legal questions open (§0.1) |
-| D-PILOT-CAP | Per-order amount cap during the pilot (implementation) or an operational limit only (monitoring)? | **Pending** |
+| D-PILOT-CAP | Per-order amount cap during the pilot (implementation) or an operational limit only (monitoring)? | **Decided 2026-12-07:** implemented; 50,000,000 toman per order and 10 stores on the platform, editable by super admins |
 | D-E2E-PAY | Online-payment E2E through a separate test-only API instance, or keep online payment covered by DB tests only | **Pending** (recommended: separate instance) |
 | A-1 | Real gateway behaviour was never exercised (fake gateways only) | Risk until M4 sandbox runs |
 | A-2 | Manual browser checks are not regression protection | Addressed by M1 |
@@ -486,7 +486,7 @@ run with `pnpm test:e2e:payments` (CI: a separate step after the main E2E suite)
   Changes are audited by the existing `platform.settings_updated` row, with before/after values (as D-19 requires for settings).
 * `OrdersService.place` refuses an order whose server-computed total exceeds the active limit with a domain error (`422`) **before** stock
   is reserved; the check also covers online and card-to-card orders. The storefront shows the message; the UI is not the control.
-* **Initial value: PENDING (owner).** No amount is assumed.
+* **Initial value: 50,000,000 toman (owner, 2026-12-07).** Implemented with a platform-wide store cap of 10 (ADR 0005 §18 P-3); see the runbook "Pilot limits and stopping the pilot".
 
 ### 12.3 Pilot admin-assisted recovery (specification for M5; follows D-10, D-20)
 

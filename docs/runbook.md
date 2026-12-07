@@ -88,6 +88,34 @@ remove public images (content takedown is a separate procedure).
 * Every invitation, revocation, recovery and failed password re-entry is in the audit log (`platform.invite_*`, `platform.account_recovered`,
   `security.reauth_failed`, `account.recovery_completed`).
 
+## Pilot limits and stopping the pilot (ADR 0005 §18 P-3, P-6)
+
+**Limits** (`/platform/settings` → «محدودیت‌های دوره‌ی آزمایشی»; audited as `platform.settings_updated`):
+* **Per-order cap:** 50,000,000 toman by default (owner, 2026-12-07; D-PILOT-CAP). An order above it is refused on the server before any
+  stock is held, for every payment method. The shopper sees a fixed message.
+* **Store cap:** 10 stores on the whole platform by default. Creating one more is refused until a super admin raises the number. The
+  platform's own test stores count too.
+* An empty field means no limit. Changes apply to the next order or store; nothing needs a restart. Every change is audited with the value
+  before and after.
+
+**Stop the pilot.** Use the smallest step that is enough, and record every step in the incident log and the pilot register.
+1. **One store:** suspend it (section "Suspending a store"). New orders and payments stop there at once. Its shoppers keep access to
+   their existing orders (ADR 0003 D1).
+2. **All online payments:** `/platform/settings` → payment gateway: switch Zarinpal and Aghaye Pardakht off. Orders already paid are
+   not affected; open payment sessions fail at the gateway step.
+3. **All new orders (every method and every amount, free orders included):** switch «توقف همه‌ی سفارش‌های تازه» on in the same section
+   (`newOrdersPaused`). Shoppers see a fixed "temporarily unavailable" message; existing orders, payments of existing orders and the
+   merchants' panels keep working. This is the fastest platform-wide stop. (Lowering the per-order cap is NOT a stop: orders at or
+   below it, free ones included, still go through.)
+4. **New merchants:** registration stays invite-only. Revoke every unused invitation in `/platform/access`, and lower the store cap to
+   the current number of stores.
+5. **Tell the merchants** directly (phone), using the channel recorded in the pilot register, and say what happens to their open orders.
+   Cash on delivery and card-to-card orders already placed are fulfilled or cancelled by the merchant as usual.
+6. **Restart:** undo the steps in reverse order, after the cause is fixed and recorded.
+
+**Pilot register.** Who is in the pilot is kept OUTSIDE this repository: names and phone numbers are personal data. Use the template in
+`docs/production/pilot-register-template.md`, and keep the filled copy with the owner.
+
 ## Custom domains (D-DOMAINS)
 
 **Two ways to connect** (decided 2026-12-02). When the platform hosts DNS (`DNS_HOSTING_*` set), the panel offers both and suggests the first:

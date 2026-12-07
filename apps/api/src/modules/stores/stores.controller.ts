@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { SessionGuard } from "../../auth/session.guard.js";
 import type { SafeUser } from "../../auth/ports.js";
 import { CurrentUser } from "../../http/current-user.js";
@@ -6,11 +6,14 @@ import { getDraftPreview } from "../storefront/service.js";
 import { createStore, deleteStore, getOnboardingFacts, getStore, listActiveTemplates, listStores, updateBusinessCategory, updateStore } from "./service.js";
 import { listSwitchableThemes, previewThemeSwitch, switchTheme } from "./theme-switch.js";
 import { Audit, RequirePermission, StoreAccess, StoreAccessGuard, type StoreAccessContext } from "../access/access.api.js";
+import { PlatformSettingsService } from "../platform/platform.api.js";
 
 /** Stores of the signed-in owner. Every method is owner-scoped in the service; a missing and a foreign id are both 404. */
 @Controller("stores")
 @UseGuards(SessionGuard)
 export class StoresController {
+  constructor(@Inject(PlatformSettingsService) private readonly platformSettings: PlatformSettingsService) {}
+
   @Get()
   list(@CurrentUser() user: SafeUser) {
     return listStores(user.id);
@@ -18,8 +21,10 @@ export class StoresController {
 
   @Post()
   @HttpCode(201)
-  create(@CurrentUser() user: SafeUser, @Body() body: unknown) {
-    return createStore(user.id, body);
+  async create(@CurrentUser() user: SafeUser, @Body() body: unknown) {
+    // Pilot (ADR 0005 §18 P-3): the platform-wide store cap set by super admins.
+    const { maxStores } = (await this.platformSettings.settings()).pilot;
+    return createStore(user.id, body, { maxStores });
   }
 
   @Get("templates")

@@ -4,7 +4,7 @@ import { PERMISSIONS, STAFF_ROLES, STORE_ROLES } from "../modules/access/permiss
 import type { PageEditorRules } from "../templates/editor.js";
 import type { PageSection, SectionIssue } from "../templates/section-parse.js";
 import { PAGE_TYPES } from "../templates/sections.js";
-import { aiSettingsSchema, paymentSettingsSchema, ratesSettingsSchema, registrationSettingsSchema, smsSettingsSchema } from "../modules/platform/settings.js";
+import { aiSettingsSchema, paymentSettingsSchema, pilotSettingsSchema, ratesSettingsSchema, registrationSettingsSchema, smsSettingsSchema } from "../modules/platform/settings.js";
 import type { StorefrontData } from "../templates/storefront-data.js";
 
 /**
@@ -391,7 +391,7 @@ export const platformRatesDto = z.object({
   history: z.array(rateRowDto),
 });
 
-export const platformSettingsDto = z.object({ sms: smsSettingsSchema, payment: paymentSettingsSchema, ai: aiSettingsSchema, rates: ratesSettingsSchema, registration: registrationSettingsSchema });
+export const platformSettingsDto = z.object({ sms: smsSettingsSchema, payment: paymentSettingsSchema, ai: aiSettingsSchema, rates: ratesSettingsSchema, registration: registrationSettingsSchema, pilot: pilotSettingsSchema });
 const secretStateDto = z.object({ configured: z.boolean(), hint: z.string().nullable(), updatedAt: iso.nullable() });
 // ---- MVP item 2: pilot access controls
 export const inviteDto = z.object({ id: z.string(), note: z.string(), createdAt: iso, expiresAt: iso, usedBy: z.string().nullable(), status: z.enum(["active", "used", "expired", "revoked"]) });

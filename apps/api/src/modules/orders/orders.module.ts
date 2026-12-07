@@ -40,9 +40,9 @@ import { CustomerOrdersController, StoreOverviewController, StoreSetupController
     { provide: TransfersService, useFactory: (limiter: RateLimiter) => createTransfersService({ limiter }), inject: [RATE_LIMITER] },
     {
       provide: OrdersService,
-      useFactory: (config: ApiConfig, limiter: RateLimiter, payments: PaymentsService, transfers: TransfersService) =>
-        createOrdersService({ authSecret: config.authSecret, limiter, payments, transfers }),
-      inject: [CONFIG, RATE_LIMITER, PaymentsService, TransfersService],
+      useFactory: (config: ApiConfig, limiter: RateLimiter, payments: PaymentsService, transfers: TransfersService, settings: PlatformSettingsService) =>
+        createOrdersService({ authSecret: config.authSecret, limiter, payments, transfers, pilot: async () => (await settings.settings()).pilot }),
+      inject: [CONFIG, RATE_LIMITER, PaymentsService, TransfersService, PlatformSettingsService],
     },
   ],
 })
