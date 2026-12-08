@@ -28,6 +28,9 @@ test("connecting Torob on «کانال‌های فروش» adds <meta name=gener
   await expect(torob.getByText("وصل است")).toBeVisible();
   await expect(torob.getByText(`${s.label}.localhost:${PORT}/torob_api/v3/products`)).toBeVisible();
   expect(await home()).toContain(TAG);
+  // registering the shop on Torob is the merchant's step: the card links to Torob's page, in a new tab
+  await expect(torob.getByTestId("torob-register")).toHaveAttribute("href", "https://torob.com/sell/register/");
+  await expect(torob.getByTestId("torob-register")).toHaveAttribute("target", "_blank");
 
   const noToken = await request.post(`${origin}/torob_api/v3/products`, { headers: { host: `${s.label}.localhost:${PORT}`, "content-type": "application/json" }, data: { page: 1, sort: "date_added_desc" } });
   expect(noToken.status()).toBe(401);

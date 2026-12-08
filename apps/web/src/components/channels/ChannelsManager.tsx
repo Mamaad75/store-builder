@@ -16,6 +16,9 @@ import { ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { connectChannel, disconnectChannel, getChannels, type ChannelCard } from "@/client/api";
 import { failText } from "@/components/orders/labels";
 
+/** Torob's own registration page for shops (given by the platform owner, 2026-12-08). Opens in a new tab. */
+const TOROB_SELLER_REGISTER_URL = "https://torob.com/sell/register/";
+
 const fa = (n: number) => n.toLocaleString("fa-IR");
 
 /**
@@ -161,7 +164,12 @@ function TorobSteps({ connected, apiUrl }: { connected: boolean; apiUrl: string 
           false,
           "ثبت‌نام فروشگاه در ترب (توسط خود شما)",
           <>
-            در سایت ترب (torob.com) به‌عنوان فروشنده ثبت‌نام کنید و نام فروشگاه، شماره‌ی تماس و نشانی فروشگاه را وارد کنید. ترب فقط فروشگاهی را نشان می‌دهد که صاحبش خودش ثبت‌نام کرده باشد؛ این مرحله را سایت‌ساز نمی‌تواند به جای شما انجام دهد.
+            در صفحه‌ی ثبت‌نام فروشندگان ترب ثبت‌نام کنید و نام فروشگاه، شماره‌ی تماس و نشانی فروشگاه را وارد کنید. ترب فقط فروشگاهی را نشان می‌دهد که صاحبش خودش ثبت‌نام کرده باشد؛ این مرحله را سایت‌ساز نمی‌تواند به جای شما انجام دهد.
+            <Box sx={{ mt: 0.75 }}>
+              <Button size="small" variant="contained" href={TOROB_SELLER_REGISTER_URL} target="_blank" rel="noopener noreferrer" data-testid="torob-register">
+                ثبت‌نام فروشگاه در ترب
+              </Button>
+            </Box>
             {storeUrl && (
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 0.75, flexWrap: "wrap" }}>
                 <Typography component="span" sx={{ fontSize: 13 }}>نشانی فروشگاه برای ثبت در ترب:</Typography>
