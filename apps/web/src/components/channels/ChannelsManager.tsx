@@ -119,14 +119,68 @@ function TorobDetails({ torob, connected }: { torob: NonNullable<ChannelCard["to
       )}
       {r.withoutImage.length > 0 && <Alert severity="warning">{fa(r.withoutImage.length)} محصول تصویر ندارد و ترب آن را نشان نمی‌دهد: {list(r.withoutImage)}</Alert>}
       {r.smallImage.length > 0 && <Alert severity="warning">تصویر {fa(r.smallImage.length)} محصول کوچک‌تر از ۶۰۰×۶۰۰ پیکسل است و ترب آن را نشان نمی‌دهد: {list(r.smallImage)}</Alert>}
-      {connected && (
-        <Alert severity="info">
-          ترب فروشگاه‌های سایت‌ساز را خودکار می‌شناسد و محصولات را از این نشانی می‌خواند؛ برای ثبت فروشگاه کافی است در پنل فروشندگان ترب نشانی فروشگاه را ثبت کنید.
-          {torob.apiUrl && (
-            <Box component="code" dir="ltr" sx={{ display: "block", mt: 0.5, wordBreak: "break-all" }}>{torob.apiUrl}</Box>
-          )}
-        </Alert>
-      )}
+      <TorobSteps connected={connected} apiUrl={torob.apiUrl} />
+    </Box>
+  );
+}
+
+/**
+ * Torob shows a shop only after its owner registers it on Torob themselves (Torob's support, 2026-12-08: the platform cannot register a
+ * shop for the merchant). So the card walks the merchant through it: connect here, register on Torob with the store's address, then
+ * Torob reads the products by itself.
+ */
+function TorobSteps({ connected, apiUrl }: { connected: boolean; apiUrl: string | null }) {
+  const storeUrl = apiUrl ? apiUrl.replace(/\/torob_api\/v3\/products$/, "") : null;
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    if (!storeUrl) return;
+    try {
+      await navigator.clipboard.writeText(storeUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard refused: the address is on screen to copy by hand */
+    }
+  };
+  const step = (n: string, done: boolean, title: string, body: React.ReactNode) => (
+    <Box component="li" sx={{ display: "grid", gridTemplateColumns: "28px 1fr", gap: 1, alignItems: "start" }}>
+      <Box sx={{ width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 700, bgcolor: done ? "success.main" : "action.selected", color: done ? "#fff" : "text.primary" }}>{done ? "✓" : n}</Box>
+      <Box>
+        <Typography sx={{ fontWeight: 600, fontSize: 14.5 }}>{title}</Typography>
+        <Box sx={{ color: "text.secondary", fontSize: 14, lineHeight: 1.9 }}>{body}</Box>
+      </Box>
+    </Box>
+  );
+  return (
+    <Box data-testid="torob-steps" sx={{ display: "grid", gap: 1 }}>
+      <Typography sx={{ fontWeight: 600 }}>مراحل نمایش محصولات در ترب</Typography>
+      <Box component="ol" sx={{ listStyle: "none", p: 0, m: 0, display: "grid", gap: 1.5 }}>
+        {step("۱", connected, "اتصال به ترب در همین صفحه", connected ? "انجام شد؛ ترب اجازه دارد محصولات منتشرشده‌ی فروشگاه را بخواند." : "دکمه‌ی «اتصال به ترب» را بزنید.")}
+        {step(
+          "۲",
+          false,
+          "ثبت‌نام فروشگاه در ترب (توسط خود شما)",
+          <>
+            در سایت ترب (torob.com) به‌عنوان فروشنده ثبت‌نام کنید و نام فروشگاه، شماره‌ی تماس و نشانی فروشگاه را وارد کنید. ترب فقط فروشگاهی را نشان می‌دهد که صاحبش خودش ثبت‌نام کرده باشد؛ این مرحله را سایت‌ساز نمی‌تواند به جای شما انجام دهد.
+            {storeUrl && (
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 0.75, flexWrap: "wrap" }}>
+                <Typography component="span" sx={{ fontSize: 13 }}>نشانی فروشگاه برای ثبت در ترب:</Typography>
+                <Box component="code" dir="ltr" sx={{ px: 1, py: 0.25, borderRadius: 1, bgcolor: "action.hover", color: "text.primary", wordBreak: "break-all" }}>{storeUrl}</Box>
+                <Button size="small" variant="outlined" onClick={copy}>{copied ? "کپی شد" : "کپی"}</Button>
+              </Box>
+            )}
+          </>,
+        )}
+        {step(
+          "۳",
+          false,
+          "دریافت خودکار محصولات",
+          <>
+            پس از تأیید ثبت‌نام، ترب محصولات را خودش و به‌روز از نشانی زیر می‌خواند؛ کار دیگری لازم نیست.
+            {apiUrl && <Box component="code" dir="ltr" sx={{ display: "block", mt: 0.5, wordBreak: "break-all", color: "text.primary" }}>{apiUrl}</Box>}
+          </>,
+        )}
+      </Box>
     </Box>
   );
 }
