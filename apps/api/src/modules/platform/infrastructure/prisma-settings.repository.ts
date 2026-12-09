@@ -11,12 +11,19 @@ export class PrismaSettingsRepository implements SettingsRepository {
     return Object.fromEntries(rows.map((r) => [r.key, r.value]));
   }
 
+  /**
+   * The audit row records the value before and after (D-19; security review of the pilot limits: who set which limit, and when). Settings
+   * never hold secrets (keys are PlatformSecret rows), so both values are safe to keep. The previous row is locked, so two concurrent
+   * changes record a consistent before/after chain.
+   */
   async put(group: PlatformSettingGroup, value: unknown, a: SettingsAudit): Promise<void> {
     const json = value as Prisma.InputJsonValue;
-    await db.$transaction([
-      db.platformSetting.upsert({ where: { key: group }, create: { key: group, value: json, updatedById: a.actorId }, update: { value: json, updatedById: a.actorId } }),
-      db.auditEvent.create({ data: { storeId: null, actorId: a.actorId, action: a.action, targetType: "platform_setting", targetId: a.targetId } }),
-    ]);
+    await db.$transaction(async (tx) => {
+      const prev = await tx.$queryRaw<{ value: Prisma.JsonValue }[]>`SELECT "value" FROM "PlatformSetting" WHERE "key" = ${group} FOR UPDATE`;
+      await tx.platformSetting.upsert({ where: { key: group }, create: { key: group, value: json, updatedById: a.actorId }, update: { value: json, updatedById: a.actorId } });
+      const metadata = { before: prev[0]?.value ?? null, after: json } as Prisma.InputJsonValue;
+      await tx.auditEvent.create({ data: { storeId: null, actorId: a.actorId, action: a.action, targetType: "platform_setting", targetId: a.targetId, metadata } });
+    });
   }
 
   async audit(a: SettingsAudit): Promise<void> {

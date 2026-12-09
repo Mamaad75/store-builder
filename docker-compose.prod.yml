@@ -12,6 +12,9 @@ name: storebuilder
 # builds public image URLs from S3_PUBLIC_BASE_URL (ADR 0001).
 x-app-env: &app-env
   NODE_ENV: production
+  # The deployment identity (as for the API): "staging" shows the test-environment banner on every page (read at request time).
+  # A staging deployment overrides this in its own file; production never shows it.
+  APP_ENV: production
   APP_ROOT_DOMAIN: ${APP_ROOT_DOMAIN:?set APP_ROOT_DOMAIN}
   APP_PROTOCOL: ${APP_PROTOCOL:-https}
   INTERNAL_API_URL: http://api:4000

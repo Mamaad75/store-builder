@@ -91,7 +91,23 @@ export const ratesSettingsSchema = z
  */
 export const registrationSettingsSchema = z.object({ mode: z.enum(["invite", "open"]) }).strict();
 
-export const PLATFORM_SETTING_SCHEMAS = { sms: smsSettingsSchema, payment: paymentSettingsSchema, ai: aiSettingsSchema, rates: ratesSettingsSchema, registration: registrationSettingsSchema } as const;
+/**
+ * Pilot exposure limits (ADR 0005 §18 P-3, roadmap §12.2 D-PILOT-CAP; owner decision 2026-12-07: 50,000,000 toman per order, 10 stores).
+ * null = no limit. The order cap is checked on the server before any stock is held (every payment method); the store cap counts every
+ * store on the platform.
+ */
+export const PILOT_MAX_ORDER_TOTAL_DEFAULT = 50_000_000;
+export const PILOT_MAX_STORES_DEFAULT = 10;
+export const pilotSettingsSchema = z
+  .object({
+    maxOrderTotalToman: z.number().int().min(1_000).max(1_000_000_000).nullable(),
+    maxStores: z.number().int().min(1).max(100_000).nullable(),
+    /** The pilot stop switch (runbook "Stop the pilot"): no new order anywhere, whatever its total or payment method. */
+    newOrdersPaused: z.boolean().default(false),
+  })
+  .strict();
+
+export const PLATFORM_SETTING_SCHEMAS = { sms: smsSettingsSchema, payment: paymentSettingsSchema, ai: aiSettingsSchema, rates: ratesSettingsSchema, registration: registrationSettingsSchema, pilot: pilotSettingsSchema } as const;
 export type PlatformSettingGroup = keyof typeof PLATFORM_SETTING_SCHEMAS;
 export const PLATFORM_SETTING_GROUPS = Object.keys(PLATFORM_SETTING_SCHEMAS) as PlatformSettingGroup[];
 export type SmsSettings = z.infer<typeof smsSettingsSchema>;
@@ -99,12 +115,14 @@ export type PaymentSettings = z.infer<typeof paymentSettingsSchema>;
 export type AiSettings = z.infer<typeof aiSettingsSchema>;
 export type RatesSettings = z.infer<typeof ratesSettingsSchema>;
 export type RegistrationSettings = z.infer<typeof registrationSettingsSchema>;
+export type PilotSettings = z.infer<typeof pilotSettingsSchema>;
 export interface PlatformSettings {
   sms: SmsSettings;
   payment: PaymentSettings;
   ai: AiSettings;
   rates: RatesSettings;
   registration: RegistrationSettings;
+  pilot: PilotSettings;
 }
 
 export const PLATFORM_SETTING_DEFAULTS: PlatformSettings = {
@@ -114,6 +132,7 @@ export const PLATFORM_SETTING_DEFAULTS: PlatformSettings = {
   ai: { enabled: false, provider: "openai_compatible", baseUrl: "", model: "" },
   rates: { provider: "off", maxAgeHours: 6, jumpPercent: 10, providerUnit: "toman", allowInsecureHttp: false },
   registration: { mode: "invite" },
+  pilot: { maxOrderTotalToman: PILOT_MAX_ORDER_TOTAL_DEFAULT, maxStores: PILOT_MAX_STORES_DEFAULT, newOrdersPaused: false },
 };
 
 /** The only platform secrets that exist (an allowlist: no free-form names). */

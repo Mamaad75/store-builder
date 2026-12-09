@@ -8,6 +8,25 @@ export class OrderNotReadyError extends Error {
   }
 }
 
+/**
+ * Pilot (D-PILOT-CAP): the order total is above the platform's per-order limit. Nothing was held or ordered. Carries no number: the limit is
+ * internal configuration (security review: error fields reach the client).
+ */
+export class OrderAmountLimitError extends Error {
+  constructor() {
+    super("مبلغ این سفارش بیشتر از سقف مجاز فعلی است؛ برای ثبت آن با فروشگاه تماس بگیرید.");
+    this.name = "OrderAmountLimitError";
+  }
+}
+
+/** Pilot stop switch: the platform takes no new orders right now. Nothing was held or ordered. */
+export class OrdersPausedError extends Error {
+  constructor() {
+    super("ثبت سفارش در حال حاضر موقتاً ممکن نیست؛ کمی بعد دوباره تلاش کنید یا با فروشگاه تماس بگیرید.");
+    this.name = "OrdersPausedError";
+  }
+}
+
 /** The order cannot move to that status from where it is now (or not by this actor). Nothing changed. */
 export class OrderTransitionError extends Error {
   constructor(

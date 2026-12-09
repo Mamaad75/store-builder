@@ -7,7 +7,7 @@ import type { planDto, platformAccountDetailDto, platformAccountDto, platformAct
 const P = "/api/v1/platform";
 const enc = encodeURIComponent;
 
-export const updatePlatformSettings = (group: "sms" | "payment" | "ai" | "rates" | "registration", body: unknown) => send("PATCH", `${P}/settings/${enc(group)}`, { body });
+export const updatePlatformSettings = (group: "sms" | "payment" | "ai" | "rates" | "registration" | "pilot", body: unknown) => send("PATCH", `${P}/settings/${enc(group)}`, { body });
 export const setPlatformSecret = (name: string, value: string) => send("POST", `${P}/secrets/${enc(name)}`, { body: { value } });
 export const removePlatformSecret = (name: string) => send("POST", `${P}/secrets/${enc(name)}/delete`);
 export const grantPlatformAdmin = (username: string) => send<{ userId: string }>("POST", `${P}/admins`, { body: { username } });

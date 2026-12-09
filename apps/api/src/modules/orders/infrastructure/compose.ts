@@ -95,7 +95,7 @@ export function createTransfersService(o: { limiter: RateLimiterLike }): Transfe
 }
 
 /** Composition: the PostgreSQL order store, the 3.2 stock ledger, the 3.3 checkout (same pricing), keys hashed by rateLimitKey. */
-export function createOrdersService(o: { authSecret: string; limiter: RateLimiterLike; payments?: PaymentsService | null; transfers?: TransfersService | null }): OrdersService {
+export function createOrdersService(o: { authSecret: string; limiter: RateLimiterLike; payments?: PaymentsService | null; transfers?: TransfersService | null; pilot?: () => Promise<{ maxOrderTotalToman: number | null; newOrdersPaused: boolean }> }): OrdersService {
   const inventory = createInventoryService();
   const stock: StockHold = {
     reserve: async (storeId, ref, lines, ttlSeconds) => void (await inventory.reserve(storeId, ref, lines, ttlSeconds)),
@@ -116,5 +116,6 @@ export function createOrdersService(o: { authSecret: string; limiter: RateLimite
       transferInfo: (storeId, order) => (o.transfers ? o.transfers.shopperInfo(storeId, order) : Promise.resolve(null)),
       afterCancel: async (storeId, orderId) => void (o.payments ? await o.payments.cancelPaid(storeId, orderId) : null),
     },
+    o.pilot,
   );
 }

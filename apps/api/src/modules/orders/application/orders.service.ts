@@ -11,7 +11,7 @@ import {
   placeOrderSchema,
   type OrderStatus,
 } from "@store-builder/shared/modules/orders/orders";
-import { OrderNotReadyError, OrderRateLimitedError, OrderTransitionError, PaymentUnavailableError } from "@store-builder/shared/modules/orders/errors";
+import { OrderNotReadyError, OrderRateLimitedError, OrderTransitionError, PaymentUnavailableError, OrderAmountLimitError, OrdersPausedError } from "@store-builder/shared/modules/orders/errors";
 import { ReservationLostError } from "@store-builder/shared/modules/inventory/errors";
 import { NotFoundError, ValidationError } from "@store-builder/shared/modules/stores/errors";
 import type { z } from "zod";
@@ -73,6 +73,11 @@ export class OrdersService {
     private readonly clock: () => Date = () => new Date(),
     /** Phase 3.5 / D35b-1: prepaid methods (null = ONLINE and CARD_TRANSFER orders are refused). */
     private readonly prepaid: PrepaidGate | null = null,
+    /**
+     * Pilot (D-PILOT-CAP, runbook "Stop the pilot"): the per-order limit in toman (null = none) and the stop switch. Read per order, so a
+     * settings change applies at once.
+     */
+    private readonly pilot: () => Promise<{ maxOrderTotalToman: number | null; newOrdersPaused: boolean }> = async () => ({ maxOrderTotalToman: null, newOrdersPaused: false }),
   ) {}
 
   /** The store id of a live store (same 404 for missing and unpublished): for NEW business only. */
@@ -140,10 +145,14 @@ export class OrdersService {
     const existing = await this.orders.findByRequestKey(storeId, requestKey);
     if (existing) return { ...(await this.full(storeId, this.shopperView(existing))), accessToken: this.tokens.tokenFor(existing.id) };
 
+    const policy = await this.pilot();
+    if (policy.newOrdersPaused) throw new OrdersPausedError(); // every new order, whatever its total (free ones included)
     const prep = await this.checkout.prepareOrder(label, s, { address: q.address, addressId: q.addressId, shippingMethodId: q.shippingMethodId, cashOnDelivery: q.paymentMethod === "COD", discountCode: q.discountCode });
     // Phase 5.1: a code that does not apply is reported with its own reason (expired, exhausted, minimum order, ...).
     if (prep.summary.discountError) throw new DiscountInvalidError(prep.summary.discountError.reason as DiscountReason, prep.summary.discountError.minOrder);
     if (!prep.summary.ready || !prep.address) throw new OrderNotReadyError(prep.summary.blockers.length ? prep.summary.blockers : ["no_address"]);
+    // Pilot (D-PILOT-CAP): checked on the server total, before any payment check or stock hold, for every payment method.
+    if (policy.maxOrderTotalToman !== null && prep.summary.total > policy.maxOrderTotalToman) throw new OrderAmountLimitError();
     // Review 5.1: a discount can bring the total to 0; there is then nothing to pay online or by card, so the order is placed at once.
     const method = prep.summary.total === 0 ? ("COD" as const) : q.paymentMethod;
     const gateway = method === "ONLINE" ? q.gateway : undefined;

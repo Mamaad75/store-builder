@@ -70,7 +70,11 @@ export class PlatformSettingsService {
       const r = PLATFORM_SETTING_SCHEMAS[g].safeParse(stored[g]);
       return (r.success ? r.data : PLATFORM_SETTING_DEFAULTS[g]) as PlatformSettings[G];
     };
-    return { sms: read("sms"), payment: read("payment"), ai: read("ai"), rates: read("rates"), registration: read("registration") };
+    // Fail closed for the pilot stop switch (security re-review): if a stored pilot row cannot be read but says the stop is on, it stays on.
+    const pilot = read("pilot");
+    const rawPilot = stored.pilot as { newOrdersPaused?: unknown } | null | undefined;
+    if (!pilot.newOrdersPaused && rawPilot && typeof rawPilot === "object" && rawPilot.newOrdersPaused === true) pilot.newOrdersPaused = true;
+    return { sms: read("sms"), payment: read("payment"), ai: read("ai"), rates: read("rates"), registration: read("registration"), pilot };
   }
 
   async view(): Promise<PlatformSettingsView> {

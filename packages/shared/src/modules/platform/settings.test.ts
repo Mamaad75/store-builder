@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiSettingsSchema, isObviouslyInternal, smsSettingsSchema } from "./settings.js";
+import { aiSettingsSchema, isObviouslyInternal, PLATFORM_SETTING_DEFAULTS, pilotSettingsSchema, smsSettingsSchema } from "./settings.js";
 
 describe("platform settings schemas (phase 3.1)", () => {
   it("security review 2026-11-23: the AI address must be public https (internal hosts refused at save time)", () => {
@@ -17,5 +17,24 @@ describe("platform settings schemas (phase 3.1)", () => {
     expect(smsSettingsSchema.safeParse({ provider: "kavenegar", customerOtpEnabled: false, otpTemplate: "verify-code" }).success).toBe(true);
     expect(smsSettingsSchema.safeParse({ provider: "kavenegar", customerOtpEnabled: false, otpTemplate: "x y" }).success).toBe(false);
     expect(smsSettingsSchema.safeParse({ provider: "kavenegar", customerOtpEnabled: false, otpTemplate: "", extra: 1 }).success).toBe(false);
+  });
+});
+
+describe("pilot limits (ADR 0005 §18 P-3, D-PILOT-CAP)", () => {
+  it("defaults are the owner's decision (50,000,000 toman per order, 10 stores); null means no limit; nonsense is refused", () => {
+    expect(PLATFORM_SETTING_DEFAULTS.pilot).toEqual({ maxOrderTotalToman: 50_000_000, maxStores: 10, newOrdersPaused: false });
+    expect(pilotSettingsSchema.safeParse({ maxOrderTotalToman: null, maxStores: null, newOrdersPaused: true }).success).toBe(true);
+    // a row saved before the stop switch existed still reads (re-review): the switch is then off, the limits are kept
+    expect(pilotSettingsSchema.parse({ maxOrderTotalToman: 20_000_000, maxStores: 5 })).toEqual({ maxOrderTotalToman: 20_000_000, maxStores: 5, newOrdersPaused: false });
+    for (const bad of [
+      { maxOrderTotalToman: 0, maxStores: 10, newOrdersPaused: false },
+      { maxOrderTotalToman: 1.5, maxStores: 10 },
+      { maxOrderTotalToman: 2_000_000_000, maxStores: 10 },
+      { maxOrderTotalToman: 50_000_000, maxStores: 0 },
+      { maxOrderTotalToman: 50_000_000 },
+      { maxOrderTotalToman: 50_000_000, maxStores: 10, newOrdersPaused: "yes" },
+      { maxOrderTotalToman: 50_000_000, maxStores: 10, newOrdersPaused: false, extra: 1 },
+    ])
+      expect(pilotSettingsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
   });
 });

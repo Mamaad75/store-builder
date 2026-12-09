@@ -6,6 +6,14 @@ export class NotFoundError extends Error {
   }
 }
 
+/** Pilot (ADR 0005 §18 P-3): the platform-wide number of stores is reached; only a super admin can raise it. */
+export class PlatformStoreLimitError extends Error {
+  constructor() {
+    super("ظرفیت ساخت فروشگاه در دوره‌ی آزمایشی پر شده است؛ با پشتیبانی پلتفرم تماس بگیرید.");
+    this.name = "PlatformStoreLimitError";
+  }
+}
+
 export class StoreLimitError extends Error {
   constructor(public readonly limit: number) {
     super(`Store limit reached (${limit})`);

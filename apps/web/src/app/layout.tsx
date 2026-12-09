@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import EnvironmentBanner from "@/components/EnvironmentBanner";
 import "@fontsource-variable/vazirmatn";
 // Display faces of the storefront themes, self-hosted (all OFL; checked for Persian letters, Persian digits and ZWNJ rendering).
 // @font-face rules only: a file is downloaded when a page actually uses the face.
@@ -27,7 +28,12 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fa" dir="rtl">
-      <body style={{ margin: 0 }}>{children}</body>
+      <body style={{ margin: 0 }}>
+        <Suspense fallback={null}>
+          <EnvironmentBanner />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

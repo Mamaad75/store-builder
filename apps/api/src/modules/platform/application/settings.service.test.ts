@@ -95,3 +95,16 @@ describe("platform settings (phase 3.1)", () => {
     expect((await staging.update("admin1", "payment", { zarinpalEnabled: true, aqayepardakhtEnabled: false, sandbox: true })).payment.sandbox).toBe(true);
   });
 });
+
+describe("pilot limits (ADR 0005 §18)", () => {
+  it("regression (security re-review): an unreadable pilot row that says the stop is on keeps orders stopped (fail closed)", async () => {
+    const m = memory();
+    const svc = new PlatformSettingsService(m.repo, cipher, true);
+    m.settings.set("pilot", { maxOrderTotalToman: "not a number", maxStores: 10, newOrdersPaused: true });
+    expect((await svc.settings()).pilot).toEqual({ ...PLATFORM_SETTING_DEFAULTS.pilot, newOrdersPaused: true });
+    m.settings.set("pilot", { maxOrderTotalToman: "not a number", newOrdersPaused: "yes" }); // anything but a literal true does not stop
+    expect((await svc.settings()).pilot).toEqual(PLATFORM_SETTING_DEFAULTS.pilot);
+    m.settings.set("pilot", { maxOrderTotalToman: 20_000_000, maxStores: 5 }); // saved before the switch existed
+    expect((await svc.settings()).pilot).toEqual({ maxOrderTotalToman: 20_000_000, maxStores: 5, newOrdersPaused: false });
+  });
+});

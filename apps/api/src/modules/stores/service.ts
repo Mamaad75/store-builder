@@ -10,7 +10,7 @@ import { allThemes, resolveThemeDefinition } from "@store-builder/shared/templat
 import { prepareSampleContent } from "./sample-content.js";
 import { applyStarterCopy } from "./starter-content.js";
 import { templateSettingsSchema } from "@store-builder/shared/templates/sections";
-import { ConflictError, NotFoundError, StoreLimitError, ValidationError } from "@store-builder/shared/modules/stores/errors";
+import { ConflictError, NotFoundError, StoreLimitError, ValidationError, PlatformStoreLimitError } from "@store-builder/shared/modules/stores/errors";
 import { StoreRepository, type StoreView } from "./repository.js";
 import {
   MAX_STORES_PER_USER,
@@ -77,7 +77,11 @@ export async function getStore(ownerId: string, storeId: unknown): Promise<Store
   return store;
 }
 
-export async function createStore(ownerId: string, input: unknown): Promise<{ id: string }> {
+/**
+ * `opts.maxStores` (pilot, ADR 0005 §18 P-3): the platform-wide number of stores; null/absent = no limit. Checked under a transaction-scoped
+ * advisory lock that every create takes, so concurrent creates by different users cannot overshoot it.
+ */
+export async function createStore(ownerId: string, input: unknown, opts: { maxStores?: number | null } = {}): Promise<{ id: string }> {
   const { name, templateKey, businessCategory, withSampleContent } = parseOrThrow(createStoreSchema, input);
   // What the merchant sells (a label + starter text) is chosen independently of the visual theme.
   const category = getBusinessCategory(businessCategory ?? inferCategoryFromThemeKey(templateKey));
@@ -88,6 +92,10 @@ export async function createStore(ownerId: string, input: unknown): Promise<{ id
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${ownerId} FOR UPDATE`;
     const repo = new StoreRepository(ownerId, tx);
     if ((await repo.count()) >= MAX_STORES_PER_USER) throw new StoreLimitError(MAX_STORES_PER_USER);
+    if (opts.maxStores != null) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('store-create:platform'))`;
+      if ((await tx.store.count()) >= opts.maxStores) throw new PlatformStoreLimitError();
+    }
 
     // Template and version are chosen on the server; clients never supply a version id.
     const version = await tx.templateVersion.findFirst({

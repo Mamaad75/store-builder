@@ -1,6 +1,6 @@
 import { OPEN_STORE, storeAvailability, type StoreAvailability } from "@store-builder/shared/modules/stores/availability";
 import { describe, expect, it } from "vitest";
-import { PaymentUnavailableError, OrderNotReadyError, OrderRateLimitedError, OrderTransitionError } from "@store-builder/shared/modules/orders/errors";
+import { PaymentUnavailableError, OrderNotReadyError, OrderRateLimitedError, OrderTransitionError, OrderAmountLimitError, OrdersPausedError } from "@store-builder/shared/modules/orders/errors";
 import { ReservationLostError } from "@store-builder/shared/modules/inventory/errors";
 import { NotFoundError, ValidationError } from "@store-builder/shared/modules/stores/errors";
 import type { OrderStatus } from "@store-builder/shared/modules/orders/orders";
@@ -61,7 +61,7 @@ class MemoryOrders implements OrderStore {
   }
 }
 
-function setup(o: { summary?: ReadySummary; allow?: boolean; availability?: StoreAvailability } = {}) {
+function setup(o: { summary?: ReadySummary; allow?: boolean; availability?: StoreAvailability; cap?: number | null; paused?: boolean } = {}) {
   const orders = new MemoryOrders();
   const held: string[] = [];
   const released: string[] = [];
@@ -77,6 +77,9 @@ function setup(o: { summary?: ReadySummary; allow?: boolean; availability?: Stor
     { tokenFor: (id) => `t${id}`.padEnd(43, "x"), hash: (t) => (t.length === 43 ? `h:${t}` : null), requestKeyFor: (k, owner) => `${owner}|${k}` },
     { consume: async () => ({ allowed: o.allow ?? true, retryAfterSeconds: 9 }) },
     () => `o${++n}`,
+    () => new Date(),
+    null,
+    async () => ({ maxOrderTotalToman: o.cap ?? null, newOrdersPaused: o.paused ?? false }),
   );
   return { svc, orders, held, released };
 }
@@ -126,6 +129,29 @@ describe("placing an order", () => {
     expect(held).toEqual([]);
     await expect(svc.place("shop", guest, { ...body, total: 1 })).rejects.toBeInstanceOf(ValidationError);
     await expect(svc.place("nope", guest, body)).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe("pilot: per-order amount cap (D-PILOT-CAP)", () => {
+  it("an order above the cap is refused before any stock is held; at the cap it is placed; no cap = no limit", async () => {
+    const over = setup({ cap: 229_999 });
+    await expect(over.svc.place("shop", guest, body)).rejects.toBeInstanceOf(OrderAmountLimitError);
+    expect(over.held).toEqual([]);
+    expect(over.orders.rows).toEqual([]);
+    const at = setup({ cap: 230_000 });
+    await expect(at.svc.place("shop", guest, body)).resolves.toMatchObject({ order: { total: 230_000 } });
+    const none = setup({ cap: null });
+    await expect(none.svc.place("shop", guest, body)).resolves.toMatchObject({ order: { id: "o1" } });
+  });
+  it("regression (security review): the stop switch refuses EVERY new order, a free one (total 0) included; the error carries no number", async () => {
+    const free = setup({ paused: true, cap: 1_000, summary: { ...ready, subtotal: 0, total: 0 } });
+    const e = await free.svc.place("shop", guest, body).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(OrdersPausedError);
+    expect(free.held).toEqual([]);
+    expect(free.orders.rows).toEqual([]);
+    const capped = await setup({ cap: 1 }).svc.place("shop", guest, body).catch((x: unknown) => x);
+    expect(capped).toBeInstanceOf(OrderAmountLimitError);
+    expect(Object.keys(capped as object)).toEqual(["name"]); // only the class name: no limitToman (or any other field) reaches the client
   });
 });
 

@@ -283,6 +283,51 @@ export function AiSettingsForm({ initial, secrets, encryptionReady }: { initial:
   );
 }
 
+type PilotSettings = { maxOrderTotalToman: number | null; maxStores: number | null; newOrdersPaused: boolean };
+
+/** Pilot exposure limits (ADR 0005 §18 P-3, D-PILOT-CAP): empty = no limit. */
+export function PilotSettingsForm({ initial }: { initial: PilotSettings }) {
+  const { pending, fb, run } = useSubmit();
+  const asText = (n: number | null) => (n === null ? "" : String(n));
+  const [order, setOrder] = useState(asText(initial.maxOrderTotalToman));
+  const [stores, setStores] = useState(asText(initial.maxStores));
+  const [paused, setPaused] = useState(initial.newOrdersPaused);
+  const digits = (v: string) => v.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[^\d]/g, "");
+  const toValue = (v: string) => (digits(v) === "" ? null : Number(digits(v)));
+  const hint = (v: string, unit: string) => (digits(v) === "" ? "خالی = بدون سقف" : `${Number(digits(v)).toLocaleString("fa-IR")} ${unit}`);
+  return (
+    <Section
+      title="محدودیت‌های دوره‌ی آزمایشی (پایلوت)"
+      description="سقف مبلغ هر سفارش (برای همه‌ی روش‌های پرداخت، پیش از نگه‌داشتن موجودی بررسی می‌شود) و سقف تعداد کل فروشگاه‌های پلتفرم. خالی گذاشتن یعنی بدون سقف."
+      badge={<Chip size="small" color={initial.newOrdersPaused ? "error" : "warning"} label={initial.newOrdersPaused ? "سفارش‌ها متوقف" : "پایلوت"} />}
+    >
+      <Box
+        component="form"
+        noValidate
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          run(() => updatePlatformSettings("pilot", { maxOrderTotalToman: toValue(order), maxStores: toValue(stores), newOrdersPaused: paused }), "محدودیت‌های پایلوت ذخیره شد.");
+        }}
+      >
+        <Stack spacing={2}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+            <TextField label="سقف مبلغ هر سفارش (تومان)" value={order} onChange={(e) => setOrder(e.target.value)} error={!!fb.fieldErrors?.maxOrderTotalToman} helperText={fb.fieldErrors?.maxOrderTotalToman?.[0] ?? hint(order, "تومان")} slotProps={{ htmlInput: { dir: "ltr", inputMode: "numeric" } }} />
+            <TextField label="سقف تعداد فروشگاه‌ها" value={stores} onChange={(e) => setStores(e.target.value)} error={!!fb.fieldErrors?.maxStores} helperText={fb.fieldErrors?.maxStores?.[0] ?? hint(stores, "فروشگاه")} slotProps={{ htmlInput: { dir: "ltr", inputMode: "numeric" } }} />
+          </Stack>
+          <FormControlLabel control={<Switch checked={paused} onChange={(e) => setPaused(e.target.checked)} />} label="توقف همه‌ی سفارش‌های تازه (کلید توقف پایلوت)" />
+          {paused && <Alert severity="warning">با ذخیره، هیچ فروشگاهی سفارش تازه نمی‌گیرد؛ حتی سفارش رایگان. سفارش‌های قبلی دست نمی‌خورند.</Alert>}
+          <Box>
+            <Button type="submit" variant="contained" disabled={pending}>
+              ذخیره
+            </Button>
+          </Box>
+          <Status fb={fb} />
+        </Stack>
+      </Box>
+    </Section>
+  );
+}
+
 type RatesSettings = { provider: "off" | "manual" | "navasan"; maxAgeHours: number; jumpPercent: number; providerUnit: "toman" | "rial"; allowInsecureHttp: boolean };
 
 /** Phase 3.2b: where the dollar and gold rates come from, and the safety thresholds (stale age, jump that needs confirmation). */

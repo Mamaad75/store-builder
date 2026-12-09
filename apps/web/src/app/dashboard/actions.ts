@@ -2,7 +2,7 @@ import * as api from "@/client/api";
 import { ApiUnavailableError, UnauthenticatedError } from "@/client/http";
 import { go, hardGo, refresh } from "@/client/nav";
 import { UNAVAILABLE_ERROR } from "@/app/actions-auth";
-import { ConflictError, DRAFT_BUSY_MESSAGE, DraftBusyError, NotFoundError, StoreLimitError, ValidationError } from "@store-builder/shared/modules/stores/errors";
+import { ConflictError, DRAFT_BUSY_MESSAGE, DraftBusyError, NotFoundError, PlatformStoreLimitError, StoreLimitError, ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { ThemeSwitchBlockedError } from "@store-builder/shared/modules/stores/theme-switch-types";
 import { appearanceUrl } from "@store-builder/shared/modules/pages/urls";
 import { parseEnamad } from "@store-builder/shared/lib/enamad";
@@ -35,6 +35,7 @@ function toState(e: unknown, storeId = ""): StoreFormState {
   }
   if (e instanceof ValidationError) return { error: "لطفاً اطلاعات واردشده را بررسی کنید.", fieldErrors: e.fieldErrors };
   if (e instanceof StoreLimitError) return { error: `حداکثر ${e.limit.toLocaleString("fa-IR")} فروشگاه می‌توانید بسازید.` };
+  if (e instanceof PlatformStoreLimitError) return { error: e.message }; // pilot: the platform-wide store cap
   if (e instanceof ConflictError) return { error: "فروشگاه هم‌زمان تغییر کرده است. صفحه را تازه کنید و دوباره تلاش کنید." };
   if (e instanceof DraftBusyError) return { error: DRAFT_BUSY_MESSAGE };
   throw e;
