@@ -20,7 +20,7 @@ function fake(answer: (path: string, call: Call) => Reply, o: { token?: (n: numb
     const c: Call = { url, method: String(init.method), headers: init.headers as Record<string, string>, body: init.body ? JSON.parse(String(init.body)) : undefined };
     calls.push(c);
     const path = new URL(url).pathname;
-    const a = path === "/api/online/v1/oauth/token" ? (o.token ?? ((n) => ({ body: { access_token: `eyJhbGciOiJ.jwt${n}.sig` } })))(++tokens) : answer(path, c);
+    const a: Reply = path === "/api/online/v1/oauth/token" ? (o.token ?? ((n) => ({ body: { access_token: `eyJhbGciOiJ.jwt${n}.sig` } })))(++tokens) : answer(path, c);
     if (a === "throw") throw new TypeError("fetch failed");
     return new Response(JSON.stringify(a.body), { status: a.status ?? 200, headers: { "content-type": "application/json" } });
   }) as unknown as typeof fetch;

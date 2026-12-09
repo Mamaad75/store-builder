@@ -587,7 +587,7 @@ Pardakht; the shopper buys on Torob Pay credit and pays Torob Pay in installment
   answer marks it `REFUND_REQUIRED` so the merchant sees that it is theirs to settle with Torob Pay. The order is cancelled either way.
 * **Not used:** `revert` (an unverified attempt is never verified on a closed order, so Torob Pay fails and refunds it by itself) and
   `update` (partial refunds; no partial cancel exists in the order flow).
-* **Migration:** `20261225090000_torobpay` (enum value REFUNDED, authority 255, CHECKs for TOROBPAY), with `down.sql`; drilled up -> down
+* **Migration:** `20261226090000_torobpay` (enum value REFUNDED, authority 255, CHECKs for TOROBPAY), with `down.sql`; drilled up -> down
   -> up on PostgreSQL 16.
 * **Unverified until a real merchant account is used:** the payment page host (the documentation's example is example.com), the meaning
   of `cartItems.amount` (unit price assumed, as `count` is sent beside it), the phone format, and whether the return POST carries extra
