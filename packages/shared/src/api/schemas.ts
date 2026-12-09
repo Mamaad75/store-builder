@@ -238,7 +238,7 @@ export const orderDto = z.object({
   address: z.object({ recipientName: z.string(), phone: z.string(), province: z.string(), city: z.string(), line: z.string(), postalCode: z.string() }),
   shipping: z.object({ name: z.string(), kind: z.enum(["FLAT", "WEIGHT", "PICKUP"]), cost: z.number() }),
   paymentMethod: z.enum(["COD", "ONLINE", "CARD_TRANSFER"]),
-  paymentGateway: z.enum(["ZARINPAL", "AQAYEPARDAKHT"]).nullable().describe("the online gateway (ONLINE orders)"),
+  paymentGateway: z.enum(["ZARINPAL", "AQAYEPARDAKHT", "TOROBPAY"]).nullable().describe("the online gateway (ONLINE orders)"),
   discountCode: z.string().nullable().describe("phase 5.1: the discount code used"),
   discountAmount: z.number().describe("phase 5.1: the whole discount in toman (items + shipping); total already reflects it"),
   paymentDeadline: iso.nullable().describe("online orders: the order can be paid until then (then it expires and the stock goes back)"),
@@ -283,7 +283,7 @@ export const paymentSettingsViewDto = z.object({
   secretsReady: z.boolean().describe("false: the server cannot store secrets (no master keys)"),
   gateways: z.array(
     z.object({
-      gateway: z.enum(["ZARINPAL", "AQAYEPARDAKHT"]),
+      gateway: z.enum(["ZARINPAL", "AQAYEPARDAKHT", "TOROBPAY"]),
       platformEnabled: z.boolean(),
       configured: z.boolean().describe("the store's credential (merchant id / pin) is set"),
       valid: z.boolean(),
@@ -292,7 +292,7 @@ export const paymentSettingsViewDto = z.object({
     }),
   ),
 });
-export const paymentAttemptDto = z.object({ status: z.enum(["CREATED", "VERIFYING", "PAID", "FAILED", "EXPIRED", "REFUND_REQUIRED"]), refId: z.string().nullable(), cardPan: z.string().nullable(), createdAt: iso, verifiedAt: iso.nullable() });
+export const paymentAttemptDto = z.object({ status: z.enum(["CREATED", "VERIFYING", "PAID", "FAILED", "EXPIRED", "REFUND_REQUIRED", "REFUNDED"]), refId: z.string().nullable(), cardPan: z.string().nullable(), createdAt: iso, verifiedAt: iso.nullable() });
 export const placedOrderDto = shopperOrderDto.extend({ accessToken: z.string().describe("follow or cancel the order with it (keep it secret: it is the order link)") });
 export const orderListDto = z.object({ items: z.array(orderDto), nextCursor: z.string().nullable() });
 // ---- M2: the store overview (rules in modules/orders/overview.ts; money in toman)

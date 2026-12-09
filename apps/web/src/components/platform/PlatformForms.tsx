@@ -204,13 +204,14 @@ export function SmsSettingsForm({
   );
 }
 
-export function PaymentSettingsForm({ initial, secrets, encryptionReady, sandboxAllowed }: { initial: { zarinpalEnabled: boolean; aqayepardakhtEnabled?: boolean; sandbox: boolean }; secrets: Secrets; encryptionReady: boolean; sandboxAllowed: boolean }) {
+export function PaymentSettingsForm({ initial, secrets, encryptionReady, sandboxAllowed }: { initial: { zarinpalEnabled: boolean; aqayepardakhtEnabled?: boolean; torobpayEnabled?: boolean; sandbox: boolean }; secrets: Secrets; encryptionReady: boolean; sandboxAllowed: boolean }) {
   const { pending, fb, run } = useSubmit();
   const [enabled, setEnabled] = useState(initial.zarinpalEnabled);
   const [aqaye, setAqaye] = useState(initial.aqayepardakhtEnabled ?? false);
+  const [torobpay, setTorobpay] = useState(initial.torobpayEnabled ?? false);
   // D-19: in production the switch is off and locked (the server refuses it and ignores any stored value).
   const [sandbox, setSandbox] = useState(sandboxAllowed && initial.sandbox);
-  const anyOn = initial.zarinpalEnabled || initial.aqayepardakhtEnabled;
+  const anyOn = initial.zarinpalEnabled || initial.aqayepardakhtEnabled || initial.torobpayEnabled;
   return (
     <Section
       title="درگاه‌های پرداخت"
@@ -222,12 +223,13 @@ export function PaymentSettingsForm({ initial, secrets, encryptionReady, sandbox
         noValidate
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-          run(() => updatePlatformSettings("payment", { zarinpalEnabled: enabled, aqayepardakhtEnabled: aqaye, sandbox }), "تنظیمات پرداخت ذخیره شد.");
+          run(() => updatePlatformSettings("payment", { zarinpalEnabled: enabled, aqayepardakhtEnabled: aqaye, torobpayEnabled: torobpay, sandbox }), "تنظیمات پرداخت ذخیره شد.");
         }}
       >
         <Stack spacing={1}>
           <FormControlLabel control={<Switch checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />} label="پرداخت با زرین‌پال برای فروشگاه‌ها فعال باشد" />
           <FormControlLabel control={<Switch checked={aqaye} onChange={(e) => setAqaye(e.target.checked)} />} label="پرداخت با آقای پرداخت برای فروشگاه‌ها فعال باشد" />
+          <FormControlLabel control={<Switch checked={torobpay} onChange={(e) => setTorobpay(e.target.checked)} />} label="خرید اقساطی با ترب‌پی برای فروشگاه‌ها فعال باشد (ترب‌پی محیط آزمایشی ندارد)" />
           <FormControlLabel control={<Switch checked={sandbox} disabled={!sandboxAllowed} onChange={(e) => setSandbox(e.target.checked)} />} label="حالت آزمایشی (sandbox): هیچ پولی جابه‌جا نمی‌شود" />
           {!sandboxAllowed && <Typography variant="body2" color="text.secondary">در محیط اصلی (production) حالت آزمایشی پرداخت همیشه خاموش است و قابل روشن کردن نیست.</Typography>}
           <Box>

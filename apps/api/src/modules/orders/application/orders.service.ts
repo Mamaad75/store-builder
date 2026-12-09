@@ -30,6 +30,8 @@ export interface PrepaidGate {
   assertCanPay(storeId: string, totalToman: number, method: "ONLINE" | "CARD_TRANSFER", gateway?: Gateway): Promise<void>;
   /** For card-to-card orders: the cards, the receipts and whether another can be sent; null for other methods. */
   transferInfo(storeId: string, order: OrderView): Promise<TransferInfo | null>;
+  /** The merchant cancelled a paid online order: a credit purchase (Torob Pay) is cancelled at the gateway too (best effort). */
+  afterCancel?(storeId: string, orderId: string): Promise<void>;
 }
 
 const ID_RE = /^[a-z0-9]{1,64}$/;
@@ -299,6 +301,7 @@ export class OrdersService {
       if (!canTransition("MERCHANT", from, to)) throw new OrderTransitionError(from, to);
     }, { actor: "MERCHANT", actorId: a.actorId, note: q.note, ...(q.trackingCode ? { trackingCode: q.trackingCode } : {}) });
     if (!r) throw new NotFoundError();
+    if (to === "CANCELLED" && r.paymentMethod === "ONLINE" && this.prepaid?.afterCancel) await this.prepaid.afterCancel(a.storeId, id).catch(() => undefined);
     return r;
   }
 

@@ -51,27 +51,81 @@ export const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = { 
 
 // ---------- D35c-1: online payment gateways (the shopper picks among those the store has) ----------
 
-export const GATEWAYS = ["ZARINPAL", "AQAYEPARDAKHT"] as const;
+export const GATEWAYS = ["ZARINPAL", "AQAYEPARDAKHT", "TOROBPAY"] as const;
 export type Gateway = (typeof GATEWAYS)[number];
-export const GATEWAY_LABELS: Readonly<Record<Gateway, string>> = { ZARINPAL: "زرین‌پال", AQAYEPARDAKHT: "آقای پرداخت" };
-/** Each gateway's amount range in toman (Zarinpal: up to 100,000,000 toman, error -41; Aghaye Pardakht: 1,000 to 400,000,000 toman, error -5). */
-export const GATEWAY_TOMAN_RANGE: Readonly<Record<Gateway, readonly [number, number]>> = { ZARINPAL: [100, 100_000_000], AQAYEPARDAKHT: [1_000, 400_000_000] };
+export const GATEWAY_LABELS: Readonly<Record<Gateway, string>> = { ZARINPAL: "زرین‌پال", AQAYEPARDAKHT: "آقای پرداخت", TOROBPAY: "ترب‌پی (خرید اقساطی)" };
+/**
+ * Each gateway's amount range in toman (Zarinpal: up to 100,000,000 toman, error -41; Aghaye Pardakht: 1,000 to 400,000,000 toman,
+ * error -5; Torob Pay: 200,000 to 1,000,000,000 rial, error 1011).
+ */
+export const GATEWAY_TOMAN_RANGE: Readonly<Record<Gateway, readonly [number, number]>> = {
+  ZARINPAL: [100, 100_000_000],
+  AQAYEPARDAKHT: [1_000, 400_000_000],
+  TOROBPAY: [20_000, 100_000_000],
+};
 /** The store secret that holds each gateway's credential (phase 2.4 envelope encryption). */
-export const GATEWAY_SECRETS: Readonly<Record<Gateway, string>> = { ZARINPAL: "payment.zarinpal.merchant_id", AQAYEPARDAKHT: "payment.aqayepardakht.pin" };
+export const GATEWAY_SECRETS: Readonly<Record<Gateway, string>> = {
+  ZARINPAL: "payment.zarinpal.merchant_id",
+  AQAYEPARDAKHT: "payment.aqayepardakht.pin",
+  TOROBPAY: "payment.torobpay.credentials",
+};
+
+/**
+ * Torob Pay (credit / installment purchase): the merchant receives FOUR values from Torob Pay (client id and secret for the Basic header
+ * of the token call, and a username and password for its body). They are kept together in one store secret, as compact JSON.
+ */
+export interface TorobPayCredentials {
+  clientId: string;
+  clientSecret: string;
+  username: string;
+  password: string;
+}
+const TOROBPAY_FIELD_RE = /^[\x21-\x7E]{1,256}$/; // printable ASCII, no spaces
+const TOROBPAY_ID_RE = /^[^:\s]{1,256}$/; // the client id sits before the ":" of the Basic header
+/** The four Torob Pay values from the stored secret, or null when it is not a well-formed set. */
+export function parseTorobPayCredentials(v: string): TorobPayCredentials | null {
+  let o: unknown;
+  try {
+    o = JSON.parse(v);
+  } catch {
+    return null;
+  }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const r = o as Record<string, unknown>;
+  const keys = Object.keys(r).sort().join(",");
+  if (keys !== "clientId,clientSecret,password,username") return null;
+  const { clientId, clientSecret, username, password } = r;
+  if (typeof clientId !== "string" || typeof clientSecret !== "string" || typeof username !== "string" || typeof password !== "string") return null;
+  if (!TOROBPAY_ID_RE.test(clientId) || !TOROBPAY_FIELD_RE.test(clientId) || !TOROBPAY_FIELD_RE.test(clientSecret) || !TOROBPAY_FIELD_RE.test(username) || !TOROBPAY_FIELD_RE.test(password)) return null;
+  return { clientId, clientSecret, username, password };
+}
+/** The stored form of a Torob Pay credential set (fixed key order, so the same four values always give the same secret). */
+export const torobPayCredentialSecret = (c: TorobPayCredentials) =>
+  JSON.stringify({ clientId: c.clientId.trim(), clientSecret: c.clientSecret.trim(), username: c.username.trim(), password: c.password.trim() });
+
 /** The shape of each gateway's credential: a Zarinpal merchant id (UUID); an Aghaye Pardakht gateway pin (letters and digits). */
-export const GATEWAY_CREDENTIAL_RE: Readonly<Record<Gateway, RegExp>> = {
+export const GATEWAY_CREDENTIAL_RE: Readonly<Record<Exclude<Gateway, "TOROBPAY">, RegExp>> = {
   ZARINPAL: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
   AQAYEPARDAKHT: /^(?!sandbox$)[0-9A-Za-z]{8,64}$/i,
 };
+/** Whether a stored credential is well-formed for its gateway. */
+export const gatewayCredentialValid = (g: Gateway, v: string): boolean => (g === "TOROBPAY" ? parseTorobPayCredentials(v) !== null : GATEWAY_CREDENTIAL_RE[g].test(v));
+/** Gateways that have no sandbox of their own (Torob Pay): their payments are always real, whatever the platform's sandbox setting. */
+export const GATEWAY_HAS_SANDBOX: Readonly<Record<Gateway, boolean>> = { ZARINPAL: true, AQAYEPARDAKHT: true, TOROBPAY: false };
 /**
  * Whether the gateway returns a payment that is never verified to the buyer by itself (Zarinpal with auto_verify=false does). For a gateway
  * that does not (or does not document it: Aghaye Pardakht), an attempt is never closed unverified: it is verified even on an order that is
  * no longer payable (captured money becomes REFUND_REQUIRED for the merchant) until UNVERIFIED_ATTEMPT_TTL_HOURS after it was opened.
  */
-export const GATEWAY_AUTO_REFUNDS: Readonly<Record<Gateway, boolean>> = { ZARINPAL: true, AQAYEPARDAKHT: false };
+export const GATEWAY_AUTO_REFUNDS: Readonly<Record<Gateway, boolean>> = { ZARINPAL: true, AQAYEPARDAKHT: false, TOROBPAY: true }; // Torob Pay: unverified after 10 minutes -> FAILED, money back
 export const UNVERIFIED_ATTEMPT_TTL_HOURS = 24;
-/** A payment session id at each gateway (Zarinpal: authority; Aghaye Pardakht: transid). */
-export const GATEWAY_REF_RE: Readonly<Record<Gateway, RegExp>> = { ZARINPAL: /^[AS][0-9A-Za-z]{35}$/, AQAYEPARDAKHT: /^[0-9A-Za-z]{6,40}$/ };
+/**
+ * What the buyer's return from each gateway carries to find the payment by (Zarinpal: authority; Aghaye Pardakht: transid; Torob Pay:
+ * OUR attempt id, sent to it as transactionId; its own paymentToken never travels through the browser).
+ */
+export const GATEWAY_REF_RE: Readonly<Record<Gateway, RegExp>> = { ZARINPAL: /^[AS][0-9A-Za-z]{35}$/, AQAYEPARDAKHT: /^[0-9A-Za-z]{6,40}$/, TOROBPAY: /^[0-9a-f]{24}$/ };
+/** Torob Pay's own payment token (the attempt's stored authority): its documentation gives no shape, so only a safe, bounded one is kept. */
+export const TOROBPAY_TOKEN_RE = /^[A-Za-z0-9._~+/=-]{6,255}$/;
 /** Paid before the order is placed (the order waits AWAITING_PAYMENT until then). */
 export const isPrepaid = (m: PaymentMethod) => m !== "COD";
 
@@ -92,7 +146,7 @@ export const ZARINPAL_MERCHANT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 /** The store secret that holds the store's own Zarinpal merchant id (phase 2.4 envelope encryption). */
 export const ZARINPAL_MERCHANT_SECRET = "payment.zarinpal.merchant_id";
 
-export const PAYMENT_STATUSES = ["CREATED", "VERIFYING", "PAID", "FAILED", "EXPIRED", "REFUND_REQUIRED"] as const;
+export const PAYMENT_STATUSES = ["CREATED", "VERIFYING", "PAID", "FAILED", "EXPIRED", "REFUND_REQUIRED", "REFUNDED"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const PAYMENT_STATUS_LABELS: Readonly<Record<PaymentStatus, string>> = {
   CREATED: "در انتظار پرداخت",
@@ -101,11 +155,13 @@ export const PAYMENT_STATUS_LABELS: Readonly<Record<PaymentStatus, string>> = {
   FAILED: "ناموفق",
   EXPIRED: "منقضی‌شده",
   REFUND_REQUIRED: "پرداخت‌شده روی سفارشِ بسته — مبلغ را به خریدار برگردانید",
+  REFUNDED: "لغو شد و درگاه مبلغ را به خریدار برگرداند",
 };
 
 /**
  * The buyer's return from a gateway, as the return page forwards it. Zarinpal: Authority + Status OK|NOK; Aghaye Pardakht: transid +
- * status 1|0 (normalised here to OK|NOK). The status only decides whether a server-side verify is attempted; it proves nothing.
+ * status 1|0 (normalised here to OK|NOK); Torob Pay: transactionId + state OK|FAILED (sent here as OK|NOK). The status only decides
+ * whether a server-side verify is attempted; it proves nothing.
  */
 export const verifyPaymentSchema = z
   .object({

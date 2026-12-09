@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PROVINCES } from "@store-builder/shared/modules/checkout/provinces";
 import { LINE_PROBLEM_MESSAGES } from "@store-builder/shared/modules/checkout/checkout";
-import { GATEWAY_LABELS, type Gateway } from "@store-builder/shared/modules/orders/orders";
+import { GATEWAYS, GATEWAY_LABELS, GATEWAY_TOMAN_RANGE, type Gateway } from "@store-builder/shared/modules/orders/orders";
 import { ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { OrderNotReadyError } from "@store-builder/shared/modules/orders/errors";
 import { goToGateway, me, myAddresses, payOrder, paymentMethods, placeOrder, problemText, quote, saveAddress, type CheckoutSummary, type CustomerProfile, type SavedAddress } from "@/client/shop";
@@ -24,7 +24,14 @@ const BLOCKERS: Record<string, string> = {
 
 /** The shopper's choice: cash on delivery, card-to-card, or one of the store's online gateways (D35c-1). */
 type Method = "COD" | "CARD_TRANSFER" | Gateway;
-const isGateway = (m: Method): m is Gateway => m === "ZARINPAL" || m === "AQAYEPARDAKHT";
+const isGateway = (m: Method): m is Gateway => (GATEWAYS as readonly string[]).includes(m);
+/** What each gateway's option says (Torob Pay is a credit purchase, paid in installments). */
+const GATEWAY_HINT: Readonly<Record<Gateway, string>> = {
+  ZARINPAL: "با همه‌ی کارت‌های بانکی عضو شتاب",
+  AQAYEPARDAKHT: "با همه‌ی کارت‌های بانکی عضو شتاب",
+  TOROBPAY: "خرید اعتباری و پرداخت قسطی با اعتبار ترب‌پی",
+};
+const OPTION_TITLE: Readonly<Record<Gateway, string>> = { ZARINPAL: "پرداخت اینترنتی — ", AQAYEPARDAKHT: "پرداخت اینترنتی — ", TOROBPAY: "" };
 type Address = { recipientName: string; phone: string; province: string; city: string; line: string; postalCode: string };
 const EMPTY: Address = { recipientName: "", phone: "", province: "", city: "", line: "", postalCode: "" };
 const FIELDS: { key: keyof Address; label: string; autoComplete: string; inputMode?: "numeric" | "tel" }[] = [
@@ -70,7 +77,8 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
     paymentMethods().then((m) => {
       setGateways(m.gateways);
       setCardTransfer(m.cardTransfer);
-      if (m.gateways.length) setMethod(m.gateways[0]!);
+      const first = m.gateways.find((g) => g !== "TOROBPAY") ?? m.gateways[0]; // a card gateway first; credit is the shopper's choice
+      if (first) setMethod(first);
     }).catch(() => undefined);
     me().then((c) => {
       if (!c) return;
@@ -289,12 +297,20 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
               {gateways.length > 0 || cardTransfer ? (
                 <fieldset className={s.options}>
                   <legend className={s.muted}>روش پرداخت</legend>
-                  {gateways.map((g) => (
-                    <label key={g} className={s.option}>
-                      <input type="radio" name="payment" checked={method === g} onChange={() => pickMethod(g)} disabled={busy} />
-                      <span><strong>پرداخت اینترنتی — {GATEWAY_LABELS[g]}</strong> — با همه‌ی کارت‌های بانکی عضو شتاب</span>
-                    </label>
-                  ))}
+                  {gateways.map((g) => {
+                    // Each gateway takes its own range of amounts (Torob Pay: 20,000 to 100,000,000 toman): outside it, it is not offered.
+                    const total = summary?.total ?? 0;
+                    const fits = total === 0 || (total >= GATEWAY_TOMAN_RANGE[g][0] && total <= GATEWAY_TOMAN_RANGE[g][1]);
+                    if (!fits && method !== g) return null;
+                    return (
+                      <label key={g} className={s.option} data-testid={`pay-${g.toLowerCase()}`}>
+                        <input type="radio" name="payment" checked={method === g} onChange={() => pickMethod(g)} disabled={busy || !fits} />
+                        <span>
+                          <strong>{OPTION_TITLE[g]}{GATEWAY_LABELS[g]}</strong> — {fits ? GATEWAY_HINT[g] : "برای مبلغ این سفارش در دسترس نیست؛ روش دیگری را انتخاب کنید"}
+                        </span>
+                      </label>
+                    );
+                  })}
                   {cardTransfer && (
                     <label className={s.option}>
                       <input type="radio" name="payment" checked={method === "CARD_TRANSFER"} onChange={() => pickMethod("CARD_TRANSFER")} disabled={busy} />

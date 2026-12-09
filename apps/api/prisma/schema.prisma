@@ -841,6 +841,8 @@ enum PaymentStatus {
   EXPIRED
   /// Verified money on an order that was no longer payable (paid by another attempt, or a lost verify answer): the merchant must refund it.
   REFUND_REQUIRED
+  /// Phase 7 (Torob Pay): a paid credit purchase the merchant cancelled, cancelled at the gateway too (money and installments back).
+  REFUNDED
 }
 
 enum OrderActor {
@@ -888,7 +890,7 @@ model Order {
   /// Phase 5.1: the discount code used (snapshot) and the whole discount in toman (items + shipping); total already reflects it.
   discountCode     String?            @db.VarChar(32)
   discountAmount   BigInt             @default(0)
-  /// D35c-1: the online gateway the shopper chose (ONLINE orders only): ZARINPAL | AQAYEPARDAKHT.
+  /// D35c-1: the online gateway the shopper chose (ONLINE orders only): ZARINPAL | AQAYEPARDAKHT | TOROBPAY.
   paymentGateway   String?            @db.VarChar(20)
   /// Phase 3.5: an online order not paid by then expires (stock back). Null for cash on delivery.
   paymentDeadline  DateTime?
@@ -965,7 +967,8 @@ model Payment {
   orderId             String
   provider            String        @db.VarChar(20)
   sandbox             Boolean
-  authority           String        @unique @db.VarChar(40)
+  /// Zarinpal authority, Aghaye Pardakht transid, Torob Pay paymentToken (up to 255).
+  authority           String        @unique @db.VarChar(255)
   amountRial          BigInt
   status              PaymentStatus @default(CREATED)
   /// When VERIFYING began (a verification interrupted for long is resumed by the reconciliation job).

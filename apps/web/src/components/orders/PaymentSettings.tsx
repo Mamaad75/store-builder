@@ -8,12 +8,12 @@ import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { GATEWAY_CREDENTIAL_RE, GATEWAY_LABELS, type Gateway } from "@store-builder/shared/modules/orders/orders";
+import { GATEWAY_CREDENTIAL_RE, GATEWAY_LABELS, parseTorobPayCredentials, torobPayCredentialSecret, type Gateway } from "@store-builder/shared/modules/orders/orders";
 import { deleteGatewayCredential, getPaymentSettings, setGatewayCredential, type PaymentSettingsView } from "@/client/api";
 import { failText } from "./labels";
 
 /** What each gateway calls its credential and where the merchant finds it. */
-const CREDENTIAL: Record<Gateway, { label: string; where: string; shape: string; caseSensitive: boolean }> = {
+const CREDENTIAL: Record<Exclude<Gateway, "TOROBPAY">, { label: string; where: string; shape: string; caseSensitive: boolean }> = {
   ZARINPAL: { label: "مرچنت‌کد (۳۶ نویسه)", where: "پنل زرین‌پال، بخش «درگاه‌های پرداخت»", shape: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", caseSensitive: false },
   AQAYEPARDAKHT: { label: "پین درگاه", where: "پنل آقای پرداخت، بخش «درگاه‌های پرداخت»", shape: "حروف انگلیسی و عدد، دست‌کم ۸ نویسه", caseSensitive: true },
 };
@@ -38,14 +38,18 @@ export default function PaymentSettings({ storeId }: { storeId: string }) {
       {view.sandbox && <Alert severity="warning">پلتفرم در حالت آزمایشی (سندباکس) است: پرداخت واقعی انجام نمی‌شود.</Alert>}
       {!view.secretsReady && <Alert severity="warning">ذخیره‌ی امن کلیدها روی این سرور پیکربندی نشده است؛ فعلاً ثبت کد درگاه ممکن نیست.</Alert>}
       <Typography variant="body2" color="text.secondary">اگر چند درگاه فعال باشد، خریدار در صفحه‌ی خرید یکی را انتخاب می‌کند.</Typography>
-      {view.gateways.map((g) => (
-        <GatewayCard key={g.gateway} storeId={storeId} g={g} secretsReady={view.secretsReady} onChange={load} />
-      ))}
+      {view.gateways.map((g) =>
+        g.gateway === "TOROBPAY" ? (
+          <TorobPayCard key={g.gateway} storeId={storeId} g={g} secretsReady={view.secretsReady} sandbox={view.sandbox} onChange={load} />
+        ) : (
+          <GatewayCard key={g.gateway} storeId={storeId} g={{ ...g, gateway: g.gateway }} secretsReady={view.secretsReady} onChange={load} />
+        ),
+      )}
     </Box>
   );
 }
 
-function GatewayCard({ storeId, g, secretsReady, onChange }: { storeId: string; g: GatewayState; secretsReady: boolean; onChange: () => Promise<unknown> }) {
+function GatewayCard({ storeId, g, secretsReady, onChange }: { storeId: string; g: GatewayState & { gateway: Exclude<Gateway, "TOROBPAY"> }; secretsReady: boolean; onChange: () => Promise<unknown> }) {
   const c = CREDENTIAL[g.gateway];
   const name = GATEWAY_LABELS[g.gateway];
   const [value, setValue] = useState("");
@@ -110,6 +114,104 @@ function GatewayCard({ storeId, g, secretsReady, onChange }: { storeId: string; 
       </Box>
       <Typography variant="body2">
         دامنه‌ی ثبت‌شده‌ی درگاه باید این باشد: {domain ? <Box component="span" dir="ltr" sx={{ fontFamily: "monospace", fontWeight: 700 }}>{domain}</Box> : "فروشگاه هنوز نشانی ندارد."}
+      </Typography>
+    </Paper>
+  );
+}
+
+const TOROBPAY_FIELDS = [
+  { key: "clientId", label: "Client ID" },
+  { key: "clientSecret", label: "Client Secret" },
+  { key: "username", label: "نام کاربری (Username)" },
+  { key: "password", label: "رمز عبور (Password)" },
+] as const;
+type TorobPayForm = Record<(typeof TOROBPAY_FIELDS)[number]["key"], string>;
+const EMPTY_TOROBPAY: TorobPayForm = { clientId: "", clientSecret: "", username: "", password: "" };
+
+/**
+ * Torob Pay (credit / installment purchase): the four values Torob Pay gives the merchant after its contract, stored together as one
+ * encrypted secret (write-only, never shown again). Torob Pay has no sandbox: it is never offered while the platform is in sandbox mode.
+ */
+function TorobPayCard({ storeId, g, secretsReady, sandbox, onChange }: { storeId: string; g: GatewayState; secretsReady: boolean; sandbox: boolean; onChange: () => Promise<unknown> }) {
+  const name = GATEWAY_LABELS.TOROBPAY;
+  const [form, setForm] = useState<TorobPayForm>(EMPTY_TOROBPAY);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const secret = torobPayCredentialSecret(form);
+  const valid = parseTorobPayCredentials(secret) !== null;
+  const typed = Object.values(form).some((v) => v.trim().length > 0);
+  const domain = g.callbackUrl ? new URL(g.callbackUrl).host : null;
+
+  async function act(f: () => Promise<unknown>, ok: string) {
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    try {
+      await f();
+      setForm(EMPTY_TOROBPAY);
+      setDone(ok);
+      await onChange();
+    } catch (e) {
+      setError(failText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Paper variant="outlined" sx={{ p: 2, display: "grid", gap: 1.5 }} data-testid="torobpay-card">
+      <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+        <Typography sx={{ fontWeight: 700 }}>{name}</Typography>
+        {g.active ? <Chip size="small" color="success" label="فعال" /> : <Chip size="small" label="غیرفعال" />}
+      </Box>
+      <Typography variant="body2" color="text.secondary">
+        خریدار با اعتبار ترب‌پی خرید می‌کند و مبلغ را قسطی به ترب‌پی می‌پردازد؛ شما مبلغ سفارش را از ترب‌پی می‌گیرید. برای سفارش‌های ۲۰ هزار تا ۱۰۰ میلیون تومان، و فقط وقتی ترب‌پی خرید را برای آن مبلغ مجاز بداند، به خریدار نمایش داده می‌شود.
+      </Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {done && <Alert severity="success">{done}</Alert>}
+      {!g.platformEnabled && <Alert severity="info">پرداخت با ترب‌پی هنوز از طرف پلتفرم فعال نشده است. می‌توانید اطلاعات اتصال را از همین حالا ثبت کنید.</Alert>}
+      {sandbox && <Alert severity="info">ترب‌پی محیط آزمایشی ندارد؛ تا وقتی پلتفرم در حالت آزمایشی است به خریداران نمایش داده نمی‌شود.</Alert>}
+      {g.configured && !g.valid && <Alert severity="error">اطلاعات ثبت‌شده‌ی ترب‌پی کامل یا معتبر نیست. هر چهار مقدار را دوباره وارد کنید.</Alert>}
+      <Typography variant="body2" color="text.secondary">
+        {g.configured
+          ? "اطلاعات اتصال ثبت شده است (برای امنیت نمایش داده نمی‌شود). برای تغییر، هر چهار مقدار جدید را وارد کنید."
+          : "پس از عقد قرارداد با ترب‌پی، این چهار مقدار را از ترب‌پی دریافت می‌کنید و این‌جا وارد می‌کنید."}
+      </Typography>
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+        {TOROBPAY_FIELDS.map((f) => (
+          <TextField
+            key={f.key}
+            label={f.label}
+            value={form[f.key]}
+            onChange={(e) => setForm((x) => ({ ...x, [f.key]: e.target.value }))}
+            type={f.key === "clientSecret" || f.key === "password" ? "password" : "text"}
+            slotProps={{ htmlInput: { dir: "ltr", maxLength: 256, autoComplete: "off", spellCheck: false, "data-testid": `torobpay-${f.key}` } }}
+            size="small"
+            disabled={!secretsReady}
+          />
+        ))}
+      </Box>
+      {typed && !valid && <Typography variant="body2" color="error">هر چهار مقدار لازم است (حروف و نمادهای انگلیسی، بدون فاصله).</Typography>}
+      <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+        <Button variant="contained" disabled={busy || !valid || !secretsReady} onClick={() => act(() => setGatewayCredential(storeId, "TOROBPAY", secret), "اطلاعات اتصال ترب‌پی ذخیره شد.")} data-testid="torobpay-save">ذخیره</Button>
+        {g.configured && (
+          <Button
+            variant="outlined"
+            color="error"
+            disabled={busy}
+            onClick={() => window.confirm("اطلاعات اتصال ترب‌پی حذف شود؟ خرید اقساطی با ترب‌پی خاموش می‌شود.") && act(() => deleteGatewayCredential(storeId, "TOROBPAY"), "اطلاعات ترب‌پی حذف شد؛ این درگاه خاموش است.")}
+          >
+            حذف
+          </Button>
+        )}
+      </Box>
+      <Typography variant="body2">
+        نشانی بازگشت خریدار از ترب‌پی (اگر ترب‌پی خواست، همین را اعلام کنید):{" "}
+        {g.callbackUrl ? <Box component="span" dir="ltr" sx={{ fontFamily: "monospace", fontWeight: 700, wordBreak: "break-all" }}>{g.callbackUrl}</Box> : domain ?? "فروشگاه هنوز نشانی ندارد."}
+      </Typography>
+      <Typography variant="body2" color="text.secondary">
+        اگر سفارشی را که با ترب‌پی پرداخت شده لغو کنید، خرید در ترب‌پی هم لغو می‌شود و مبلغ و اقساط به خریدار برمی‌گردد.
       </Typography>
     </Paper>
   );

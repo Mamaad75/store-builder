@@ -89,7 +89,7 @@ describe("platform settings (phase 3.1)", () => {
     expect(m.audit).toEqual(["security.sandbox_refused:payment"]);
     // Everything else about payments still works in production.
     await prod.update("admin1", "payment", { zarinpalEnabled: true, aqayepardakhtEnabled: false, sandbox: false });
-    expect((await prod.settings()).payment).toEqual({ zarinpalEnabled: true, aqayepardakhtEnabled: false, sandbox: false });
+    expect((await prod.settings()).payment).toEqual({ zarinpalEnabled: true, aqayepardakhtEnabled: false, torobpayEnabled: false, sandbox: false });
     // Staging, test and development may switch it on.
     const staging = new PlatformSettingsService(memory().repo, cipher, true);
     expect((await staging.update("admin1", "payment", { zarinpalEnabled: true, aqayepardakhtEnabled: false, sandbox: true })).payment.sandbox).toBe(true);

@@ -4,7 +4,7 @@ import { db } from "../../../lib/db.js";
 import { recordEvent } from "../../../platform/outbox/outbox.js";
 import { restockReservationInTx } from "../../inventory/inventory.api.js";
 import { releaseDiscountInTx } from "../../discounts/discounts.api.js";
-import type { ClaimResult, OrderForPayment, PaymentAttempt, PaymentStore } from "../application/ports.js";
+import type { ClaimResult, OrderForPayment, PaymentAttempt, PaymentOrderDetails, PaymentStore } from "../application/ports.js";
 
 // Phase 3.5 (D35-1): the Payment table. Lock order everywhere: the Order row first, then its Payment rows (as orders do with stock rows).
 
@@ -76,6 +76,55 @@ export class PrismaPaymentStore implements PaymentStore {
   async byAuthority(storeId: string, authority: string) {
     const r = await db.payment.findFirst({ where: { storeId, authority }, select: attemptSelect });
     return r ? toAttempt(r) : null;
+  }
+
+  async byId(storeId: string, id: string) {
+    const r = await db.payment.findFirst({ where: { storeId, id }, select: attemptSelect });
+    return r ? toAttempt(r) : null;
+  }
+
+  async paidAttempt(storeId: string, orderId: string) {
+    const r = await db.payment.findFirst({ where: { storeId, orderId, status: "PAID" }, select: attemptSelect });
+    return r ? toAttempt(r) : null;
+  }
+
+  async markCancelled(attemptId: string, status: "REFUNDED" | "REFUND_REQUIRED") {
+    await db.payment.updateMany({ where: { id: attemptId, status: "PAID" }, data: { status } });
+  }
+
+  async orderDetails(storeId: string, orderId: string): Promise<PaymentOrderDetails | null> {
+    const o = await db.order.findFirst({
+      where: { storeId, id: orderId },
+      select: {
+        recipientName: true, phone: true, province: true, city: true, addressLine: true, postalCode: true, shippingCost: true, discountAmount: true,
+        items: { orderBy: { position: "asc" }, select: { id: true, productId: true, name: true, variantLabel: true, unitPrice: true, quantity: true, lineTotal: true } },
+      },
+    });
+    if (!o) return null;
+    // The product's category now (a snapshot is not kept); a product without one (or deleted since) is "other".
+    const products = await db.product.findMany({
+      where: { storeId, id: { in: [...new Set(o.items.map((i) => i.productId))] } },
+      select: { id: true, category: { select: { name: true } } },
+    });
+    const cat = new Map(products.map((p) => [p.id, p.category?.name ?? null]));
+    return {
+      items: o.items.map((i) => ({
+        id: i.id,
+        name: i.variantLabel ? `${i.name} - ${i.variantLabel}` : i.name,
+        quantity: i.quantity,
+        unitRial: i.unitPrice * 10,
+        lineRial: Number(i.lineTotal) * 10,
+        category: cat.get(i.productId) ?? "سایر",
+      })),
+      shippingRial: Number(o.shippingCost) * 10,
+      discountRial: Number(o.discountAmount) * 10,
+      recipientName: o.recipientName,
+      phone: o.phone,
+      province: o.province,
+      city: o.city,
+      address: o.addressLine,
+      postalCode: o.postalCode,
+    };
   }
 
   async claim(storeId: string, authority: string, now: Date, staleBefore: Date, force = false): Promise<ClaimResult> {

@@ -548,3 +548,47 @@ Marketplaces and shopping search engines a store can send its products to. Torob
 * **Effect on Torob:** the generator tag and the product API both check the connection: a store not connected answers Torob an empty list (still 401 for a bad token) and has no tag.
 * **Registration on Torob is the merchant's own step** (Torob support, 2026-12-08): Torob reads nothing from a store whose owner has not registered it on Torob, and the platform cannot register it for them. The Torob card lists the three steps (connect here, register on Torob's page https://torob.com/sell/register/ (a button, new tab) with the store's address, Torob then reads the products by itself) with a copy button for the address. An automatic registration flow (redirect to Torob and back) is not offered by Torob for this platform.
 * **Panel:** «کانال‌های فروش» in the sidebar group «محصولات و فروش» (`ChannelsManager`), with a confirmation before connecting or disconnecting.
+
+## Torob Pay: credit / installment purchase (2026-12-09)
+
+Read from Torob Pay's merchant documentation (CPG API v1.3.31). Torob Pay is a third gateway (`TOROBPAY`) next to Zarinpal and Aghaye
+Pardakht; the shopper buys on Torob Pay credit and pays Torob Pay in installments, the store is paid by Torob Pay.
+
+* **Credentials:** after its contract, Torob Pay gives the merchant four values (client id and secret for the Basic header of the token
+  call, username and password for its body). The store's payment settings take the four and store them as ONE encrypted store secret
+  `payment.torobpay.credentials` (compact JSON, `torobPayCredentialSecret`); write-only like every gateway credential. The access token
+  (a JWT valid 1 hour) is cached in memory per credential set for 50 minutes and fetched again once on an authentication error.
+* **Platform switch:** `payment.torobpayEnabled` (off by default). Torob Pay has **no sandbox**: while the platform is in sandbox mode it is
+  not offered at all (`GATEWAY_HAS_SANDBOX`), and its attempts are always recorded `sandbox = false`.
+* **Amounts:** 20,000..100,000,000 toman (200,000..1,000,000,000 rial; error 1011). The checkout hides the option outside the range.
+* **Eligibility:** placing a TOROBPAY order asks `GET /offer/v1/eligible?amount=` first; anything but `eligible: true` (including no
+  answer) refuses the order with `PaymentUnavailableError("not_eligible")` before stock is taken. Torob Pay's documentation asks for the
+  check before the option is SHOWN; the checkout page does not know the final amount until the address and shipping are chosen, so the
+  check runs when the order is placed (decision; revisit if Torob Pay requires it on display).
+* **Request:** `POST /payment/v1/token` with the order's total (`amount`), its discount (`discountAmount`), one cart whose `totalAmount`
+  is items + shipping before the discount (`amount = totalAmount - discountAmount`, checked before sending), each line's UNIT price as
+  `amount` with `count`, the product's current category name (or «سایر»), the address, postal code, recipient, city, province and phone
+  (09xxxxxxxxx). `transactionId` (and `cartId`) is OUR attempt id (24 hex). The answer's `paymentPageUrl` is where the buyer goes: only
+  HTTPS on a `torobpay.com` / `torob.com` host is accepted (server and browser both check). Its `paymentToken` is the attempt's
+  `authority` (`Payment.authority` widened to 255; CHECK `^[A-Za-z0-9._~+/=-]{6,255}$` and attempt id 24 hex).
+* **Return:** Torob Pay POSTs a form (`transactionId`, `state` OK|FAILED, `amount`) to `/checkout/payment/return/torobpay` on the store's
+  host. The web proxy answers that POST with a 303 to the GET page of the same address carrying only `transactionId` and `state`
+  (`apps/web/src/lib/shop/torobpay-return.ts`); the GET is a top-level navigation, so the SameSite=Lax return-key cookie goes with it.
+  The page posts `{gateway: TOROBPAY, authority: <attempt id>, status: OK|NOK}` to the usual verify route, which finds the attempt BY ITS
+  ID (the token never passes through the browser).
+* **Verify:** `POST /payment/v1/verify {paymentToken}` then `settle` (best effort: Torob Pay settles by itself after 10 minutes). Error
+  1053 (order not awaiting verification) is resolved through `status`: SETTLE paid, VERIFY settle then paid, PENDING still being paid,
+  REVERT failed. 1005/1007 fail; anything else is unknown (checked again by the reconciler). Torob Pay has no status call that tells
+  "paid, awaiting verify" from "not paid yet" (both are PENDING), so it has no `inquiry`: the reconciler verifies directly, harmless when
+  unpaid. An attempt NOT verified within 10 minutes of payment fails at Torob Pay and the buyer is refunded, so
+  `GATEWAY_AUTO_REFUNDS.TOROBPAY = true`. The reference shown for a paid attempt is our attempt id (the `transactionId` Torob Pay knows).
+* **Cancel:** when the merchant cancels a PAID Torob Pay order, `POST /payment/v1/cancel` is called (within 30 minutes Torob Pay reverses
+  it through Shaparak; later it refunds the installments paid). Success marks the attempt `REFUNDED` (new `PaymentStatus`); a refusal or no
+  answer marks it `REFUND_REQUIRED` so the merchant sees that it is theirs to settle with Torob Pay. The order is cancelled either way.
+* **Not used:** `revert` (an unverified attempt is never verified on a closed order, so Torob Pay fails and refunds it by itself) and
+  `update` (partial refunds; no partial cancel exists in the order flow).
+* **Migration:** `20261225090000_torobpay` (enum value REFUNDED, authority 255, CHECKs for TOROBPAY), with `down.sql`; drilled up -> down
+  -> up on PostgreSQL 16.
+* **Unverified until a real merchant account is used:** the payment page host (the documentation's example is example.com), the meaning
+  of `cartItems.amount` (unit price assumed, as `count` is sent beside it), the phone format, and whether the return POST carries extra
+  fields. The first real purchase should be watched end to end.

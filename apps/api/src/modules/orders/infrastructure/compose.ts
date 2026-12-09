@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { GATEWAY_SECRETS, type Gateway } from "@store-builder/shared/modules/orders/orders";
+import { GATEWAY_SECRETS, parseTorobPayCredentials, torobPayCredentialSecret, type Gateway } from "@store-builder/shared/modules/orders/orders";
 import { PaymentUnavailableError } from "@store-builder/shared/modules/orders/errors";
 import { rateLimitKey } from "../../../lib/rate-limit.js";
 import { createCheckoutService } from "../../checkout/checkout.api.js";
@@ -16,6 +16,7 @@ import { orderTokens } from "./tokens.js";
 import { ZarinpalGateway } from "./zarinpal.js";
 import { effectiveSandbox, type AppEnv } from "../../../config/env.js";
 import { AqayePardakhtGateway } from "./aqayepardakht.js";
+import { TorobPayGateway } from "./torobpay.js";
 
 interface RateLimiterLike {
   consume(key: string, rule: { limit: number; windowSeconds: number }): Promise<{ allowed: boolean; retryAfterSeconds: number }>;
@@ -27,7 +28,7 @@ const limiterOf = (o: RateLimiterLike): Limiter => ({ consume: (key, rule) => o.
 
 /** What online payment reads from elsewhere: the platform settings (switch, sandbox) and the store's secret (its merchant id). */
 export interface PaymentSources {
-  paymentSettings(): Promise<{ zarinpalEnabled: boolean; aqayepardakhtEnabled: boolean; sandbox: boolean }>;
+  paymentSettings(): Promise<{ zarinpalEnabled: boolean; aqayepardakhtEnabled: boolean; torobpayEnabled: boolean; sandbox: boolean }>;
   reveal(storeId: string, name: string): Promise<string | null>;
   secretsReady(): boolean;
 }
@@ -46,12 +47,14 @@ export function createPaymentsService(o: {
   devBaseUrl?: string;
   /** Development only: a local fake Aghaye Pardakht. */
   devAqayeBaseUrl?: string;
+  /** Development only: a local fake Torob Pay. */
+  devTorobPayBaseUrl?: string;
 }): PaymentsService {
   const config: PaymentConfig = {
     // Read on every use (one small row): switching payments off or to sandbox applies at once, also to sessions being opened.
     platform: async () => {
       const p = await o.sources.paymentSettings();
-      return { enabled: { ZARINPAL: p.zarinpalEnabled, AQAYEPARDAKHT: p.aqayepardakhtEnabled }, sandbox: effectiveSandbox(p.sandbox, o.appEnv) };
+      return { enabled: { ZARINPAL: p.zarinpalEnabled, AQAYEPARDAKHT: p.aqayepardakhtEnabled, TOROBPAY: p.torobpayEnabled }, sandbox: effectiveSandbox(p.sandbox, o.appEnv) };
     },
     secretsReady: () => o.sources.secretsReady(),
     fingerprint: (g, id) => sha256(g === "ZARINPAL" ? id.trim().toLowerCase() : id.trim()), // the pin is case-sensitive (review D35c-1)
@@ -62,7 +65,12 @@ export function createPaymentsService(o: {
     hashReturnKey: (key) => (/^[A-Za-z0-9_-]{43}$/.test(key) ? sha256(key) : null),
     credential: async (storeId, g) => {
       const v = (await o.sources.reveal(storeId, GATEWAY_SECRETS[g]))?.trim() ?? null;
-      return v === null ? null : g === "ZARINPAL" ? v.toLowerCase() : v; // Zarinpal ids are case-insensitive UUIDs; pins are kept as typed
+      if (v === null) return null;
+      if (g === "TOROBPAY") {
+        const c = parseTorobPayCredentials(v);
+        return c ? torobPayCredentialSecret(c) : v; // one canonical form (the fingerprint compares it); a malformed value stays invalid
+      }
+      return g === "ZARINPAL" ? v.toLowerCase() : v; // Zarinpal ids are case-insensitive UUIDs; pins are kept as typed
     },
   };
   const fakes: Partial<Record<Gateway, PaymentGateway>> =
@@ -70,9 +78,11 @@ export function createPaymentsService(o: {
   const gateways: Record<Gateway, PaymentGateway> = {
     ZARINPAL: fakes.ZARINPAL ?? new ZarinpalGateway(o.devBaseUrl ? { baseUrlOverride: o.devBaseUrl } : {}),
     AQAYEPARDAKHT: fakes.AQAYEPARDAKHT ?? new AqayePardakhtGateway(o.devAqayeBaseUrl ? { baseUrlOverride: o.devAqayeBaseUrl } : {}),
+    TOROBPAY: fakes.TOROBPAY ?? new TorobPayGateway(o.devTorobPayBaseUrl ? { baseUrlOverride: o.devTorobPayBaseUrl } : {}),
   };
   // Each gateway returns to its own page of the store (the return carries different parameters).
-  const returnPath: Record<Gateway, string> = { ZARINPAL: "/checkout/payment/return", AQAYEPARDAKHT: "/checkout/payment/return/aqayepardakht" };
+  // Torob Pay comes back with a form POST: the store's proxy answers it with a redirect to the GET page of the same address.
+  const returnPath: Record<Gateway, string> = { ZARINPAL: "/checkout/payment/return", AQAYEPARDAKHT: "/checkout/payment/return/aqayepardakht", TOROBPAY: "/checkout/payment/return/torobpay" };
   return new PaymentsService(
     new PrismaPaymentStore(), gateways, config, orderTokens(o.authSecret), limiterOf(o.limiter),
     async (label, g) => `${await o.storeOrigin(label)}${returnPath[g]}`, newId,
@@ -104,6 +114,7 @@ export function createOrdersService(o: { authSecret: string; limiter: RateLimite
         return o.payments.assertCanPay(storeId, total, gateway ?? "ZARINPAL");
       },
       transferInfo: (storeId, order) => (o.transfers ? o.transfers.shopperInfo(storeId, order) : Promise.resolve(null)),
+      afterCancel: async (storeId, orderId) => void (o.payments ? await o.payments.cancelPaid(storeId, orderId) : null),
     },
   );
 }

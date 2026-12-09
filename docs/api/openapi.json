@@ -9106,7 +9106,8 @@
                                 "type": "string",
                                 "enum": [
                                   "ZARINPAL",
-                                  "AQAYEPARDAKHT"
+                                  "AQAYEPARDAKHT",
+                                  "TOROBPAY"
                                 ]
                               },
                               {
@@ -9569,7 +9570,8 @@
                           "type": "string",
                           "enum": [
                             "ZARINPAL",
-                            "AQAYEPARDAKHT"
+                            "AQAYEPARDAKHT",
+                            "TOROBPAY"
                           ]
                         },
                         {
@@ -9928,7 +9930,8 @@
                           "PAID",
                           "FAILED",
                           "EXPIRED",
-                          "REFUND_REQUIRED"
+                          "REFUND_REQUIRED",
+                          "REFUNDED"
                         ]
                       },
                       "refId": {
@@ -10540,7 +10543,8 @@
                               "type": "string",
                               "enum": [
                                 "ZARINPAL",
-                                "AQAYEPARDAKHT"
+                                "AQAYEPARDAKHT",
+                                "TOROBPAY"
                               ]
                             },
                             {
@@ -11031,7 +11035,8 @@
                           "type": "string",
                           "enum": [
                             "ZARINPAL",
-                            "AQAYEPARDAKHT"
+                            "AQAYEPARDAKHT",
+                            "TOROBPAY"
                           ]
                         },
                         {
@@ -11500,7 +11505,8 @@
                           "type": "string",
                           "enum": [
                             "ZARINPAL",
-                            "AQAYEPARDAKHT"
+                            "AQAYEPARDAKHT",
+                            "TOROBPAY"
                           ]
                         },
                         {
@@ -14611,7 +14617,8 @@
                             "type": "string",
                             "enum": [
                               "ZARINPAL",
-                              "AQAYEPARDAKHT"
+                              "AQAYEPARDAKHT",
+                              "TOROBPAY"
                             ]
                           },
                           "platformEnabled": {
@@ -30575,6 +30582,10 @@
                               "default": false,
                               "type": "boolean"
                             },
+                            "torobpayEnabled": {
+                              "default": false,
+                              "type": "boolean"
+                            },
                             "sandbox": {
                               "type": "boolean"
                             }
@@ -30582,6 +30593,7 @@
                           "required": [
                             "zarinpalEnabled",
                             "aqayepardakhtEnabled",
+                            "torobpayEnabled",
                             "sandbox"
                           ],
                           "additionalProperties": false
@@ -31106,6 +31118,10 @@
                           "default": false,
                           "type": "boolean"
                         },
+                        "torobpayEnabled": {
+                          "default": false,
+                          "type": "boolean"
+                        },
                         "sandbox": {
                           "type": "boolean"
                         }
@@ -31113,6 +31129,7 @@
                       "required": [
                         "zarinpalEnabled",
                         "aqayepardakhtEnabled",
+                        "torobpayEnabled",
                         "sandbox"
                       ],
                       "additionalProperties": false
@@ -35612,7 +35629,8 @@
                     "type": "string",
                     "enum": [
                       "ZARINPAL",
-                      "AQAYEPARDAKHT"
+                      "AQAYEPARDAKHT",
+                      "TOROBPAY"
                     ]
                   },
                   "note": {
@@ -35740,7 +35758,8 @@
                               "type": "string",
                               "enum": [
                                 "ZARINPAL",
-                                "AQAYEPARDAKHT"
+                                "AQAYEPARDAKHT",
+                                "TOROBPAY"
                               ]
                             },
                             {
@@ -36306,7 +36325,8 @@
                               "type": "string",
                               "enum": [
                                 "ZARINPAL",
-                                "AQAYEPARDAKHT"
+                                "AQAYEPARDAKHT",
+                                "TOROBPAY"
                               ]
                             },
                             {
@@ -36867,7 +36887,8 @@
                               "type": "string",
                               "enum": [
                                 "ZARINPAL",
-                                "AQAYEPARDAKHT"
+                                "AQAYEPARDAKHT",
+                                "TOROBPAY"
                               ]
                             },
                             {
@@ -37572,7 +37593,8 @@
                         "type": "string",
                         "enum": [
                           "ZARINPAL",
-                          "AQAYEPARDAKHT"
+                          "AQAYEPARDAKHT",
+                          "TOROBPAY"
                         ]
                       }
                     },
@@ -37677,7 +37699,7 @@
     "/api/v1/store/stores/{label}/checkout/payments/verify": {
       "post": {
         "operationId": "postApiV1StoreStoresLabelCheckoutPaymentsVerify",
-        "summary": "The buyer is back from a gateway (Zarinpal: Authority/Status; Aghaye Pardakht: transid/status): verified server-side",
+        "summary": "The buyer is back from a gateway (Zarinpal: Authority/Status; Aghaye Pardakht: transid/status; Torob Pay: transactionId/state): verified server-side",
         "tags": [
           "store"
         ],
@@ -37704,7 +37726,8 @@
                     "type": "string",
                     "enum": [
                       "ZARINPAL",
-                      "AQAYEPARDAKHT"
+                      "AQAYEPARDAKHT",
+                      "TOROBPAY"
                     ]
                   },
                   "authority": {
@@ -39538,7 +39561,8 @@
                                 "type": "string",
                                 "enum": [
                                   "ZARINPAL",
-                                  "AQAYEPARDAKHT"
+                                  "AQAYEPARDAKHT",
+                                  "TOROBPAY"
                                 ]
                               },
                               {
@@ -40100,7 +40124,8 @@
                               "type": "string",
                               "enum": [
                                 "ZARINPAL",
-                                "AQAYEPARDAKHT"
+                                "AQAYEPARDAKHT",
+                                "TOROBPAY"
                               ]
                             },
                             {
@@ -40661,7 +40686,8 @@
                               "type": "string",
                               "enum": [
                                 "ZARINPAL",
-                                "AQAYEPARDAKHT"
+                                "AQAYEPARDAKHT",
+                                "TOROBPAY"
                               ]
                             },
                             {

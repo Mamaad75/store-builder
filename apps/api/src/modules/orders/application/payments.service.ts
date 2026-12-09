@@ -1,7 +1,8 @@
 import {
   GATEWAYS,
   GATEWAY_AUTO_REFUNDS,
-  GATEWAY_CREDENTIAL_RE,
+  GATEWAY_HAS_SANDBOX,
+  gatewayCredentialValid,
   UNVERIFIED_ATTEMPT_TTL_HOURS,
   GATEWAY_TOMAN_RANGE,
   MAX_PAYMENT_ATTEMPTS,
@@ -71,7 +72,9 @@ export class PaymentsService {
     const p = await this.config.platform();
     if (!p.enabled[g] || !this.gateways[g]) return null;
     const id = await this.config.credential(storeId, g).catch(() => null);
-    return id && GATEWAY_CREDENTIAL_RE[g].test(id) ? { merchantId: id, sandbox: p.sandbox } : null;
+    // A gateway without a sandbox (Torob Pay) is always real: in sandbox mode it is simply not offered.
+    if (p.sandbox && !GATEWAY_HAS_SANDBOX[g]) return null;
+    return id && gatewayCredentialValid(g, id) ? { merchantId: id, sandbox: p.sandbox } : null;
   }
 
   /** The gateways this store can take payments through now (for the checkout page), in a fixed order. */
@@ -83,9 +86,13 @@ export class PaymentsService {
 
   /** Placing an ONLINE order: refused unless the store can take this gateway's payments and the amount is within the gateway's range. */
   async assertCanPay(storeId: string, totalToman: number, g: Gateway = "ZARINPAL"): Promise<void> {
-    if (!(await this.merchant(storeId, g))) throw new PaymentUnavailableError("off");
+    const m = await this.merchant(storeId, g);
+    if (!m) throw new PaymentUnavailableError("off");
     const [min, max] = GATEWAY_TOMAN_RANGE[g];
     if (totalToman < min || totalToman > max) throw new PaymentUnavailableError("amount");
+    // A credit gateway (Torob Pay) is asked whether this purchase may be offered at all (its rule: ask before offering it).
+    const eligible = this.gw(g).eligible;
+    if (eligible && (await eligible.call(this.gw(g), { merchantId: m.merchantId, amountRial: tomanToRial(totalToman) })) !== true) throw new PaymentUnavailableError("not_eligible");
   }
 
   private async limit(key: string, rule: { limit: number; windowSeconds: number }) {
@@ -108,7 +115,10 @@ export class PaymentsService {
     if (o.total < GATEWAY_TOMAN_RANGE[g][0] || o.total > GATEWAY_TOMAN_RANGE[g][1]) throw new PaymentUnavailableError("amount");
     const amountRial = tomanToRial(o.total);
     const attemptId = this.newId();
-    const r = await this.gw(g).request({
+    const gateway = this.gw(g);
+    const details = gateway.needsDetails ? await this.store.orderDetails(storeId, orderId) : null;
+    if (gateway.needsDetails && !details) throw new NotFoundError();
+    const r = await gateway.request({
       sandbox: m.sandbox,
       merchantId: m.merchantId,
       amountRial,
@@ -116,7 +126,9 @@ export class PaymentsService {
       callbackUrl: await this.callbackUrl(label, g),
       orderRef: String(o.number),
       attemptRef: attemptId.slice(0, 8),
+      attemptId,
       mobile: /^\+989\d{9}$/.test(o.phone) ? `0${o.phone.slice(3)}` : /^09\d{9}$/.test(o.phone) ? o.phone : null, // Zarinpal: 09xxxxxxxxx
+      details,
     });
     if (!r.ok) throw new PaymentGatewayError();
     // A Zarinpal authority from the wrong environment would never verify: refuse it now rather than send the buyer to a dead session.
@@ -130,7 +142,7 @@ export class PaymentsService {
     );
     if (recorded === "busy") throw new PaymentNotAllowedError("busy");
     if (recorded !== "ok") throw new PaymentNotAllowedError("closed");
-    return { url: this.gw(g).startUrl(m.sandbox, r.authority), returnKey: rk.key };
+    return { url: r.url ?? gateway.startUrl(m.sandbox, r.authority), returnKey: rk.key };
   }
 
   /**
@@ -146,7 +158,8 @@ export class PaymentsService {
     const q = verifyPaymentSchema.safeParse(body);
     if (!q.success) throw new ValidationError({ authority: ["شناسه‌ی پرداخت نامعتبر است"] });
     await this.limit(`pay-verify:${storeId}:ip:${who.ipKey}`, PAY_VERIFY_RULE);
-    const a = await this.store.byAuthority(storeId, q.data.authority);
+    // Torob Pay's return carries OUR attempt id (its own payment token never passes through the browser).
+    const a = q.data.gateway === "TOROBPAY" ? await this.store.byId(storeId, q.data.authority) : await this.store.byAuthority(storeId, q.data.authority);
     if (!a || a.provider !== q.data.gateway) throw new NotFoundError();
     const o = await this.store.orderForPayment(storeId, a.orderId);
     const keyHash = who.returnKey ? this.config.hashReturnKey(who.returnKey) : null;
@@ -157,7 +170,7 @@ export class PaymentsService {
         a.status === "PAID" ? "paid" : a.status === "REFUND_REQUIRED" ? "refund" : !o || o.status === "EXPIRED" || o.status === "CANCELLED" ? "closed" : o.status === "AWAITING_PAYMENT" ? "failed" : "paid";
       return { outcome, accessToken };
     }
-    return { outcome: await this.verifyAttempt(storeId, q.data.authority), accessToken };
+    return { outcome: await this.verifyAttempt(storeId, a.authority), accessToken };
   }
 
   /** An attempt of a gateway that does not refund unverified payments may be closed unverified only once it is this old. */
@@ -201,7 +214,7 @@ export class PaymentsService {
       await this.store.release(a.id, claimedAt, null, a.verifySentAt?.getTime() === claimedAt.getTime()); // nothing was sent this time
       return "pending";
     }
-    const v = await this.gw(a.provider).verify({ sandbox: a.sandbox, merchantId: m, amountRial: a.amountRial, authority: a.authority });
+    const v = await this.gw(a.provider).verify({ sandbox: a.sandbox, merchantId: m, amountRial: a.amountRial, authority: a.authority, attemptId: a.id });
     if (v.outcome === "paid") {
       const r = await this.store.settlePaid(a.id, claimedAt, { refId: v.refId, cardPan: v.cardPan, fee: v.fee, code: v.code }, this.clock());
       return r === "refund" ? "refund" : r === "placed" ? "paid" : "pending";
@@ -302,17 +315,33 @@ export class PaymentsService {
     const gateways = [];
     for (const g of GATEWAYS) {
       const id = await this.config.credential(storeId, g).catch(() => null);
-      const valid = id !== null && GATEWAY_CREDENTIAL_RE[g].test(id);
+      const valid = id !== null && gatewayCredentialValid(g, id);
       gateways.push({
         gateway: g,
         platformEnabled: p.enabled[g] && Boolean(this.gateways[g]),
         configured: id !== null,
         valid,
-        active: p.enabled[g] && Boolean(this.gateways[g]) && valid,
+        active: p.enabled[g] && Boolean(this.gateways[g]) && valid && (GATEWAY_HAS_SANDBOX[g] || !p.sandbox),
         callbackUrl: label ? await this.callbackUrl(label, g) : null,
       });
     }
     return { sandbox: p.sandbox, secretsReady: this.config.secretsReady(), gateways };
+  }
+
+  /**
+   * The merchant cancelled an order paid by credit (Torob Pay): the purchase is cancelled there too, so the buyer's money and
+   * installments go back. Best effort (the order is cancelled either way): "failed" tells the merchant to cancel it with Torob Pay.
+   * null = nothing to cancel at a gateway (not paid online, or a gateway without a cancel call: the merchant refunds by hand).
+   */
+  async cancelPaid(storeId: string, orderId: string): Promise<"cancelled" | "failed" | null> {
+    const a = await this.store.paidAttempt(storeId, orderId);
+    const cancel = a ? this.gateways[a.provider]?.cancel : undefined;
+    if (!a || !cancel) return null;
+    const m = await this.config.credential(storeId, a.provider).catch(() => null);
+    const r = !m || this.config.fingerprint(a.provider, m) !== a.merchantFingerprint ? "failed" : await cancel.call(this.gateways[a.provider], { merchantId: m, authority: a.authority });
+    // Recorded on the attempt: REFUNDED (returned by the gateway) or REFUND_REQUIRED (the merchant must see to it).
+    await this.store.markCancelled(a.id, r === "cancelled" ? "REFUNDED" : "REFUND_REQUIRED");
+    return r;
   }
 
   /** The attempts of one order (merchant's order page): status, reference and masked card only. */

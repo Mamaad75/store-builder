@@ -16,7 +16,7 @@ function fake(answer: (url: string, body: any) => { status?: number; body: unkno
   }) as unknown as typeof fetch;
   return { gw: new AqayePardakhtGateway({ fetchImpl }), calls };
 }
-const req = (sandbox = false) => ({ sandbox, merchantId: PIN, amountRial: 2_300_000, description: "سفارش ۱۲", callbackUrl: "https://shop.example.com/checkout/payment/return/aqayepardakht", orderRef: "12", attemptRef: "a1b2c3d4", mobile: "09123456789" });
+const req = (sandbox = false) => ({ sandbox, merchantId: PIN, amountRial: 2_300_000, description: "سفارش ۱۲", callbackUrl: "https://shop.example.com/checkout/payment/return/aqayepardakht", orderRef: "12", attemptRef: "a1b2c3d4", attemptId: "a1b2c3d4e5f60718293a4b5c", details: null, mobile: "09123456789" });
 
 describe("Aghaye Pardakht v2 adapter (D35c-1)", () => {
   it("create: fixed host, amount in TOMAN, GET return, invoice id; startpay live and sandbox; sandbox uses the 'sandbox' pin", async () => {

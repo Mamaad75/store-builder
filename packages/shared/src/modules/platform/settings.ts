@@ -50,6 +50,8 @@ export const paymentSettingsSchema = z
     zarinpalEnabled: z.boolean(),
     /** D35c-1: Aghaye Pardakht for the stores' shoppers (each store enters its own gateway pin). Off by default (older values lack it). */
     aqayepardakhtEnabled: z.boolean().default(false),
+    /** Torob Pay (installment / credit purchase) for the stores' shoppers (each store enters its own four values). Off by default. */
+    torobpayEnabled: z.boolean().default(false),
     /** Every payment goes to the gateways' sandboxes (tests, staging). */
     sandbox: z.boolean(),
   })
@@ -108,7 +110,7 @@ export interface PlatformSettings {
 export const PLATFORM_SETTING_DEFAULTS: PlatformSettings = {
   sms: { provider: "kavenegar", customerOtpEnabled: false, otpTemplate: "", orderSms: orderSmsPlatformSchema.parse({}) },
   // D-19 (ADR 0005 §17.2): sandbox off by default; production refuses it in any case (APP_ENV=production).
-  payment: { zarinpalEnabled: false, aqayepardakhtEnabled: false, sandbox: false },
+  payment: { zarinpalEnabled: false, aqayepardakhtEnabled: false, torobpayEnabled: false, sandbox: false },
   ai: { enabled: false, provider: "openai_compatible", baseUrl: "", model: "" },
   rates: { provider: "off", maxAgeHours: 6, jumpPercent: 10, providerUnit: "toman", allowInsecureHttp: false },
   registration: { mode: "invite" },

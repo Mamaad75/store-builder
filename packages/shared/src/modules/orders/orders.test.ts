@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { can } from "../access/permissions.js";
+import { gatewayCredentialValid, parseTorobPayCredentials, torobPayCredentialSecret } from "./orders.js";
 import { AUTHORITY_RE, GATEWAY_CREDENTIAL_RE, GATEWAY_TOMAN_RANGE, MAX_ONLINE_TOMAN, ORDER_STATUSES, ZARINPAL_MERCHANT_ID_RE, canTransition, nextStatuses, orderTransitionSchema, placeOrderSchema, restocksOn, tomanToRial, verifyPaymentSchema } from "./orders.js";
 
 describe("order life cycle", () => {
@@ -80,5 +81,28 @@ describe("online payment helpers (phase 3.5)", () => {
     expect(GATEWAY_TOMAN_RANGE.AQAYEPARDAKHT).toEqual([1_000, 400_000_000]);
     expect(placeOrderSchema.safeParse({ requestKey: "r".repeat(20), shippingMethodId: "m1", paymentMethod: "COD", gateway: "ZARINPAL" }).success).toBe(false);
     expect(placeOrderSchema.safeParse({ requestKey: "r".repeat(20), shippingMethodId: "m1", paymentMethod: "ONLINE", gateway: "AQAYEPARDAKHT" }).success).toBe(true);
+  });
+
+  it("Torob Pay: four credential values as one JSON secret; the return carries our attempt id and OK/NOK; 20,000..100,000,000 toman", () => {
+    const c = { clientId: " id-1 ", clientSecret: "s3cr3t!", username: "user", password: "p@ss" };
+    const secret = torobPayCredentialSecret(c);
+    expect(secret).toBe('{"clientId":"id-1","clientSecret":"s3cr3t!","username":"user","password":"p@ss"}');
+    expect(parseTorobPayCredentials(secret)).toEqual({ clientId: "id-1", clientSecret: "s3cr3t!", username: "user", password: "p@ss" });
+    expect(gatewayCredentialValid("TOROBPAY", secret)).toBe(true);
+    for (const bad of [
+      "not json",
+      "[]",
+      '{"clientId":"a","clientSecret":"b","username":"c"}',
+      '{"clientId":"a","clientSecret":"b","username":"c","password":"d","extra":"e"}',
+      '{"clientId":"a:b","clientSecret":"b","username":"c","password":"d"}', // ":" would split the Basic header
+      '{"clientId":"a","clientSecret":"b b","username":"c","password":"d"}',
+      '{"clientId":"a","clientSecret":"","username":"c","password":"d"}',
+      '{"clientId":"a","clientSecret":1,"username":"c","password":"d"}',
+    ]) expect(gatewayCredentialValid("TOROBPAY", bad)).toBe(false);
+    expect(gatewayCredentialValid("ZARINPAL", secret)).toBe(false);
+    expect(verifyPaymentSchema.parse({ gateway: "TOROBPAY", authority: "a1b2c3d4e5f60718293a4b5c", status: "NOK" })).toEqual({ gateway: "TOROBPAY", authority: "a1b2c3d4e5f60718293a4b5c", status: "NOK" });
+    expect(verifyPaymentSchema.safeParse({ gateway: "TOROBPAY", authority: "abc123xyz", status: "OK" }).success).toBe(false); // their token never travels
+    expect(GATEWAY_TOMAN_RANGE.TOROBPAY).toEqual([20_000, 100_000_000]);
+    expect(placeOrderSchema.safeParse({ requestKey: "r".repeat(20), shippingMethodId: "m1", paymentMethod: "ONLINE", gateway: "TOROBPAY" }).success).toBe(true);
   });
 });

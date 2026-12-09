@@ -10,6 +10,7 @@ import { isStarterAssetPath } from "@store-builder/shared/lib/storage/starter-as
 import { canonicalHostOf, labelForCustomHost, resolveProductRedirect } from "@/gateway/public";
 import { apiBaseUrl } from "@/lib/api-client";
 import { SHOP_API_PREFIX, shopApiPath } from "@/lib/shop/shop-route";
+import { TOROBPAY_MAX_FORM_BYTES, TOROBPAY_RETURN_PATH, torobPayReturnQuery } from "@/lib/shop/torobpay-return";
 
 /**
  * Early redirect for dashboard and draft-preview requests without a session cookie. This is a convenience layer only (it does not
@@ -31,6 +32,19 @@ function requireSession(req: NextRequest): NextResponse {
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 /** Where Torob reads a store's products (the path Torob's documentation uses). */
 const TOROB_PRODUCTS_PATH = "/torob_api/v3/products";
+/**
+ * Torob Pay returns the buyer with a cross-site form POST. Pages are not POST targets, so it is answered with a 303 to the GET page of
+ * the same address carrying only transactionId and state (torobPayReturnQuery). The GET is a top-level navigation, so the browser's
+ * SameSite=Lax return-key cookie goes with it.
+ */
+async function torobPayReturn(req: NextRequest, host: string): Promise<Response> {
+  const env = getAppEnv();
+  const to = new URL(`${env.APP_PROTOCOL}://${host}${TOROBPAY_RETURN_PATH}`);
+  const small = Number(req.headers.get("content-length") ?? "0") <= TOROBPAY_MAX_FORM_BYTES;
+  const body = small ? await req.text().catch(() => "") : "";
+  to.search = torobPayReturnQuery(req.headers.get("content-type"), body).toString();
+  return NextResponse.redirect(to.toString(), { status: 303, headers: NO_STORE });
+}
 
 
 
@@ -76,6 +90,8 @@ async function route(req: NextRequest): Promise<Response> {
   }
 
   if (decision.kind === "store" && isStarterAssetPath(req.nextUrl.pathname)) return NextResponse.next();
+
+  if (decision.kind === "store" && req.method === "POST" && host && req.nextUrl.pathname.replace(/\/$/, "") === TOROBPAY_RETURN_PATH) return torobPayReturn(req, host);
 
   // Phases 3.3/3.4: the storefront's cart and checkout call /api/shop/* on the store's OWN host; it is forwarded to that store's shopper
   // routes of the API (the label comes from the host). Headers pass through unchanged (cookies, Origin, the X-Forwarded-For Caddy set).

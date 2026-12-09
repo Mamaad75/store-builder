@@ -2,6 +2,7 @@ import { ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { domainErrorMessage } from "@store-builder/shared/errors/registry";
 import { send } from "./http";
 import type { z } from "zod";
+import type { Gateway } from "@store-builder/shared/modules/orders/orders";
 import type { cartViewDto, checkoutSummaryDto, placedOrderDto, shopperOrderDto } from "@store-builder/shared/api/schemas";
 
 /**
@@ -20,7 +21,7 @@ export const quote = (body: unknown) => send<CheckoutSummary>("POST", "/api/shop
 export const placeOrder = (body: unknown) => send<PlacedOrder>("POST", "/api/shop/checkout/orders", { body });
 export const getOrder = (token: string) => send<ShopperOrder>("GET", `/api/shop/checkout/orders/${encodeURIComponent(token)}`);
 // Phase 3.5: online payment (Zarinpal). The answer's url is the gateway page; the return page sends back only Authority and Status.
-export const paymentMethods = () => send<{ cod: boolean; online: boolean; gateways: ("ZARINPAL" | "AQAYEPARDAKHT")[]; cardTransfer: boolean }>("GET", "/api/shop/checkout/payment-methods");
+export const paymentMethods = () => send<{ cod: boolean; online: boolean; gateways: Gateway[]; cardTransfer: boolean }>("GET", "/api/shop/checkout/payment-methods");
 // D35b-1: a card-to-card receipt: the image as the raw body; the tracking number and the payer card's last 4 digits in headers (never in
 // the URL, which proxies log), percent-encoded so Persian digits survive.
 type ReceiptFields = { trackingCode: string; payerCardLast4: string };
@@ -31,9 +32,9 @@ export const sendMyReceipt = (id: string, image: Blob, f: ReceiptFields) =>
   send("POST", `/api/shop/customer/orders/${encodeURIComponent(id)}/receipt`, { raw: image, headers: receiptHeaders(f) });
 export const payOrder = (token: string) => send<{ url: string }>("POST", `/api/shop/checkout/orders/${encodeURIComponent(token)}/pay`);
 export const payMyOrder = (id: string) => send<{ url: string }>("POST", `/api/shop/customer/orders/${encodeURIComponent(id)}/pay`);
-export const verifyPayment = (gateway: "ZARINPAL" | "AQAYEPARDAKHT", authority: string, status: string) =>
+export const verifyPayment = (gateway: Gateway, authority: string, status: string) =>
   send<{ outcome: "paid" | "pending" | "failed" | "closed" | "refund"; accessToken: string | null }>("POST", "/api/shop/checkout/payments/verify", { body: { gateway, authority, status } });
-/** The gateways' payment pages: Zarinpal (live, sandbox) and Aghaye Pardakht; in development also a loopback fake gateway. */
+/** The gateways' payment pages: Zarinpal (live, sandbox), Aghaye Pardakht and Torob Pay; in development also a loopback fake gateway. */
 const GATEWAY_PAGES: ReadonlyArray<{ host: string; path: string }> = [
   { host: "payment.zarinpal.com", path: "/pg/StartPay/" },
   { host: "sandbox.zarinpal.com", path: "/pg/StartPay/" },
@@ -51,7 +52,9 @@ export function goToGateway(url: string): boolean {
   } catch {
     return false;
   }
-  const known = u.protocol === "https:" && GATEWAY_PAGES.some((g) => u.host === g.host && u.pathname.startsWith(g.path));
+  // Torob Pay names its payment page per session (its documentation gives no fixed address): any HTTPS page on a Torob host.
+  const torobPay = u.protocol === "https:" && !u.port && /^(?:[a-z0-9-]+\.)*(?:torobpay\.com|torob\.com)$/.test(u.hostname);
+  const known = torobPay || (u.protocol === "https:" && GATEWAY_PAGES.some((g) => u.host === g.host && u.pathname.startsWith(g.path)));
   const dev = process.env.NODE_ENV !== "production" && u.protocol === "http:" && (u.hostname === "127.0.0.1" || u.hostname === "localhost") && /^\/(pg\/StartPay|startpay)\//.test(u.pathname);
   if (!known && !dev) return false;
   const a = document.createElement("a");

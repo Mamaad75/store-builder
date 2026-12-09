@@ -20,14 +20,14 @@ function fake(answer: (url: string, body: any) => { status?: number; body: unkno
 describe("Zarinpal v4 adapter (phase 3.5)", () => {
   it("request: fixed live/sandbox hosts, rial, IRR, auto_verify off, JSON headers, no redirects", async () => {
     const { gw, calls } = fake(() => ({ body: { data: { code: 100, message: "Success", authority: AUTH, fee_type: "Merchant", fee: 100 }, errors: [] } }));
-    const r = await gw.request({ sandbox: false, merchantId: MID, amountRial: 2_300_000, description: "x".repeat(600), callbackUrl: "https://shop.example.com/checkout/payment/return", orderRef: "12", attemptRef: "a1b2c3d4", mobile: "09123456789" });
+    const r = await gw.request({ sandbox: false, merchantId: MID, amountRial: 2_300_000, description: "x".repeat(600), callbackUrl: "https://shop.example.com/checkout/payment/return", orderRef: "12", attemptRef: "a1b2c3d4", attemptId: "a1b2c3d4e5f60718293a4b5c", details: null, mobile: "09123456789" });
     expect(r).toEqual({ ok: true, authority: AUTH });
     expect(calls[0]!.url).toBe("https://payment.zarinpal.com/pg/v4/payment/request.json");
     expect(calls[0]!.init.redirect).toBe("error");
     expect(calls[0]!.init.headers).toMatchObject({ accept: "application/json", "content-type": "application/json" });
     expect(calls[0]!.body).toMatchObject({ merchant_id: MID, amount: 2_300_000, currency: "IRR", callback_url: "https://shop.example.com/checkout/payment/return", metadata: { auto_verify: false, order_id: "12", mobile: "09123456789" } });
     expect(calls[0]!.body.description).toHaveLength(500);
-    await gw.request({ sandbox: true, merchantId: MID, amountRial: 10_000, description: "d", callbackUrl: "https://x/y", orderRef: "1", attemptRef: "a1b2c3d4", mobile: null });
+    await gw.request({ sandbox: true, merchantId: MID, amountRial: 10_000, description: "d", callbackUrl: "https://x/y", orderRef: "1", attemptRef: "a1b2c3d4", attemptId: "a1b2c3d4e5f60718293a4b5c", details: null, mobile: null });
     expect(calls[1]!.url).toBe("https://sandbox.zarinpal.com/pg/v4/payment/request.json");
     expect(calls[1]!.body.metadata).not.toHaveProperty("mobile");
     expect(gw.startUrl(false, AUTH)).toBe(`https://payment.zarinpal.com/pg/StartPay/${AUTH}`);
@@ -42,7 +42,7 @@ describe("Zarinpal v4 adapter (phase 3.5)", () => {
       () => ({ raw: "<html>gateway</html>" }),
     ];
     const out = [];
-    for (const a of answers) out.push(await fake(a).gw.request({ sandbox: false, merchantId: MID, amountRial: 10_000, description: "d", callbackUrl: "https://x/y", orderRef: "1", attemptRef: "a1b2c3d4", mobile: null }));
+    for (const a of answers) out.push(await fake(a).gw.request({ sandbox: false, merchantId: MID, amountRial: 10_000, description: "d", callbackUrl: "https://x/y", orderRef: "1", attemptRef: "a1b2c3d4", attemptId: "a1b2c3d4e5f60718293a4b5c", details: null, mobile: null }));
     expect(out).toEqual([{ ok: false, code: -9 }, { ok: false, code: 100 }, { ok: false, code: null }, { ok: false, code: null }]);
   });
 

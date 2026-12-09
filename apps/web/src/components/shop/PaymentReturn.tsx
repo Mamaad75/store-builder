@@ -20,7 +20,7 @@ const TEXT = {
 /** Phase 3.5: the buyer's return from the gateway. The server verifies the payment; this page shows the outcome and links to the order. */
 export default function PaymentReturn({ gateway = "ZARINPAL", authority, status }: { gateway?: Gateway; authority: string; status: string }) {
   const router = useRouter();
-  const valid = GATEWAY_REF_RE[gateway].test(authority) && (gateway === "ZARINPAL" ? status === "OK" || status === "NOK" : status === "1" || status === "0");
+  const valid = GATEWAY_REF_RE[gateway].test(authority) && (gateway === "AQAYEPARDAKHT" ? status === "1" || status === "0" : status === "OK" || status === "NOK");
   const [state, setState] = useState<State>(valid ? { kind: "loading" } : { kind: "error", text: "نشانی بازگشت از درگاه نامعتبر است." });
 
   useEffect(() => {

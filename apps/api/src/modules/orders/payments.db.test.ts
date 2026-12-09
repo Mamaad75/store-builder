@@ -139,6 +139,7 @@ describe("online payment (phase 3.5)", () => {
     expect(paymentSettingsViewDto.parse(v.json).gateways).toEqual([
       { gateway: "ZARINPAL", platformEnabled: true, configured: true, valid: false, active: false, callbackUrl: "http://shop.localhost:3000/checkout/payment/return" },
       { gateway: "AQAYEPARDAKHT", platformEnabled: false, configured: false, valid: false, active: false, callbackUrl: "http://shop.localhost:3000/checkout/payment/return/aqayepardakht" },
+      { gateway: "TOROBPAY", platformEnabled: false, configured: false, valid: false, active: false, callbackUrl: "http://shop.localhost:3000/checkout/payment/return/torobpay" },
     ]);
     expect(JSON.stringify(v.json)).not.toContain("not-a-merchant-id");
     await merchantCall(s.merchant, "PUT", `/stores/${s.storeId}/secrets/payment.zarinpal.merchant_id`, { value: MERCHANT_ID });
@@ -170,7 +171,7 @@ describe("online payment (phase 3.5)", () => {
     const back = await me.call("POST", "/checkout/payments/verify", { authority, status: "OK" });
     expect(back.status).toBe(200);
     expect(paymentReturnDto.parse(back.json)).toEqual({ outcome: "paid", accessToken: t });
-    expect(zp.verifies).toEqual([{ sandbox: true, merchantId: MERCHANT_ID, amountRial: 2_300_000, authority }]);
+    expect(zp.verifies).toEqual([{ sandbox: true, merchantId: MERCHANT_ID, amountRial: 2_300_000, authority, attemptId: expect.stringMatching(/^[0-9a-f]{24}$/) }]);
 
     const view = shopperOrderDto.parse((await me.call("GET", `/checkout/orders/${t}`)).json);
     expect(view.order.status).toBe("PLACED");
@@ -428,7 +429,7 @@ describe("Aghaye Pardakht and the choice of gateway (D35c-1)", () => {
     expect((await me.call("POST", "/checkout/payments/verify", { gateway: "ZARINPAL", authority: "AP0000000001", status: "OK" })).status).toBe(400);
     const back = await me.call("POST", "/checkout/payments/verify", { gateway: "AQAYEPARDAKHT", authority: "AP0000000001", status: "1" });
     expect(back.json).toEqual({ outcome: "paid", accessToken: placed.accessToken });
-    expect(ap.verifies).toEqual([{ sandbox: true, merchantId: "D45DE2605E6E6F98", amountRial: 2_300_000, authority: "AP0000000001" }]);
+    expect(ap.verifies).toEqual([{ sandbox: true, merchantId: "D45DE2605E6E6F98", amountRial: 2_300_000, authority: "AP0000000001", attemptId: expect.stringMatching(/^[0-9a-f]{24}$/) }]);
     const view = (await me.call("GET", `/checkout/orders/${placed.accessToken}`)).json;
     expect([view.order.status, view.order.payment.refId]).toEqual(["PLACED", "AP0000000001"]);
   });
@@ -535,5 +536,125 @@ describe("ADR 0003 (D1): online payment when the merchant unpublishes", () => {
     expect([view.canPay, view.storeOpen]).toEqual([true, false]);
     expect((await me.call("POST", `/checkout/orders/${placed.accessToken}/pay`)).status).toBe(200);
     expect((await me.call("GET", "/checkout/payment-methods")).status).toBe(404);
+  });
+});
+
+describe("Torob Pay: credit / installment purchase", () => {
+  const TOKEN = "eyJ0b2tlbiI6InRvcm9icGF5In0.a-long_payment~token+with/safe=chars".padEnd(120, "x");
+  const CRED = { clientId: "client_id", clientSecret: "client_secret", username: "myuser", password: "mypassword" };
+  class FakeTorobPay implements PaymentGateway {
+    readonly needsDetails = true;
+    requests: GatewayRequest[] = [];
+    verifies: GatewayVerify[] = [];
+    eligibles: { merchantId: string; amountRial: number }[] = [];
+    cancels: { merchantId: string; authority: string }[] = [];
+    isEligible: boolean | null = true;
+    cancelResult: "cancelled" | "failed" = "cancelled";
+    startUrl() {
+      return "https://cpg.torobpay.com/";
+    }
+    async eligible(q: { merchantId: string; amountRial: number }) {
+      this.eligibles.push(q);
+      return this.isEligible;
+    }
+    async request(r: GatewayRequest) {
+      this.requests.push(r);
+      return { ok: true as const, authority: TOKEN, url: `https://pay.torobpay.com/payment/brief-details?payment_token=${TOKEN}` };
+    }
+    async verify(v: GatewayVerify) {
+      this.verifies.push(v);
+      return { outcome: "paid" as const, code: 0, refId: v.attemptId!, cardPan: null, fee: null };
+    }
+    async cancel(q: { merchantId: string; authority: string }) {
+      this.cancels.push(q);
+      return this.cancelResult;
+    }
+  }
+  let tp: FakeTorobPay;
+  beforeEach(async () => {
+    await app?.close();
+    tp = new FakeTorobPay();
+    ({ app, base } = await listenFetchable(() => createApp(config, { paymentGateway: { ZARINPAL: zp, TOROBPAY: tp } })));
+  });
+
+  async function tpStore(o: { sandbox?: boolean } = {}) {
+    const s = await liveStore("shop");
+    await prisma.platformSetting.update({ where: { key: "payment" }, data: { value: { zarinpalEnabled: true, torobpayEnabled: true, sandbox: o.sandbox ?? false } } });
+    const secret = JSON.stringify(CRED);
+    expect((await merchantCall(s.merchant, "PUT", `/stores/${s.storeId}/secrets/payment.torobpay.credentials`, { value: secret })).status).toBe(204);
+    return s;
+  }
+
+  it("never offered in sandbox mode (it has no sandbox); otherwise asked about the amount before the order is placed", async () => {
+    const s = await tpStore({ sandbox: true });
+    const me = shopper("shop");
+    expect((await me.call("GET", "/checkout/payment-methods")).json.gateways).toEqual(["ZARINPAL"]);
+    const settings = paymentSettingsViewDto.parse((await merchantCall(s.merchant, "GET", `/stores/${s.storeId}/payment-settings`)).json);
+    expect(settings.gateways.find((g) => g.gateway === "TOROBPAY")).toMatchObject({ platformEnabled: true, configured: true, valid: true, active: false });
+
+    await prisma.platformSetting.update({ where: { key: "payment" }, data: { value: { zarinpalEnabled: true, torobpayEnabled: true, sandbox: false } } });
+    expect((await me.call("GET", "/checkout/payment-methods")).json.gateways).toEqual(["ZARINPAL", "TOROBPAY"]);
+    await me.call("POST", "/cart/items", { productId: s.tea, quantity: 1 }); // 130,000 toman
+    tp.isEligible = false;
+    const refused = await me.call("POST", "/checkout/orders", { requestKey: requestKey(), address, shippingMethodId: s.method, paymentMethod: "ONLINE", gateway: "TOROBPAY" });
+    expect([refused.status, refused.json.errorName, refused.json.payload?.reason]).toEqual([422, "PaymentUnavailableError", "not_eligible"]);
+    expect(tp.eligibles).toEqual([{ merchantId: JSON.stringify(CRED), amountRial: 1_300_000 }]);
+    tp.isEligible = null; // no answer: not offered either
+    expect((await me.call("POST", "/checkout/orders", { requestKey: requestKey(), address, shippingMethodId: s.method, paymentMethod: "ONLINE", gateway: "TOROBPAY" })).status).toBe(422);
+    expect(await prisma.order.count()).toBe(0);
+  });
+
+  it("pays with the whole order, comes back with OUR attempt id, verifies with Torob Pay's token; a merchant cancel cancels it there too", async () => {
+    const s = await tpStore();
+    await prisma.productCategory.create({ data: { storeId: s.storeId, name: "نوشیدنی", slug: "drinks" } }).then((c) => prisma.product.update({ where: { id: s.tea }, data: { categoryId: c.id } }));
+    const me = shopper("shop");
+    await me.call("POST", "/cart/items", { productId: s.tea, quantity: 2 });
+    const placed = placedOrderDto.parse((await me.call("POST", "/checkout/orders", { requestKey: requestKey(), address, shippingMethodId: s.method, paymentMethod: "ONLINE", gateway: "TOROBPAY" })).json);
+    expect(placed.order).toMatchObject({ status: "AWAITING_PAYMENT", paymentGateway: "TOROBPAY", total: 230_000 });
+
+    const start = await me.call("POST", `/checkout/orders/${placed.accessToken}/pay`);
+    expect(start.json.url).toBe(`https://pay.torobpay.com/payment/brief-details?payment_token=${TOKEN}`);
+    const r = tp.requests[0]!;
+    expect(r).toMatchObject({ sandbox: false, amountRial: 2_300_000, callbackUrl: "http://shop.localhost:3000/checkout/payment/return/torobpay" });
+    expect(r.details).toMatchObject({
+      items: [{ name: "چای", quantity: 2, unitRial: 1_000_000, lineRial: 2_000_000, category: "نوشیدنی" }],
+      shippingRial: 300_000,
+      discountRial: 0,
+      recipientName: "علی رضایی",
+      phone: "+989123456789",
+      city: "تهران",
+      postalCode: "1384567891",
+    });
+    const attempt = await prisma.payment.findFirstOrThrow();
+    expect(attempt).toMatchObject({ id: r.attemptId, provider: "TOROBPAY", sandbox: false, authority: TOKEN, amountRial: 2_300_000n });
+
+    // the token is not what comes back; the attempt id is
+    expect((await me.call("POST", "/checkout/payments/verify", { gateway: "TOROBPAY", authority: TOKEN.slice(0, 24), status: "OK" })).status).toBe(400);
+    expect((await me.call("POST", "/checkout/payments/verify", { gateway: "TOROBPAY", authority: "f".repeat(24), status: "OK" })).status).toBe(404);
+    expect((await me.call("POST", "/checkout/payments/verify", { gateway: "TOROBPAY", authority: r.attemptId, status: "NOK" })).json.outcome).toBe("failed");
+    expect(tp.verifies).toHaveLength(0);
+    const back = await me.call("POST", "/checkout/payments/verify", { gateway: "TOROBPAY", authority: r.attemptId, status: "OK" });
+    expect(back.json).toEqual({ outcome: "paid", accessToken: placed.accessToken });
+    expect(tp.verifies).toEqual([{ sandbox: false, merchantId: JSON.stringify(CRED), amountRial: 2_300_000, authority: TOKEN, attemptId: r.attemptId }]);
+    expect((await prisma.order.findFirstOrThrow()).status).toBe("PLACED");
+
+    const cancelled = await merchantCall(s.merchant, "POST", `/stores/${s.storeId}/orders/${placed.order.id}/status`, { to: "CANCELLED" });
+    expect([cancelled.status, cancelled.json.status]).toEqual([200, "CANCELLED"]);
+    expect(tp.cancels).toEqual([{ merchantId: JSON.stringify(CRED), authority: TOKEN }]);
+    expect((await prisma.payment.findFirstOrThrow()).status).toBe("REFUNDED");
+  });
+
+  it("a cancel Torob Pay refuses leaves the payment marked for the merchant to refund", async () => {
+    const s = await tpStore();
+    const me = shopper("shop");
+    await me.call("POST", "/cart/items", { productId: s.tea, quantity: 2 });
+    const placed = placedOrderDto.parse((await me.call("POST", "/checkout/orders", { requestKey: requestKey(), address, shippingMethodId: s.method, paymentMethod: "ONLINE", gateway: "TOROBPAY" })).json);
+    await me.call("POST", `/checkout/orders/${placed.accessToken}/pay`);
+    await me.call("POST", "/checkout/payments/verify", { gateway: "TOROBPAY", authority: tp.requests[0]!.attemptId, status: "OK" });
+    tp.cancelResult = "failed";
+    expect((await merchantCall(s.merchant, "POST", `/stores/${s.storeId}/orders/${placed.order.id}/status`, { to: "CANCELLED" })).status).toBe(200);
+    expect((await prisma.payment.findFirstOrThrow()).status).toBe("REFUND_REQUIRED");
+    // a cash-on-delivery or Zarinpal cancel never calls Torob Pay
+    expect(tp.cancels).toHaveLength(1);
   });
 });

@@ -107,13 +107,32 @@ export interface GatewayRequest {
   orderRef: string;
   /** Unique per attempt (Aghaye Pardakht's invoice id: several attempts of one order must not reuse one). */
   attemptRef: string;
+  /** The whole attempt id (Torob Pay's transactionId: what its return to the store carries). */
+  attemptId: string;
   mobile: string | null;
+  /** The order's lines, address and buyer, for gateways that need them (Torob Pay's credit check); null for the others. */
+  details: PaymentOrderDetails | null;
+}
+
+/** What a credit gateway (Torob Pay) is told about the order. Amounts in rial. */
+export interface PaymentOrderDetails {
+  items: { id: string; name: string; quantity: number; unitRial: number; lineRial: number; category: string }[];
+  shippingRial: number;
+  discountRial: number;
+  recipientName: string;
+  phone: string;
+  province: string;
+  city: string;
+  address: string;
+  postalCode: string;
 }
 export interface GatewayVerify {
   sandbox: boolean;
   merchantId: string;
   amountRial: number;
   authority: string;
+  /** Our attempt id (Torob Pay: the transactionId, kept as the payment's reference). */
+  attemptId?: string;
 }
 export interface GatewayInquiry {
   sandbox: boolean;
@@ -131,10 +150,17 @@ export type VerifyResult =
 /** A payment gateway (Zarinpal REST v4, Aghaye Pardakht API v2). Never throws: every failure is a result. Amounts are given in rial. */
 export interface PaymentGateway {
   startUrl(sandbox: boolean, authority: string): string;
-  request(r: GatewayRequest): Promise<{ ok: true; authority: string } | { ok: false; code: number | null }>;
+  /** `url`: a gateway that names its own payment page per session (Torob Pay) gives it here; otherwise startUrl() is used. */
+  request(r: GatewayRequest): Promise<{ ok: true; authority: string; url?: string } | { ok: false; code: number | null }>;
   verify(v: GatewayVerify): Promise<VerifyResult>;
   /** A status-only question (never used instead of verify); gateways without one (Aghaye Pardakht: needs account keys) are verified directly. */
   inquiry?(q: GatewayInquiry): Promise<{ status: "VERIFIED" | "PAID" | "IN_BANK" | "FAILED" | "REVERSED" | "unknown" }>;
+  /** The request needs the order's lines and address (PaymentOrderDetails). */
+  readonly needsDetails?: boolean;
+  /** Credit gateways (Torob Pay): whether this amount can be bought with credit now (null = no answer: not offered). */
+  eligible?(q: { merchantId: string; amountRial: number }): Promise<boolean | null>;
+  /** Credit gateways (Torob Pay): cancels a settled purchase (the buyer's money and installments go back). Never throws. */
+  cancel?(q: { merchantId: string; authority: string }): Promise<"cancelled" | "failed">;
 }
 
 /** What decides whether a store can take a gateway's payments: the platform switch per gateway, sandbox mode, the store's own credential. */
@@ -152,7 +178,7 @@ export interface PaymentConfig {
   hashReturnKey(key: string): string | null;
 }
 
-export type AttemptStatus = "CREATED" | "VERIFYING" | "PAID" | "FAILED" | "EXPIRED" | "REFUND_REQUIRED";
+export type AttemptStatus = "CREATED" | "VERIFYING" | "PAID" | "FAILED" | "EXPIRED" | "REFUND_REQUIRED" | "REFUNDED";
 
 export interface PaymentAttempt {
   id: string;
@@ -207,6 +233,14 @@ export interface PaymentStore {
     maxAttempts: number,
   ): Promise<"ok" | "closed" | "too_many" | "busy">;
   byAuthority(storeId: string, authority: string): Promise<PaymentAttempt | null>;
+  /** By our own attempt id (Torob Pay's return carries it as transactionId). */
+  byId(storeId: string, id: string): Promise<PaymentAttempt | null>;
+  /** The order's lines (with each product's category name), address and amounts, for credit gateways. */
+  orderDetails(storeId: string, orderId: string): Promise<PaymentOrderDetails | null>;
+  /** The PAID attempt of an order (at most one), for cancelling a credit purchase. */
+  paidAttempt(storeId: string, orderId: string): Promise<PaymentAttempt | null>;
+  /** A PAID attempt of a cancelled order -> REFUNDED (the gateway returned the money) or REFUND_REQUIRED (the merchant must). */
+  markCancelled(attemptId: string, status: "REFUNDED" | "REFUND_REQUIRED"): Promise<void>;
   /** ONE transaction, order row locked first: CREATED (or a VERIFYING one claimed before `staleBefore`) -> VERIFYING, verify marked as sent. */
   /** `force`: claim even on an order no longer payable or paid by another attempt (gateways that do not refund unverified payments). */
   claim(storeId: string, authority: string, now: Date, staleBefore: Date, force?: boolean): Promise<ClaimResult>;

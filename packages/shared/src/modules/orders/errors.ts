@@ -30,9 +30,11 @@ export class OrderRateLimitedError extends Error {
 /** Phase 3.5: online payment is not available for this store (off on the platform, or no merchant id), or not for this amount. */
 export class PaymentUnavailableError extends Error {
   /** "store": the store does not take payments now (ADR 0003: an administrative suspension; no reason is disclosed to shoppers). */
-  constructor(public readonly reason: "off" | "amount" | "no_cards" | "store") {
+  constructor(public readonly reason: "off" | "amount" | "no_cards" | "store" | "not_eligible") {
     super(
-      reason === "store"
+      reason === "not_eligible"
+        ? "خرید اقساطی با ترب‌پی برای این سفارش در دسترس نیست؛ درگاه یا روش پرداخت دیگری را انتخاب کنید."
+        : reason === "store"
         ? "این فروشگاه در حال حاضر پرداخت نمی‌پذیرد."
         : reason === "amount"
         ? "مبلغ این سفارش در محدوده‌ی پرداخت این درگاه نیست؛ درگاه یا روش پرداخت دیگری را انتخاب کنید."
