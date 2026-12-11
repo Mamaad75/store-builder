@@ -143,6 +143,34 @@ describe("rates (DB)", () => {
     expect(await prisma.auditEvent.count({ where: { action: "platform.rate_confirmed", targetId: p2.id, storeId: null } })).toBe(1);
     expect(await prisma.auditEvent.count({ where: { action: "platform.rate_entered" } })).toBe(2);
   });
+  it("the last fetch: one row, overwritten; 'fetch now' is audited and waits 30 seconds; the database refuses an incoherent status", async () => {
+    const { a } = await setup();
+    await prisma.rateFetchStatus.deleteMany({});
+    let now = NOW;
+    const failing = new RatesService(
+      rateStore,
+      { settings: async () => ({ ...PLATFORM_SETTING_DEFAULTS.rates, provider: "navasan" }), source: async () => ({ name: "navasan", fetch: async () => Promise.reject(Object.assign(new Error("x"), { reason: "network" })) }) },
+      new PrismaRepricer(),
+      () => now,
+    );
+    expect(await rateStore.lastFetch()).toBeNull();
+    await failing.refresh();
+    expect(await rateStore.lastFetch()).toEqual({ attemptedAt: NOW, ok: false, reason: "network", trigger: "schedule", fetched: [], applied: [], held: [], rejected: [] });
+    now = new Date(NOW.getTime() + 60_000);
+    expect(await failing.refreshNow(a.id)).toMatchObject({ attemptedAt: now, ok: false, reason: "network", trigger: "manual" });
+    expect(await prisma.rateFetchStatus.count()).toBe(1);
+    expect((await prisma.rateFetchStatus.findFirstOrThrow()).actorId).toBe(a.id);
+    expect(await prisma.auditEvent.count({ where: { action: "platform.rates_fetched", actorId: a.id, storeId: null } })).toBe(1);
+    await expect(failing.refreshNow(a.id)).rejects.toMatchObject({ name: "PlatformRateLimitedError" });
+
+    const base = { id: "latest", attemptedAt: NOW, trigger: "schedule" };
+    await prisma.rateFetchStatus.deleteMany({});
+    await expect(prisma.rateFetchStatus.create({ data: { ...base, ok: false, reason: null } })).rejects.toThrow(); // a failure needs its reason
+    await expect(prisma.rateFetchStatus.create({ data: { ...base, ok: true, reason: "network" } })).rejects.toThrow();
+    await expect(prisma.rateFetchStatus.create({ data: { ...base, ok: false, reason: "provider said: bad key" } })).rejects.toThrow(); // only fixed codes
+    await expect(prisma.rateFetchStatus.create({ data: { ...base, id: "second", ok: true } })).rejects.toThrow(); // one row only
+    await expect(prisma.rateFetchStatus.create({ data: { ...base, trigger: "manual", ok: true } })).rejects.toThrow(); // manual names its admin
+  });
   it("the database refuses impossible links and rates", async () => {
     const { a, a1 } = await setup();
     const p = await createProduct(a.id, a1, validProduct());

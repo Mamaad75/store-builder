@@ -3,7 +3,8 @@ import { PLATFORM_SETTING_DEFAULTS, type RatesSettings } from "@store-builder/sh
 import { ConflictError, NotFoundError, ValidationError } from "@store-builder/shared/modules/stores/errors";
 import type { CurrentRates } from "../domain/pricing.js";
 import { RatesService } from "./rates.service.js";
-import type { RateReadings, RateRow, RateSource, RateStore, Repricer } from "./ports.js";
+import type { RateFetchStatus, RateReadings, RateRow, RateSource, RateStore, Repricer } from "./ports.js";
+import { PlatformRateLimitedError } from "@store-builder/shared/modules/platform/errors";
 
 const NOW = new Date("2026-11-24T10:00:00Z");
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000);
@@ -35,6 +36,12 @@ class MemoryRates implements RateStore {
     if (row.status !== "PENDING") return "not_pending" as const;
     Object.assign(row, { status: to, decidedById: actorId, decidedAt: now });
     return "ok" as const;
+  }
+  fetchStatus: RateFetchStatus | null = null;
+  lastFetch = async () => this.fetchStatus;
+  async recordFetch(st: RateFetchStatus, audit: { actorId: string; action: string } | null) {
+    this.fetchStatus = st;
+    if (audit) this.audits.push(audit);
   }
 }
 
@@ -139,5 +146,44 @@ describe("RatesService decisions", () => {
     const o = await svc.overview();
     expect(o.current.USD).toMatchObject({ rateToman: 100_000, stale: true });
     expect(o.current.GOLD18).toBeNull();
+  });
+});
+
+describe("the last fetch and 'fetch now'", () => {
+  const sourceError = (reason: string) => Object.assign(new Error("rate source failed"), { reason });
+
+  it("every automatic run records when it tried and, on failure, a fixed reason code (never the provider's text)", async () => {
+    const ok = setup({ provider: "navasan" }, source({ USD: { rateToman: 100_000, observedAt: NOW } }));
+    await ok.svc.refresh();
+    expect(ok.store.fetchStatus).toEqual({ attemptedAt: NOW, ok: true, reason: null, trigger: "schedule", fetched: ["USD"], applied: [], held: ["USD"], rejected: [] });
+
+    for (const [err, reason] of [[sourceError("network"), "network"], [sourceError("http_status"), "http_status"], [sourceError("https://x/?api_key=SECRET"), "unknown"], [new Error("boom"), "unknown"]] as const) {
+      const f = setup({ provider: "navasan" }, source(err));
+      const r = await f.svc.refresh();
+      expect([r.failed, r.reason]).toEqual([true, reason]);
+      expect(f.store.fetchStatus).toMatchObject({ ok: false, reason, fetched: [] });
+    }
+    const empty = setup({ provider: "navasan" }, source({}));
+    expect((await empty.svc.refresh()).reason).toBe("no_readings");
+    const noKey = setup({ provider: "navasan" }, null);
+    expect((await noKey.svc.refresh()).reason).toBe("no_key");
+    expect(noKey.store.fetchStatus).toMatchObject({ ok: false, reason: "no_key" });
+    // a manual (or off) provider fetches nothing, so nothing is recorded
+    const manual = setup({ provider: "manual" }, null);
+    await manual.svc.refresh();
+    expect(manual.store.fetchStatus).toBeNull();
+  });
+
+  it("fetch now: only with an automatic provider, audited, at most once every 30 seconds", async () => {
+    const { svc, store } = setup({ provider: "navasan" }, source({ USD: { rateToman: 100_000, observedAt: NOW } }));
+    expect(await svc.refreshNow("admin1")).toMatchObject({ ok: true, trigger: "manual", held: ["USD"] });
+    expect(store.audits).toContainEqual({ actorId: "admin1", action: "platform.rates_fetched" });
+    const again = await svc.refreshNow("admin1").catch((e) => e);
+    expect(again).toBeInstanceOf(PlatformRateLimitedError);
+    expect(again.retryAfterSeconds).toBe(30);
+    store.fetchStatus = { ...store.fetchStatus!, attemptedAt: new Date(NOW.getTime() - 31_000) };
+    await expect(svc.refreshNow("admin1")).resolves.toMatchObject({ ok: true });
+
+    await expect(setup({ provider: "manual" }, null).svc.refreshNow("admin1")).rejects.toBeInstanceOf(ConflictError);
   });
 });

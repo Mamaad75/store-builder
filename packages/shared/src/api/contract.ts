@@ -318,6 +318,7 @@ export const ROUTES: readonly RouteSpec[] = [
   // ---- phase 3.2b: rates (super admins)
   r("GET", "/api/platform/rates", "Current rates, rates waiting for confirmation, recent history", { platform: true, response: S.platformRatesDto }),
   r("POST", "/api/platform/rates", "Enter a rate by hand (applied at once; linked prices follow)", { platform: true, status: 201, body: doc({ code: z.enum(RATE_CODES), rateToman: z.number().int() }), bodyDoc: true, response: S.rateRowDto }),
+  r("POST", "/api/platform/rates/refresh", "Fetch the rates from the provider now (as the hourly job does: plausible small moves applied, the first rate and big jumps held); at most once every 30 seconds", { platform: true, status: 200, response: S.rateFetchStatusDto }),
   r("POST", "/api/platform/rates/:rateId/confirm", "Apply a held rate", { platform: true, status: 204 }),
   r("POST", "/api/platform/rates/:rateId/reject", "Reject a held rate", { platform: true, status: 204 }),
 ];

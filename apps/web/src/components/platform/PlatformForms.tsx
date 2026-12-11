@@ -16,10 +16,11 @@ import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { PlatformAdminConflictError } from "@store-builder/shared/modules/platform/errors";
+import { PlatformAdminConflictError, PlatformRateLimitedError } from "@store-builder/shared/modules/platform/errors";
+import { RATE_FETCH_FAILURE_FA, RATE_LABEL_FA, type RateCode, type RateFetchFailure } from "@store-builder/shared/modules/pricing/pricing";
 import { SecretsUnavailableError } from "@store-builder/shared/modules/secrets/errors";
 import { ConflictError, NotFoundError, ValidationError } from "@store-builder/shared/modules/stores/errors";
-import { decideRate, enterRate, grantPlatformAdmin, removePlatformSecret, revokePlatformAdmin, setPlatformSecret, updatePlatformSettings } from "@/client/platform-api";
+import { decideRate, enterRate, refreshRates, grantPlatformAdmin, removePlatformSecret, revokePlatformAdmin, setPlatformSecret, updatePlatformSettings } from "@/client/platform-api";
 import { transportState } from "@/client/guard";
 
 type Feedback = { ok?: string; error?: string; fieldErrors?: Record<string, string[]> };
@@ -33,6 +34,7 @@ function feedbackOf(e: unknown): Feedback {
   if (e instanceof SecretsUnavailableError) return { error: "کلید اصلی رمزنگاری روی سرور تنظیم نشده است (SECRETS_MASTER_KEYS)؛ ذخیره‌ی کلیدها ممکن نیست." };
   if (e instanceof PlatformAdminConflictError) return { error: e.message };
   if (e instanceof NotFoundError) return { error: "پیدا نشد." };
+  if (e instanceof PlatformRateLimitedError) return { error: `کمی صبر کنید؛ ${e.retryAfterSeconds.toLocaleString("fa-IR")} ثانیه‌ی دیگر دوباره امتحان کنید.` };
   if (e instanceof ConflictError) return { error: "این مورد قبلاً بررسی شده است؛ صفحه را تازه کنید." };
   return { error: "ذخیره ممکن نشد. دوباره امتحان کنید." };
 }
@@ -331,7 +333,7 @@ export function PilotSettingsForm({ initial }: { initial: PilotSettings }) {
 type RatesSettings = { provider: "off" | "manual" | "navasan"; maxAgeHours: number; jumpPercent: number; providerUnit: "toman" | "rial"; allowInsecureHttp: boolean };
 
 /** Phase 3.2b: where the dollar and gold rates come from, and the safety thresholds (stale age, jump that needs confirmation). */
-export function RatesSettingsForm({ initial, secrets, encryptionReady }: { initial: RatesSettings; secrets: Secrets; encryptionReady: boolean }) {
+export function RatesSettingsForm({ initial, secrets, encryptionReady, lastFetch = null }: { initial: RatesSettings; secrets: Secrets; encryptionReady: boolean; lastFetch?: RateFetchView | null }) {
   const { pending, fb, run } = useSubmit();
   const [v, setV] = useState(initial);
   const num = (k: "maxAgeHours" | "jumpPercent") => (e: { target: { value: string } }) => setV({ ...v, [k]: Number(e.target.value.replace(/[^\d]/g, "") || 0) });
@@ -378,6 +380,9 @@ export function RatesSettingsForm({ initial, secrets, encryptionReady }: { initi
         </Stack>
       </Box>
       <SecretField name="rates.navasan.api_key" label="کلید API نوسان" state={secrets["rates.navasan.api_key"]!} disabled={!encryptionReady} />
+      <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: "divider" }}>
+        <RateFetchPanel provider={initial.provider} lastFetch={lastFetch} />
+      </Box>
     </Section>
   );
 }
@@ -474,5 +479,58 @@ export function RevokeAdminButton({ userId, username, self }: { userId: string; 
       </Button>
       {fb.error && <Typography role="alert" sx={{ color: "error.main", fontSize: 13 }}>{fb.error}</Typography>}
     </>
+  );
+}
+
+/** The last fetch from the rates provider (as the API answers it: dates are ISO strings). */
+export interface RateFetchView {
+  attemptedAt: string;
+  ok: boolean;
+  reason: RateFetchFailure | null;
+  trigger: "schedule" | "manual";
+  fetched: RateCode[];
+  applied: RateCode[];
+  held: RateCode[];
+  rejected: RateCode[];
+}
+
+const codes = (list: RateCode[]) => list.map((c) => RATE_LABEL_FA[c]).join("، ");
+
+/**
+ * When the rates were last fetched from the provider and how it went (a fixed reason on failure, never the provider's text), and a
+ * "fetch now" button: the hourly job's work on demand (the first rate and big jumps still wait for confirmation).
+ */
+export function RateFetchPanel({ provider, lastFetch }: { provider: "off" | "manual" | "navasan"; lastFetch: RateFetchView | null }) {
+  const { pending, fb, run } = useSubmit();
+  const automatic = provider === "navasan";
+  const at = lastFetch ? new Date(lastFetch.attemptedAt).toLocaleString("fa-IR", { dateStyle: "short", timeStyle: "short" }) : null;
+  return (
+    <Box sx={{ display: "grid", gap: 1 }} data-testid="rate-fetch-panel">
+      <Typography sx={{ fontWeight: 700 }}>آخرین دریافت از سرویس</Typography>
+      {!automatic ? (
+        <Typography sx={{ color: "text.secondary" }}>منبع نرخ خودکار نیست ({provider === "off" ? "خاموش" : "ورود دستی"})؛ چیزی از سرویس دریافت نمی‌شود.</Typography>
+      ) : !lastFetch ? (
+        <Alert severity="info">هنوز هیچ دریافتی انجام نشده است. دریافت خودکار ساعتی یک بار است؛ برای امتحان همین حالا، دکمه‌ی زیر را بزنید.</Alert>
+      ) : lastFetch.ok ? (
+        <Alert severity="success" role="status">
+          {at} ({lastFetch.trigger === "manual" ? "دستی" : "خودکار"}): نرخ {codes(lastFetch.fetched)} دریافت شد.
+          {lastFetch.applied.length > 0 && ` اعمال شد: ${codes(lastFetch.applied)}.`}
+          {lastFetch.held.length > 0 && ` منتظر تأیید شما: ${codes(lastFetch.held)}.`}
+          {lastFetch.rejected.length > 0 && ` رد شد (عدد نامعقول؛ واحد سرویس را بررسی کنید): ${codes(lastFetch.rejected)}.`}
+        </Alert>
+      ) : (
+        <Alert severity="error" role="status">
+          {at} ({lastFetch.trigger === "manual" ? "دستی" : "خودکار"}): دریافت ناموفق بود. {RATE_FETCH_FAILURE_FA[lastFetch.reason ?? "unknown"]}
+        </Alert>
+      )}
+      {automatic && (
+        <Box>
+          <Button variant="outlined" disabled={pending} onClick={() => run(refreshRates, "دریافت انجام شد؛ نتیجه در بالا آمده است.")} data-testid="rate-fetch-now">
+            {pending ? "در حال دریافت…" : "دریافت نرخ همین الان"}
+          </Button>
+        </Box>
+      )}
+      <Status fb={fb} />
+    </Box>
   );
 }

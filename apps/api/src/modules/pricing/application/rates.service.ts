@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { decideRate, isStale, RATE_CODES, RATE_SANITY, type RateCode } from "@store-builder/shared/modules/pricing/pricing";
+import { decideRate, isStale, RATE_CODES, RATE_FETCH_COOLDOWN_SECONDS, RATE_FETCH_FAILURES, RATE_SANITY, type RateCode, type RateFetchFailure } from "@store-builder/shared/modules/pricing/pricing";
+import { PlatformRateLimitedError } from "@store-builder/shared/modules/platform/errors";
 import { ConflictError, NotFoundError, ValidationError } from "@store-builder/shared/modules/stores/errors";
 import type { CurrentRates } from "../domain/pricing.js";
-import type { RateRow, RateStore, RatesConfig, Repricer, RepriceReport } from "./ports.js";
+import type { RateFetchStatus, RateRow, RateStore, RatesConfig, Repricer, RepriceReport } from "./ports.js";
 
 const manualSchema = z.object({ code: z.enum(RATE_CODES), rateToman: z.number().int() }).strict();
 const ID_RE = /^[a-z0-9]{1,64}$/;
@@ -12,6 +13,8 @@ export interface RatesOverview {
   current: Record<RateCode, { rateToman: number; appliedAt: Date; stale: boolean } | null>;
   pending: RateRow[];
   history: RateRow[];
+  /** The last fetch from the provider (null = never). */
+  lastFetch: RateFetchStatus | null;
 }
 
 /** What one run of the hourly job did; `attention` = something a person must look at (exit code 2 of the job, which raises the alert). */
@@ -22,6 +25,8 @@ export interface RefreshReport {
   rejected: RateCode[];
   stale: RateCode[];
   failed: boolean;
+  /** Why the fetch gave nothing usable (a fixed code; never the provider's text). */
+  reason: RateFetchFailure | null;
   repriced: RepriceReport | null;
   attention: boolean;
 }
@@ -40,7 +45,7 @@ export class RatesService {
   ) {}
 
   async overview(): Promise<RatesOverview> {
-    const [settings, current, pending, history] = await Promise.all([this.config.settings(), this.store.current(), this.store.pending(), this.store.history(30)]);
+    const [settings, current, pending, history, lastFetch] = await Promise.all([this.config.settings(), this.store.current(), this.store.pending(), this.store.history(30), this.store.lastFetch()]);
     const now = this.clock();
     const cur = Object.fromEntries(
       RATE_CODES.map((c) => {
@@ -48,7 +53,7 @@ export class RatesService {
         return [c, r ? { ...r, stale: isStale(r.appliedAt, now, settings.maxAgeHours) } : null];
       }),
     ) as RatesOverview["current"];
-    return { provider: settings.provider, current: cur, pending, history };
+    return { provider: settings.provider, current: cur, pending, history, lastFetch };
   }
 
   /** A super admin types a rate: applied at once (a person decided), still inside the plausibility band. */
@@ -78,10 +83,24 @@ export class RatesService {
     return this.repricer.repriceAll(this.clock());
   }
 
-  /** The hourly job. Never throws for a provider failure: it is reported (and the prices simply stay). */
-  async refresh(): Promise<RefreshReport> {
+  /**
+   * A super admin's "fetch now": the same as the hourly job, at most once every RATE_FETCH_COOLDOWN_SECONDS (each one calls the provider
+   * and reprices every linked product). Only with an automatic provider. Audited; the outcome is also the new "last fetch".
+   */
+  async refreshNow(actorId: string): Promise<RateFetchStatus> {
     const settings = await this.config.settings();
-    const report: RefreshReport = { fetched: [], applied: [], held: [], rejected: [], stale: [], failed: false, repriced: null, attention: false };
+    if (settings.provider !== "navasan") throw new ConflictError();
+    const last = await this.store.lastFetch();
+    const wait = last ? Math.ceil((last.attemptedAt.getTime() + RATE_FETCH_COOLDOWN_SECONDS * 1000 - this.clock().getTime()) / 1000) : 0;
+    if (wait > 0) throw new PlatformRateLimitedError(wait);
+    await this.refresh({ actorId });
+    return (await this.store.lastFetch())!;
+  }
+
+  /** The hourly job. Never throws for a provider failure: it is reported (and the prices simply stay). */
+  async refresh(by: { actorId: string } | null = null): Promise<RefreshReport> {
+    const settings = await this.config.settings();
+    const report: RefreshReport = { fetched: [], applied: [], held: [], rejected: [], stale: [], failed: false, reason: null, repriced: null, attention: false };
     if (settings.provider === "off") return report;
     const now = this.clock();
     let current: CurrentRates = await this.store.current();
@@ -107,10 +126,25 @@ export class RatesService {
           await this.store.record({ code, rateToman: reading.rateToman, source: source.name, observedAt: reading.observedAt, status: decision === "apply" ? "APPLIED" : "PENDING", decidedById: null, now }, null);
           (decision === "apply" ? report.applied : report.held).push(code);
         }
-      } catch {
-        report.failed = true; // the error itself may carry the request URL (with the key): never logged or returned
+        if (report.fetched.length === 0) {
+          report.failed = true;
+          report.reason = "no_readings";
+        }
+      } catch (e) {
+        report.failed = true; // the error itself may carry the request URL (with the key): never logged or returned, only its code
+        const code = (e as { reason?: unknown } | null)?.reason;
+        report.reason = (RATE_FETCH_FAILURES as readonly unknown[]).includes(code) ? (code as RateFetchFailure) : "unknown";
       }
       current = await this.store.current();
+    } else if (settings.provider === "navasan") {
+      report.failed = true; // the provider is chosen but its key is missing (or this server cannot decrypt it)
+      report.reason = "no_key";
+    }
+    if (settings.provider === "navasan") {
+      await this.store.recordFetch(
+        { attemptedAt: now, ok: !report.failed, reason: report.reason, trigger: by ? "manual" : "schedule", fetched: report.fetched, applied: report.applied, held: report.held, rejected: report.rejected },
+        by ? { actorId: by.actorId, action: "platform.rates_fetched" } : null,
+      );
     }
 
     for (const code of RATE_CODES) if (isStale(current[code]?.appliedAt ?? null, now, settings.maxAgeHours)) report.stale.push(code);

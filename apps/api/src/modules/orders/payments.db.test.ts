@@ -674,6 +674,7 @@ describe("Torob Pay: credit / installment purchase", () => {
     expect((await merchantCall(s.merchant, "GET", `/stores/${s.storeId}/orders/${credit.order.id}`)).json).toMatchObject({ installmentFee: 17_000, total: 247_000 });
     // the database refuses a markup on any other order
     await expect(prisma.order.update({ where: { id: credit.order.id }, data: { paymentGateway: "ZARINPAL" } })).rejects.toThrow();
+    await expect(prisma.order.update({ where: { id: credit.order.id }, data: { paymentMethod: "COD", paymentGateway: null, paymentDeadline: null, status: "PLACED" } })).rejects.toThrow();
   });
 
   it("a cancel Torob Pay refuses leaves the payment marked for the merchant to refund", async () => {

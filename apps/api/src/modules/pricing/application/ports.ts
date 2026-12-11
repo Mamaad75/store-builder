@@ -1,4 +1,4 @@
-import type { PriceLink, RateCode } from "@store-builder/shared/modules/pricing/pricing";
+import type { PriceLink, RateCode, RateFetchFailure } from "@store-builder/shared/modules/pricing/pricing";
 import type { RatesSettings } from "@store-builder/shared/modules/platform/settings";
 import type { CurrentRates } from "../domain/pricing.js";
 
@@ -30,6 +30,22 @@ export interface RateStore {
   record(r: { code: RateCode; rateToman: number; source: string; observedAt: Date; status: RateRow["status"]; decidedById: string | null; now: Date }, audit: { actorId: string; action: string } | null): Promise<RateRow>;
   /** PENDING -> APPLIED or REJECTED by a super admin (audited). "missing" for an unknown id, "not_pending" when it was decided already. */
   decide(id: string, to: "APPLIED" | "REJECTED", actorId: string, now: Date): Promise<"ok" | "missing" | "not_pending">;
+  /** The last fetch from the provider, or null when none was ever made. */
+  lastFetch(): Promise<RateFetchStatus | null>;
+  /** Overwrites the last fetch; `audit` (a super admin's "fetch now") is written in the same transaction. */
+  recordFetch(s: RateFetchStatus, audit: { actorId: string; action: string } | null): Promise<void>;
+}
+
+/** The last fetch from the provider (one row, overwritten each time). */
+export interface RateFetchStatus {
+  attemptedAt: Date;
+  ok: boolean;
+  reason: RateFetchFailure | null;
+  trigger: "schedule" | "manual";
+  fetched: RateCode[];
+  applied: RateCode[];
+  held: RateCode[];
+  rejected: RateCode[];
 }
 
 export interface LinkView {

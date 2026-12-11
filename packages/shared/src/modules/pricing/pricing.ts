@@ -145,3 +145,25 @@ export function parseProviderNumber(raw: unknown, unit: "toman" | "rial"): numbe
   const v = unit === "rial" ? Math.round(n / 10) : n;
   return Number.isSafeInteger(v) && v > 0 ? v : null;
 }
+
+// ---------- Rate fetch status (the last automatic or manual fetch from the provider) ----------
+
+/**
+ * Why the last fetch from the provider gave nothing usable. Never the provider's own text or the request URL (it carries the key).
+ * no_key: the provider is chosen but its API key is not set (or cannot be read); network: no connection (DNS, TLS, timeout, refused);
+ * http_status: the provider answered with an error status (a wrong or expired key, usually); too_large / bad_json: an answer that is not
+ * the documented one; no_readings: a valid answer without the dollar or gold item; unknown: anything else.
+ */
+export const RATE_FETCH_FAILURES = ["no_key", "network", "http_status", "too_large", "bad_json", "no_readings", "unknown"] as const;
+export type RateFetchFailure = (typeof RATE_FETCH_FAILURES)[number];
+export const RATE_FETCH_FAILURE_FA: Record<RateFetchFailure, string> = {
+  no_key: "کلید API سرویس ثبت نشده است (یا روی این سرور خوانده نمی‌شود).",
+  network: "اتصال به سرویس برقرار نشد (شبکه، DNS، گواهی HTTPS یا پایان مهلت). اگر سرویس فقط HTTP دارد، اتصال بدون رمزنگاری را بررسی کنید.",
+  http_status: "سرویس درخواست را رد کرد؛ معمولاً یعنی کلید API نادرست یا منقضی است یا سهمیه‌ی آن تمام شده.",
+  too_large: "پاسخ سرویس بیش از حد بزرگ بود و خوانده نشد.",
+  bad_json: "پاسخ سرویس قالب مورد انتظار را نداشت.",
+  no_readings: "پاسخ سرویس رسید، اما نرخ دلار و طلا در آن نبود.",
+  unknown: "خطای نامشخص هنگام دریافت نرخ.",
+};
+/** A super admin may ask for a fetch at most this often (each one calls the provider and reprices every linked product). */
+export const RATE_FETCH_COOLDOWN_SECONDS = 30;

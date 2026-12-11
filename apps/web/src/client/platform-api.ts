@@ -24,6 +24,8 @@ export const recoverUser = (userId: string, body: { adminPassword: string; reaso
 // phase 3.2b: rates
 export const enterRate = (code: "USD" | "GOLD18", rateToman: number) => send("POST", `${P}/rates`, { body: { code, rateToman } });
 export const decideRate = (id: string, to: "confirm" | "reject") => send("POST", `${P}/rates/${enc(id)}/${to}`);
+/** "Fetch now" from the rates provider (at most once every 30 seconds); answers the new last-fetch status. */
+export const refreshRates = () => send("POST", `${P}/rates/refresh`);
 // ADR 0003 (G2): platform store suspension
 export const suspendStore = (storeId: string, body: { reason: string; publicMessage: string; internalNote: string }) => send("POST", `${P}/stores/${enc(storeId)}/suspend`, { body });
 export const restoreStore = (storeId: string, note: string) => send("POST", `${P}/stores/${enc(storeId)}/restore`, { body: { note } });

@@ -6,6 +6,7 @@ import type { PageSection, SectionIssue } from "../templates/section-parse.js";
 import { PAGE_TYPES } from "../templates/sections.js";
 import { aiSettingsSchema, paymentSettingsSchema, pilotSettingsSchema, ratesSettingsSchema, registrationSettingsSchema, smsSettingsSchema } from "../modules/platform/settings.js";
 import type { StorefrontData } from "../templates/storefront-data.js";
+import { RATE_CODES, RATE_FETCH_FAILURES } from "../modules/pricing/pricing.js";
 
 /**
  * Response schemas of the API contract (phase 2.5). They DESCRIBE the JSON the API already returns: each one is pinned to its wire type
@@ -386,11 +387,22 @@ export const rateRowDto = z.object({
   createdAt: iso,
 });
 const currentRateWithAge = z.object({ rateToman: z.number(), appliedAt: iso, stale: z.boolean() });
+export const rateFetchStatusDto = z.object({
+  attemptedAt: iso,
+  ok: z.boolean(),
+  reason: z.enum(RATE_FETCH_FAILURES).nullable().describe("why nothing usable came back (never the provider's text)"),
+  trigger: z.enum(["schedule", "manual"]),
+  fetched: z.array(z.enum(RATE_CODES)),
+  applied: z.array(z.enum(RATE_CODES)),
+  held: z.array(z.enum(RATE_CODES)).describe("waiting for a super admin's confirmation"),
+  rejected: z.array(z.enum(RATE_CODES)).describe("implausible readings"),
+});
 export const platformRatesDto = z.object({
   provider: z.enum(["off", "manual", "navasan"]),
   current: z.object({ USD: currentRateWithAge.nullable(), GOLD18: currentRateWithAge.nullable() }),
   pending: z.array(rateRowDto),
   history: z.array(rateRowDto),
+  lastFetch: rateFetchStatusDto.nullable().describe("the last fetch from the provider (hourly job or 'fetch now'); null = never"),
 });
 
 export const platformSettingsDto = z.object({ sms: smsSettingsSchema, payment: paymentSettingsSchema, ai: aiSettingsSchema, rates: ratesSettingsSchema, registration: registrationSettingsSchema, pilot: pilotSettingsSchema });

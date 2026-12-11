@@ -108,6 +108,14 @@ jump is applied only after a super admin confirms it.
     linked prices are not merchant edits.
   * Exit 2 when a person is needed (stale, held, rejected, provider failure): the worker health turns red and the Bale alert of the worker
     fires.
+* **Last fetch and "fetch now" (2026-12-11).** Every run of the job with an automatic provider (and every "fetch now") overwrites ONE
+  row, `RateFetchStatus` (id `latest`): when it tried, ok or not, a fixed failure code (`RATE_FETCH_FAILURES`: no_key, network,
+  http_status, too_large, bad_json, no_readings, unknown; never the provider's text or the URL, which carries the key), schedule or
+  manual, and which codes were fetched, applied, held or rejected. Before this, a failed fetch left no trace in the panel (only the job's
+  exit code 2 and a log line). `POST /platform/rates/refresh` runs the job's work on demand (super admins; at most once every 30 seconds,
+  `PlatformRateLimitedError` otherwise; audited `platform.rates_fetched`; Conflict when the provider is not automatic). The rates page and
+  the rates settings card show the status with a Persian explanation of the reason, and the button. CHECKs: one row, a failure has a known
+  reason and a success none, a manual fetch names its admin. Migration `20261228090000_rate_fetch_status` with `down.sql` (drilled).
 * **Live prices on the storefront.** The published snapshot is immutable, so repricing also writes `LivePrice`, a public projection.
   * The public read overlays it on a COPY of the snapshot, only for products and variants that are in the published version, cached
     60 s per store. A product with variants shows the lowest of its PUBLISHED variants (computed at read time); a draft-only variant never

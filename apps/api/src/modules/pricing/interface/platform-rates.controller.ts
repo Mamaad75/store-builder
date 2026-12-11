@@ -22,6 +22,13 @@ export class PlatformRatesController {
     return this.rates.enterManual(user.id, body);
   }
 
+  /** "Fetch now": the hourly job's work, on demand (at most once every 30 seconds; audited). Answers the new "last fetch". */
+  @Post("refresh")
+  @HttpCode(200)
+  refresh(@CurrentUser() user: SafeUser) {
+    return this.rates.refreshNow(user.id);
+  }
+
   @Post(":rateId/confirm")
   @HttpCode(204)
   async confirm(@CurrentUser() user: SafeUser, @Param("rateId") rateId: string): Promise<void> {

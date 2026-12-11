@@ -1521,3 +1521,19 @@ model StorePaymentSetting {
 
   store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
 }
+
+/// The last fetch of the rates from the provider (hourly job or a super admin's "fetch now"): ONE row (id "latest"), overwritten each
+/// time. `reason` is a fixed code (never the provider's text or the request URL, which carries the key); CHECKs in the migration.
+model RateFetchStatus {
+  id          String     @id @db.VarChar(16)
+  attemptedAt DateTime
+  ok          Boolean
+  reason      String?    @db.VarChar(20)
+  /// "schedule" (the hourly job) or "manual" (a super admin, actorId).
+  trigger     String     @db.VarChar(10)
+  actorId     String?
+  fetched     RateCode[] @default([])
+  applied     RateCode[] @default([])
+  held        RateCode[] @default([])
+  rejected    RateCode[] @default([])
+}

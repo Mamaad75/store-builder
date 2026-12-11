@@ -5,7 +5,7 @@ import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { ManualRateForm, RateDecision } from "@/components/platform/PlatformForms";
+import { ManualRateForm, RateDecision, RateFetchPanel } from "@/components/platform/PlatformForms";
 import { TextLink } from "@/components/NextLinks";
 import { getPlatformRates } from "@/gateway/platform";
 import DataTable from "@/components/ui/DataTable";
@@ -28,6 +28,12 @@ export default async function PlatformRatesPage() {
       <Typography sx={{ color: "text.secondary", mb: 3 }}>
         قیمت محصولاتی که فروشنده‌ها به دلار یا طلا متصل کرده‌اند با این نرخ‌ها حساب می‌شود. منبع فعلی: {PROVIDER[r.provider]} (<TextLink href="/platform/settings">تغییر در تنظیمات</TextLink>).
       </Typography>
+
+      <Card variant="outlined" component="section" aria-label="آخرین دریافت از سرویس" sx={{ mb: 3 }}>
+        <CardContent>
+          <RateFetchPanel provider={r.provider} lastFetch={r.lastFetch} />
+        </CardContent>
+      </Card>
 
       {r.pending.length > 0 && (
         <Alert severity="warning" sx={{ mb: 3 }} role="status">

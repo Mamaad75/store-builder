@@ -68,6 +68,7 @@ export const PLATFORM_AUDIT_ACTIONS: Readonly<Record<string, { group: PlatformAu
   "platform.ticket_status": L("support", "وضعیت یک درخواست پشتیبانی تغییر کرد"),
   "platform.rate_entered": L("settings", "نرخ دستی وارد شد"),
   "platform.rate_confirmed": L("settings", "نرخ دستی تأیید یا رد شد"),
+  "platform.rates_fetched": L("settings", "نرخ طلا و دلار دستی از سرویس دریافت شد"),
   "platform.secret_set": L("settings", "یک کلید محرمانه ذخیره شد"),
   "platform.secret_deleted": L("settings", "یک کلید محرمانه حذف شد"),
   "platform.settings_updated": L("settings", "تنظیمات پلتفرم تغییر کرد"),

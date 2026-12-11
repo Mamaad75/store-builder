@@ -1,10 +1,10 @@
 import type { Prisma } from "@prisma/client";
-import type { PriceLink, RateCode } from "@store-builder/shared/modules/pricing/pricing";
+import { RATE_FETCH_FAILURES, type PriceLink, type RateCode, type RateFetchFailure } from "@store-builder/shared/modules/pricing/pricing";
 import { db } from "../../../lib/db.js";
 import { log } from "../../../logging/json-logger.js";
 import { withStoreMutation, type MutationContext } from "../../stores/stores.api.js";
 import { PRODUCT_TARGET, repriceLinks, targetOf, type CurrentRates, type StoredLink } from "../domain/pricing.js";
-import type { LinkReader, LinkUnitOfWork, LinkView, LinkWrites, RateRow, RateStore, Repricer } from "../application/ports.js";
+import type { LinkReader, LinkUnitOfWork, LinkView, LinkWrites, RateFetchStatus, RateRow, RateStore, Repricer } from "../application/ports.js";
 
 // The only files of the pricing module that reach the database. Every store-side query is bound to the store id.
 // Lock order (same as the stock ledger): Product rows by id -> ProductVariant rows -> PriceLink / LivePrice rows.
@@ -75,6 +75,23 @@ export class PrismaRateStore implements RateStore {
       await tx.exchangeRate.update({ where: { id }, data: { status: to, decidedById: actorId, decidedAt: now } });
       await tx.auditEvent.create({ data: { storeId: null, actorId, action: to === "APPLIED" ? "platform.rate_confirmed" : "platform.rate_rejected", targetType: "exchange_rate", targetId: id } });
       return "ok" as const;
+    });
+  }
+
+  async lastFetch(): Promise<RateFetchStatus | null> {
+    const r = await db.rateFetchStatus.findUnique({ where: { id: "latest" } });
+    if (!r) return null;
+    const reason = (RATE_FETCH_FAILURES as readonly string[]).includes(r.reason ?? "") ? (r.reason as RateFetchFailure) : null;
+    return { attemptedAt: r.attemptedAt, ok: r.ok, reason: r.ok ? null : (reason ?? "unknown"), trigger: r.trigger === "manual" ? "manual" : "schedule", fetched: r.fetched, applied: r.applied, held: r.held, rejected: r.rejected };
+  }
+
+  recordFetch(s: RateFetchStatus, audit: { actorId: string; action: string } | null): Promise<void> {
+    const data = { attemptedAt: s.attemptedAt, ok: s.ok, reason: s.reason, trigger: s.trigger, actorId: audit?.actorId ?? null, fetched: s.fetched, applied: s.applied, held: s.held, rejected: s.rejected };
+    return db.$transaction(async (tx) => {
+      await tx.rateFetchStatus.upsert({ where: { id: "latest" }, create: { id: "latest", ...data }, update: data });
+      if (audit) {
+        await tx.auditEvent.create({ data: { storeId: null, actorId: audit.actorId, action: audit.action, targetType: "platform_setting", targetId: "rates", metadata: { ok: s.ok, reason: s.reason } } });
+      }
     });
   }
 }
