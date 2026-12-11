@@ -177,7 +177,9 @@ export class PaymentsController {
     res.setHeader("Cache-Control", "no-store");
     const storeId = await this.orders.liveStoreId(label);
     const gateways = await this.payments.available(storeId);
-    return { cod: true, online: gateways.length > 0, gateways, cardTransfer: await this.transfers.available(storeId) };
+    // Torob Pay installment price: the checkout shows the credit price from it (the server adds the same markup when the order is placed).
+    const torobpayMarkupPermille = gateways.includes("TOROBPAY") ? await this.payments.torobPayMarkup(storeId) : 0;
+    return { cod: true, online: gateways.length > 0, gateways, cardTransfer: await this.transfers.available(storeId), torobpayMarkupPermille };
   }
 
   @Post("payments/verify")
@@ -307,6 +309,14 @@ export class StorePaymentSettingsController {
   @RequirePermission("secrets.manage")
   view(@StoreAccess() a: StoreAccessContext) {
     return this.payments.settingsView(a.storeId);
+  }
+
+  /** Torob Pay installment price: the store's markup on credit purchases (orders placed from now on). */
+  @Put("torobpay")
+  @RequirePermission("secrets.manage")
+  @Audit("payment.torobpay_options_changed", { type: "store", param: "storeId" })
+  torobPay(@StoreAccess() a: StoreAccessContext, @Body() body: unknown) {
+    return this.payments.setTorobPayOptions(a.storeId, body);
   }
 }
 

@@ -123,7 +123,7 @@ describe("online payment (phase 3.5)", () => {
   it("is offered only when the platform has it on AND the store has a well-formed merchant id", async () => {
     const s = await liveStore("shop", { online: false });
     const me = shopper("shop");
-    expect((await me.call("GET", "/checkout/payment-methods")).json).toEqual({ cod: true, online: false, gateways: [], cardTransfer: false });
+    expect((await me.call("GET", "/checkout/payment-methods")).json).toEqual({ cod: true, online: false, gateways: [], cardTransfer: false, torobpayMarkupPermille: 0 });
     await me.call("POST", "/cart/items", { productId: s.tea, quantity: 1 });
     const refused = await me.call("POST", "/checkout/orders", { requestKey: requestKey(), address, shippingMethodId: s.method, paymentMethod: "ONLINE" });
     expect(refused.status).toBe(422);
@@ -642,6 +642,38 @@ describe("Torob Pay: credit / installment purchase", () => {
     expect([cancelled.status, cancelled.json.status]).toEqual([200, "CANCELLED"]);
     expect(tp.cancels).toEqual([{ merchantId: JSON.stringify(CRED), authority: TOKEN }]);
     expect((await prisma.payment.findFirstOrThrow()).status).toBe("REFUNDED");
+  });
+
+  it("installment price: the store's markup is shown at checkout, added to the order as its own line and sent to Torob Pay; other gateways keep the cash price", async () => {
+    const s = await tpStore();
+    const settings = (p: unknown) => merchantCall(s.merchant, "PUT", `/stores/${s.storeId}/payment-settings/torobpay`, p);
+    expect((await settings({ markupPercent: 31 })).status).toBe(400);
+    expect((await settings({ markupPercent: 8.25 })).status).toBe(400);
+    expect((await settings({ markupPercent: 8.5 })).json).toEqual({ torobpayMarkupPermille: 85 });
+    expect(paymentSettingsViewDto.parse((await merchantCall(s.merchant, "GET", `/stores/${s.storeId}/payment-settings`)).json).torobpayMarkupPermille).toBe(85);
+    expect(await prisma.auditEvent.count({ where: { storeId: s.storeId, action: "payment.torobpay_options_changed" } })).toBe(1);
+
+    const me = shopper("shop");
+    expect((await me.call("GET", "/checkout/payment-methods")).json).toMatchObject({ gateways: ["ZARINPAL", "TOROBPAY"], torobpayMarkupPermille: 85 });
+    await me.call("POST", "/cart/items", { productId: s.tea, quantity: 2 }); // items 200,000 + shipping 30,000
+
+    // Zarinpal: the cash price
+    const cash = placedOrderDto.parse((await me.call("POST", "/checkout/orders", { requestKey: requestKey(), address, shippingMethodId: s.method, paymentMethod: "ONLINE", gateway: "ZARINPAL" })).json);
+    expect(cash.order).toMatchObject({ total: 230_000, installmentFee: 0 });
+    await prisma.order.deleteMany({});
+    await me.call("POST", "/cart/items", { productId: s.tea, quantity: 2 });
+
+    // Torob Pay: 8.5% of the items (17,000), not of shipping
+    const credit = placedOrderDto.parse((await me.call("POST", "/checkout/orders", { requestKey: requestKey(), address, shippingMethodId: s.method, paymentMethod: "ONLINE", gateway: "TOROBPAY" })).json);
+    expect(credit.order).toMatchObject({ subtotal: 200_000, installmentFee: 17_000, total: 247_000 });
+    expect(tp.eligibles.at(-1)).toEqual({ merchantId: JSON.stringify(CRED), amountRial: 2_470_000 });
+    await me.call("POST", `/checkout/orders/${credit.accessToken}/pay`);
+    expect(tp.requests[0]).toMatchObject({ amountRial: 2_470_000, details: { shippingRial: 300_000, discountRial: 0, feeRial: 170_000 } });
+    expect((await prisma.payment.findFirstOrThrow()).amountRial).toBe(2_470_000n);
+    // the merchant's order view shows the line
+    expect((await merchantCall(s.merchant, "GET", `/stores/${s.storeId}/orders/${credit.order.id}`)).json).toMatchObject({ installmentFee: 17_000, total: 247_000 });
+    // the database refuses a markup on any other order
+    await expect(prisma.order.update({ where: { id: credit.order.id }, data: { paymentGateway: "ZARINPAL" } })).rejects.toThrow();
   });
 
   it("a cancel Torob Pay refuses leaves the payment marked for the merchant to refund", async () => {

@@ -8,6 +8,7 @@ import {
   MAX_PAYMENT_ATTEMPTS,
   tomanToRial,
   verifyPaymentSchema,
+  torobPayOptionsSchema,
   type Gateway,
 } from "@store-builder/shared/modules/orders/orders";
 import { OrderRateLimitedError, PaymentGatewayError, PaymentNotAllowedError, PaymentUnavailableError } from "@store-builder/shared/modules/orders/errors";
@@ -325,7 +326,20 @@ export class PaymentsService {
         callbackUrl: label ? await this.callbackUrl(label, g) : null,
       });
     }
-    return { sandbox: p.sandbox, secretsReady: this.config.secretsReady(), gateways };
+    return { sandbox: p.sandbox, secretsReady: this.config.secretsReady(), gateways, torobpayMarkupPermille: await this.store.torobPayMarkup(storeId) };
+  }
+
+  /** Torob Pay installment price: the store's markup in tenths of a percent (0 = the cash price). */
+  torobPayMarkup(storeId: string): Promise<number> {
+    return this.store.torobPayMarkup(storeId);
+  }
+
+  /** The merchant sets the Torob Pay markup (a percentage with one decimal, 0..30); applies to orders placed from now on. */
+  async setTorobPayOptions(storeId: string, body: unknown): Promise<{ torobpayMarkupPermille: number }> {
+    const q = torobPayOptionsSchema.safeParse(body);
+    if (!q.success) throw new ValidationError({ markupPercent: q.error.issues.map((i) => i.message) });
+    await this.store.setTorobPayMarkup(storeId, q.data.markupPermille);
+    return { torobpayMarkupPermille: q.data.markupPermille };
   }
 
   /**

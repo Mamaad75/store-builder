@@ -585,6 +585,17 @@ Pardakht; the shopper buys on Torob Pay credit and pays Torob Pay in installment
 * **Cancel:** when the merchant cancels a PAID Torob Pay order, `POST /payment/v1/cancel` is called (within 30 minutes Torob Pay reverses
   it through Shaparak; later it refunds the installments paid). Success marks the attempt `REFUNDED` (new `PaymentStatus`); a refusal or no
   answer marks it `REFUND_REQUIRED` so the merchant sees that it is theirs to settle with Torob Pay. The order is cancelled either way.
+* **Installment price (2026-12-11):** a store may charge more for a credit purchase, as ONE store-wide percentage
+  (`StorePaymentSetting.torobpayMarkupPermille`, tenths of a percent, 0..300 = 0..30%; `PUT /stores/:id/payment-settings/torobpay
+  {markupPercent}`, audited). `installmentFee(subtotal, discount, permille)` = the items after the discount (never shipping) times the
+  percentage, rounded UP to a whole toman. It is computed by the server when a TOROBPAY order is placed and stored as its own line
+  `Order.installmentFee` (the total CHECK includes it; CHECK: only TOROBPAY orders have one); the pilot cap, the gateway range and
+  Torob Pay's eligibility are all checked on the total WITH the markup. The checkout gets the percentage from `payment-methods` and shows
+  the Torob Pay amount beside the option (cash price + percentage) and the markup line in the totals when it is chosen; the server never
+  trusts that number. Sent to Torob Pay as one more cart line «افزایش قیمت خرید اقساطی» (category «خدمات»), so the cart still adds up to
+  the amount. Torob's product feed, the storefront and every other payment method keep the cash price. Migration
+  `20261227090000_torobpay_markup` with `down.sql` (drilled). Open point: whether Torob Pay's contract allows a credit price above the
+  cash price, and whether it accepts a separate fee line in the cart.
 * **Not used:** `revert` (an unverified attempt is never verified on a closed order, so Torob Pay fails and refunds it by itself) and
   `update` (partial refunds; no partial cancel exists in the order flow).
 * **Migration:** `20261226090000_torobpay` (enum value REFUNDED, authority 255, CHECKs for TOROBPAY), with `down.sql`; drilled up -> down

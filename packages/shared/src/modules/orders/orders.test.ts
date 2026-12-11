@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { can } from "../access/permissions.js";
-import { gatewayCredentialValid, parseTorobPayCredentials, torobPayCredentialSecret } from "./orders.js";
+import { gatewayCredentialValid, installmentFee, markupPercentText, parseTorobPayCredentials, torobPayCredentialSecret, torobPayOptionsSchema } from "./orders.js";
 import { AUTHORITY_RE, GATEWAY_CREDENTIAL_RE, GATEWAY_TOMAN_RANGE, MAX_ONLINE_TOMAN, ORDER_STATUSES, ZARINPAL_MERCHANT_ID_RE, canTransition, nextStatuses, orderTransitionSchema, placeOrderSchema, restocksOn, tomanToRial, verifyPaymentSchema } from "./orders.js";
 
 describe("order life cycle", () => {
@@ -104,5 +104,19 @@ describe("online payment helpers (phase 3.5)", () => {
     expect(verifyPaymentSchema.safeParse({ gateway: "TOROBPAY", authority: "abc123xyz", status: "OK" }).success).toBe(false); // their token never travels
     expect(GATEWAY_TOMAN_RANGE.TOROBPAY).toEqual([20_000, 100_000_000]);
     expect(placeOrderSchema.safeParse({ requestKey: "r".repeat(20), shippingMethodId: "m1", paymentMethod: "ONLINE", gateway: "TOROBPAY" }).success).toBe(true);
+  });
+
+  it("Torob Pay installment price: a markup on the items after the discount, rounded up; 0..30% with one decimal", () => {
+    expect(installmentFee(1_000_000, 0, 80)).toBe(80_000); // 8%
+    expect(installmentFee(1_000_000, 200_000, 85)).toBe(68_000); // 8.5% of 800,000
+    expect(installmentFee(333_333, 0, 15)).toBe(5_000); // 4,999.995 rounded up
+    expect(installmentFee(100_000, 150_000, 80)).toBe(0); // a discount larger than the items (it covered shipping too)
+    expect([installmentFee(1_000, 0, 0), installmentFee(1_000, 0, -1), installmentFee(1_000, 0, 301), installmentFee(1_000, 0, 1.5)]).toEqual([0, 0, 0, 0]);
+    expect(torobPayOptionsSchema.parse({ markupPercent: 8.5 })).toEqual({ markupPermille: 85 });
+    expect(torobPayOptionsSchema.parse({ markupPercent: 0 })).toEqual({ markupPermille: 0 });
+    expect(torobPayOptionsSchema.parse({ markupPercent: 30 })).toEqual({ markupPermille: 300 });
+    for (const bad of [{ markupPercent: 30.1 }, { markupPercent: -1 }, { markupPercent: 8.25 }, { markupPercent: "8" }, {}, { markupPercent: 5, x: 1 }])
+      expect(torobPayOptionsSchema.safeParse(bad).success).toBe(false);
+    expect(markupPercentText(85)).toBe("۸٫۵٪");
   });
 });

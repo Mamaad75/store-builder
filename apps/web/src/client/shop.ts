@@ -21,7 +21,7 @@ export const quote = (body: unknown) => send<CheckoutSummary>("POST", "/api/shop
 export const placeOrder = (body: unknown) => send<PlacedOrder>("POST", "/api/shop/checkout/orders", { body });
 export const getOrder = (token: string) => send<ShopperOrder>("GET", `/api/shop/checkout/orders/${encodeURIComponent(token)}`);
 // Phase 3.5: online payment (Zarinpal). The answer's url is the gateway page; the return page sends back only Authority and Status.
-export const paymentMethods = () => send<{ cod: boolean; online: boolean; gateways: Gateway[]; cardTransfer: boolean }>("GET", "/api/shop/checkout/payment-methods");
+export const paymentMethods = () => send<{ cod: boolean; online: boolean; gateways: Gateway[]; cardTransfer: boolean; torobpayMarkupPermille?: number }>("GET", "/api/shop/checkout/payment-methods");
 // D35b-1: a card-to-card receipt: the image as the raw body; the tracking number and the payer card's last 4 digits in headers (never in
 // the URL, which proxies log), percent-encoded so Persian digits survive.
 type ReceiptFields = { trackingCode: string; payerCardLast4: string };

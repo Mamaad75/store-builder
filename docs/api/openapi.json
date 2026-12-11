@@ -9178,6 +9178,10 @@
                           "codFee": {
                             "type": "number"
                           },
+                          "installmentFee": {
+                            "type": "number",
+                            "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                          },
                           "total": {
                             "type": "number"
                           },
@@ -9322,6 +9326,7 @@
                           "payment",
                           "subtotal",
                           "codFee",
+                          "installmentFee",
                           "total",
                           "itemCount",
                           "note",
@@ -9642,6 +9647,10 @@
                     "codFee": {
                       "type": "number"
                     },
+                    "installmentFee": {
+                      "type": "number",
+                      "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                    },
                     "total": {
                       "type": "number"
                     },
@@ -9786,6 +9795,7 @@
                     "payment",
                     "subtotal",
                     "codFee",
+                    "installmentFee",
                     "total",
                     "itemCount",
                     "note",
@@ -10615,6 +10625,10 @@
                         "codFee": {
                           "type": "number"
                         },
+                        "installmentFee": {
+                          "type": "number",
+                          "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                        },
                         "total": {
                           "type": "number"
                         },
@@ -10759,6 +10773,7 @@
                         "payment",
                         "subtotal",
                         "codFee",
+                        "installmentFee",
                         "total",
                         "itemCount",
                         "note",
@@ -11107,6 +11122,10 @@
                     "codFee": {
                       "type": "number"
                     },
+                    "installmentFee": {
+                      "type": "number",
+                      "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                    },
                     "total": {
                       "type": "number"
                     },
@@ -11251,6 +11270,7 @@
                     "payment",
                     "subtotal",
                     "codFee",
+                    "installmentFee",
                     "total",
                     "itemCount",
                     "note",
@@ -11577,6 +11597,10 @@
                     "codFee": {
                       "type": "number"
                     },
+                    "installmentFee": {
+                      "type": "number",
+                      "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                    },
                     "total": {
                       "type": "number"
                     },
@@ -11721,6 +11745,7 @@
                     "payment",
                     "subtotal",
                     "codFee",
+                    "installmentFee",
                     "total",
                     "itemCount",
                     "note",
@@ -14653,12 +14678,168 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "torobpayMarkupPermille": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Torob Pay installment price: the store's markup in tenths of a percent (0..300)"
                     }
                   },
                   "required": [
                     "sandbox",
                     "secretsReady",
-                    "gateways"
+                    "gateways",
+                    "torobpayMarkupPermille"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but this action needs a permission the member does not have",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (also: a store the user has no role in)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (e.g. the page changed since it was read)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed (`fieldErrors`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV1"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (`retryAfterSeconds`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV1"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error (details never leave the server)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/stores/{storeId}/payment-settings/torobpay": {
+      "put": {
+        "operationId": "putApiV1AdminStoresStoreIdPaymentSettingsTorobpay",
+        "summary": "Torob Pay installment price: the store's markup on credit purchases, a percentage with one decimal (0..30); orders placed from now on",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-permission": "secrets.manage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "markupPercent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 30
+                  }
+                },
+                "required": [
+                  "markupPercent"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "torobpayMarkupPermille": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "torobpayMarkupPermille"
                   ],
                   "additionalProperties": false
                 }
@@ -35910,6 +36091,10 @@
                         "codFee": {
                           "type": "number"
                         },
+                        "installmentFee": {
+                          "type": "number",
+                          "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                        },
                         "total": {
                           "type": "number"
                         },
@@ -36054,6 +36239,7 @@
                         "payment",
                         "subtotal",
                         "codFee",
+                        "installmentFee",
                         "total",
                         "itemCount",
                         "note",
@@ -36477,6 +36663,10 @@
                         "codFee": {
                           "type": "number"
                         },
+                        "installmentFee": {
+                          "type": "number",
+                          "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                        },
                         "total": {
                           "type": "number"
                         },
@@ -36621,6 +36811,7 @@
                         "payment",
                         "subtotal",
                         "codFee",
+                        "installmentFee",
                         "total",
                         "itemCount",
                         "note",
@@ -37039,6 +37230,10 @@
                         "codFee": {
                           "type": "number"
                         },
+                        "installmentFee": {
+                          "type": "number",
+                          "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                        },
                         "total": {
                           "type": "number"
                         },
@@ -37183,6 +37378,7 @@
                         "payment",
                         "subtotal",
                         "codFee",
+                        "installmentFee",
                         "total",
                         "itemCount",
                         "note",
@@ -37680,13 +37876,20 @@
                     },
                     "cardTransfer": {
                       "type": "boolean"
+                    },
+                    "torobpayMarkupPermille": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Torob Pay installment price: markup in tenths of a percent on the items (0 = the cash price)"
                     }
                   },
                   "required": [
                     "cod",
                     "online",
                     "gateways",
-                    "cardTransfer"
+                    "cardTransfer",
+                    "torobpayMarkupPermille"
                   ],
                   "additionalProperties": false
                 }
@@ -39713,6 +39916,10 @@
                           "codFee": {
                             "type": "number"
                           },
+                          "installmentFee": {
+                            "type": "number",
+                            "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                          },
                           "total": {
                             "type": "number"
                           },
@@ -39857,6 +40064,7 @@
                           "payment",
                           "subtotal",
                           "codFee",
+                          "installmentFee",
                           "total",
                           "itemCount",
                           "note",
@@ -40276,6 +40484,10 @@
                         "codFee": {
                           "type": "number"
                         },
+                        "installmentFee": {
+                          "type": "number",
+                          "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                        },
                         "total": {
                           "type": "number"
                         },
@@ -40420,6 +40632,7 @@
                         "payment",
                         "subtotal",
                         "codFee",
+                        "installmentFee",
                         "total",
                         "itemCount",
                         "note",
@@ -40838,6 +41051,10 @@
                         "codFee": {
                           "type": "number"
                         },
+                        "installmentFee": {
+                          "type": "number",
+                          "description": "Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"
+                        },
                         "total": {
                           "type": "number"
                         },
@@ -40982,6 +41199,7 @@
                         "payment",
                         "subtotal",
                         "codFee",
+                        "installmentFee",
                         "total",
                         "itemCount",
                         "note",

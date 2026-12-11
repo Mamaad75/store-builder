@@ -201,6 +201,7 @@ model Store {
   receipts         TransferReceipt[]
   counter          StoreCounter?
   channels         StoreChannel[]
+  paymentSetting   StorePaymentSetting?
 
   @@index([ownerId, createdAt])
   @@index([status])
@@ -895,6 +896,8 @@ model Order {
   /// Phase 3.5: an online order not paid by then expires (stock back). Null for cash on delivery.
   paymentDeadline  DateTime?
   codFee           BigInt             @default(0)
+  /// Torob Pay installment price: the store's markup on a credit purchase (toman; Torob Pay orders only). `total` includes it.
+  installmentFee   BigInt             @default(0)
   subtotal         BigInt
   total            BigInt
   itemCount        Int
@@ -1507,4 +1510,14 @@ model StoreChannel {
   store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
 
   @@unique([storeId, channel])
+}
+
+/// The store's own payment options that are not secrets. No row = defaults (no markup).
+model StorePaymentSetting {
+  storeId                String   @id
+  /// Torob Pay installment price: tenths of a percent added to the items of a credit purchase (0..300 = 0..30%; CHECK in the migration).
+  torobpayMarkupPermille Int      @default(0)
+  updatedAt              DateTime @updatedAt
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
 }

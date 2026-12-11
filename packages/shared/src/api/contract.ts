@@ -11,7 +11,7 @@ import { secretValueSchema } from "../modules/secrets/schemas.js";
 import { replaceVariantsSchema } from "../modules/inventory/variants.js";
 import { addressInputSchema, cartLineInputSchema, checkoutQuoteSchema, replaceShippingMethodsSchema } from "../modules/checkout/checkout.js";
 import { customerLoginSchema, customerRegisterSchema } from "../modules/customers/schemas.js";
-import { orderExportQuerySchema, orderListQuerySchema, orderTransitionSchema, placeOrderSchema, setTrackingSchema, verifyPaymentSchema } from "../modules/orders/orders.js";
+import { orderExportQuerySchema, orderListQuerySchema, orderTransitionSchema, placeOrderSchema, setTrackingSchema, torobPayOptionsSchema, verifyPaymentSchema } from "../modules/orders/orders.js";
 import { createTicketSchema, ticketListQuerySchema, ticketReplySchema, ticketStatusSchema } from "../modules/support/tickets.js";
 import { addCustomDomainSchema } from "../modules/domains/custom-domain.js";
 import { reviewListQuerySchema, reviewReplySchema, reviewStatusSchema, submitReviewSchema, publicReviewsQuerySchema } from "../modules/reviews/reviews.js";
@@ -213,7 +213,7 @@ export const ROUTES: readonly RouteSpec[] = [
   r("GET", "/api/public/stores/:label/checkout/orders/:token", "Follow an order with its access token (guests)", { auth: "public", response: S.shopperOrderDto }),
   r("POST", "/api/public/stores/:label/checkout/orders/:token/cancel", "Cancel an order with its access token, until the store confirms it", { auth: "public", status: 200, response: S.shopperOrderDto }),
   r("POST", "/api/public/stores/:label/checkout/orders/:token/pay", "Open a Zarinpal payment for an unpaid online order (phase 3.5); answers where to send the buyer", { auth: "public", status: 200, response: S.paymentStartDto }),
-  r("GET", "/api/public/stores/:label/checkout/payment-methods", "Which payment methods the store takes now (phase 3.5)", { auth: "public", response: z.object({ cod: z.boolean(), online: z.boolean(), gateways: z.array(z.enum(["ZARINPAL", "AQAYEPARDAKHT", "TOROBPAY"])), cardTransfer: z.boolean() }) }),
+  r("GET", "/api/public/stores/:label/checkout/payment-methods", "Which payment methods the store takes now (phase 3.5)", { auth: "public", response: z.object({ cod: z.boolean(), online: z.boolean(), gateways: z.array(z.enum(["ZARINPAL", "AQAYEPARDAKHT", "TOROBPAY"])), cardTransfer: z.boolean(), torobpayMarkupPermille: z.number().int().describe("Torob Pay installment price: markup in tenths of a percent on the items (0 = the cash price)") }) }),
   r("POST", "/api/public/stores/:label/checkout/orders/:token/receipt", "Send a card-to-card receipt (D35b-1): image as application/octet-stream; headers x-receipt-tracking-code and x-receipt-payer-last4 (percent-encoded)", { auth: "public", status: 204 }),
   r("POST", "/api/public/stores/:label/checkout/payments/verify", "The buyer is back from a gateway (Zarinpal: Authority/Status; Aghaye Pardakht: transid/status; Torob Pay: transactionId/state): verified server-side", { auth: "public", status: 200, body: verifyPaymentSchema, response: S.paymentReturnDto }),
   r("GET", "/api/public/stores/:label/customer/orders", "The signed-in customer's orders in this store, newest first (customer cookie; 401 without)", { auth: "public", response: z.array(S.shopperOrderDto) }),
@@ -241,6 +241,7 @@ export const ROUTES: readonly RouteSpec[] = [
   r("PUT", st("/sms-settings"), "Turn order SMS on or off and set the merchant's mobile", { permission: "store.settings", body: storeSmsSettingsSchema, response: S.storeSmsSettingsViewDto }),
   r("GET", st("/bank-cards"), "The store's bank cards for card-to-card payment (D35b-1); numbers masked unless the caller has payout.manage (D-22)", { permission: "store.view", response: S.merchantBankCardsDto }),
   r("PUT", st("/bank-cards"), "Create, replace or remove the store's bank cards (at most 5); owner only, audited in the same transaction (D-3)", { permission: "payout.manage", body: replaceBankCardsSchema, response: S.merchantBankCardsDto }),
+  r("PUT", st("/payment-settings/torobpay"), "Torob Pay installment price: the store's markup on credit purchases, a percentage with one decimal (0..30); orders placed from now on", { permission: "secrets.manage", body: torobPayOptionsSchema, response: z.object({ torobpayMarkupPermille: z.number().int() }) }),
   r("GET", st("/payment-settings"), "Online payment state (phase 3.5): platform switch, sandbox, whether the merchant id is set, the return address", { permission: "secrets.manage", response: S.paymentSettingsViewDto }),
   r("GET", st("/orders/:orderId/payments"), "The order's online payment attempts (phase 3.5): status, reference number, masked card", { permission: "orders.view", response: z.array(S.paymentAttemptDto) }),
   r("POST", st("/orders/:orderId/status"), "Confirm, ship, deliver or cancel an order (cancelling gives the stock back)", { permission: "orders.manage", status: 200, body: orderTransitionSchema, response: S.orderDto }),

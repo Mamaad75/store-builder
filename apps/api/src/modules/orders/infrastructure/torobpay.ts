@@ -169,7 +169,9 @@ export class TorobPayGateway implements PaymentGateway {
   async request(r: GatewayRequest): Promise<{ ok: true; authority: string; url: string } | { ok: false; code: number | null }> {
     const d = r.details;
     if (!d || !GATEWAY_REF_RE.TOROBPAY.test(r.attemptId)) return { ok: false, code: null };
-    const itemsRial = d.items.reduce((s, i) => s + i.unitRial * i.quantity, 0);
+    // The store's installment markup (if any) is one more cart line, so the cart adds up to what the buyer pays.
+    const lines = d.feeRial > 0 ? [...d.items, { id: `fee-${r.attemptId}`, name: "افزایش قیمت خرید اقساطی", quantity: 1, unitRial: d.feeRial, lineRial: d.feeRial, category: "خدمات" }] : d.items;
+    const itemsRial = lines.reduce((s, i) => s + i.unitRial * i.quantity, 0);
     // The cart's total is the items and shipping before the discount; the amount to pay is that minus the discount (= the order total).
     if (itemsRial + d.shippingRial - d.discountRial !== r.amountRial) return { ok: false, code: null };
     const phone = mobile09(d.phone);
@@ -189,7 +191,7 @@ export class TorobPayGateway implements PaymentGateway {
           shippingAmount: d.shippingRial,
           isTaxIncluded: true,
           isShipmentIncluded: true,
-          cartItems: d.items.map((i) => ({ id: i.id, name: text(i.name, 200), count: i.quantity, amount: i.unitRial, category: text(i.category, 100) || "سایر", commissionType: 0 })),
+          cartItems: lines.map((i) => ({ id: i.id, name: text(i.name, 200), count: i.quantity, amount: i.unitRial, category: text(i.category, 100) || "سایر", commissionType: 0 })),
         },
       ],
       address: text(d.address, 250),

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PROVINCES } from "@store-builder/shared/modules/checkout/provinces";
 import { LINE_PROBLEM_MESSAGES } from "@store-builder/shared/modules/checkout/checkout";
-import { GATEWAYS, GATEWAY_LABELS, GATEWAY_TOMAN_RANGE, type Gateway } from "@store-builder/shared/modules/orders/orders";
+import { GATEWAYS, GATEWAY_LABELS, GATEWAY_TOMAN_RANGE, installmentFee, markupPercentText, type Gateway } from "@store-builder/shared/modules/orders/orders";
 import { ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { OrderNotReadyError } from "@store-builder/shared/modules/orders/errors";
 import { goToGateway, me, myAddresses, payOrder, paymentMethods, placeOrder, problemText, quote, saveAddress, type CheckoutSummary, type CustomerProfile, type SavedAddress } from "@/client/shop";
@@ -51,6 +51,8 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
   const [address, setAddress] = useState<Address>(EMPTY);
   const [note, setNote] = useState("");
   const [summary, setSummary] = useState<CheckoutSummary | null>(null);
+  // Torob Pay installment price: the store's markup (tenths of a percent) on the items of a credit purchase; the server adds the same.
+  const [markup, setMarkup] = useState(0);
   const [shippingMethodId, setShippingMethodId] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +79,7 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
     paymentMethods().then((m) => {
       setGateways(m.gateways);
       setCardTransfer(m.cardTransfer);
+      setMarkup(m.torobpayMarkupPermille ?? 0);
       const first = m.gateways.find((g) => g !== "TOROBPAY") ?? m.gateways[0]; // a card gateway first; credit is the shopper's choice
       if (first) setMethod(first);
     }).catch(() => undefined);
@@ -183,6 +186,10 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
 
   const err = (k: string) => fieldErrors[k]?.[0];
   const hasOptions = (summary?.shippingOptions.length ?? 0) > 0;
+  // The online (cash) total: without the cash-on-delivery fee the summary may still carry; Torob Pay's adds the installment markup.
+  const cashTotal = summary ? summary.total - summary.codFee : 0;
+  const torobPayFee = summary ? installmentFee(summary.subtotal, summary.discount?.amount ?? 0, markup) : 0;
+  const torobPayTotal = cashTotal + torobPayFee;
   const lines = summary?.lines ?? [];
 
   return (
@@ -299,7 +306,8 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
                   <legend className={s.muted}>روش پرداخت</legend>
                   {gateways.map((g) => {
                     // Each gateway takes its own range of amounts (Torob Pay: 20,000 to 100,000,000 toman): outside it, it is not offered.
-                    const total = summary?.total ?? 0;
+                    // Torob Pay's amount is the cash price plus the store's installment markup.
+                    const total = g === "TOROBPAY" ? torobPayTotal : cashTotal;
                     const fits = total === 0 || (total >= GATEWAY_TOMAN_RANGE[g][0] && total <= GATEWAY_TOMAN_RANGE[g][1]);
                     if (!fits && method !== g) return null;
                     return (
@@ -307,6 +315,12 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
                         <input type="radio" name="payment" checked={method === g} onChange={() => pickMethod(g)} disabled={busy || !fits} />
                         <span>
                           <strong>{OPTION_TITLE[g]}{GATEWAY_LABELS[g]}</strong> — {fits ? GATEWAY_HINT[g] : "برای مبلغ این سفارش در دسترس نیست؛ روش دیگری را انتخاب کنید"}
+                          {g === "TOROBPAY" && fits && summary && (
+                            <span className={s.muted} style={{ display: "block" }} data-testid="torobpay-price">
+                              مبلغ با ترب‌پی: <span className={s.num}>{toman(torobPayTotal)}</span>
+                              {torobPayFee > 0 ? ` (قیمت نقدی ${toman(cashTotal)} + ${markupPercentText(markup)} برای خرید اقساطی)` : ""}
+                            </span>
+                          )}
                         </span>
                       </label>
                     );
@@ -359,13 +373,14 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
                 <div className={s.totalRow}><span>جمع کالاها</span><span className={s.num}>{toman(summary.subtotal)}</span></div>
                 <div className={s.totalRow}><span>هزینه‌ی ارسال</span><span className={s.num}>{summary.shippingMethodId ? (summary.shippingCost === 0 ? "رایگان" : toman(summary.shippingCost)) : "—"}</span></div>
                 {summary.codFee > 0 && <div className={s.totalRow}><span>کارمزد پرداخت در محل</span><span className={s.num}>{toman(summary.codFee)}</span></div>}
+                {method === "TOROBPAY" && torobPayFee > 0 && <div className={s.totalRow}><span>افزایش قیمت خرید اقساطی ({markupPercentText(markup)})</span><span className={s.num}>{toman(torobPayFee)}</span></div>}
                 {summary.discount && (
                   <div className={s.totalRow}>
                     <span>تخفیف ({summary.discount.code}{summary.discount.shippingDiscount > 0 ? "، ارسال رایگان" : ""})</span>
                     <span className={s.num}>− {toman(summary.discount.amount)}</span>
                   </div>
                 )}
-                <div className={`${s.totalRow} ${s.grand}`}><span>مبلغ قابل پرداخت</span><span className={s.num}>{toman(summary.total)}</span></div>
+                <div className={`${s.totalRow} ${s.grand}`}><span>مبلغ قابل پرداخت</span><span className={s.num}>{toman(method === "TOROBPAY" ? torobPayTotal : summary.total)}</span></div>
               </div>
               {!summary.ready && summary.blockers.length > 0 && <p className={s.alert}>{summary.blockers.map((b) => BLOCKERS[b] ?? b).join(" ")}</p>}
               <div className={s.actions}>

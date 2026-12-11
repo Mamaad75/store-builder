@@ -35,6 +35,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, { group: AuditGroup; label: 
   "review.replied": A("catalog", "به نظر یک خریدار پاسخ داده شد"),
   "domain.custom_added": A("store", "دامنهٔ اختصاصی اضافه شد"),
   "channel.connected": A("store", "کانال فروش وصل شد"),
+  "payment.torobpay_options_changed": A("store", "درصد افزایش قیمت خرید اقساطی ترب‌پی تغییر کرد"),
   "channel.disconnected": A("store", "کانال فروش جدا شد"),
   "domain.custom_verified": A("store", "دامنهٔ اختصاصی تأیید و فعال شد"),
   "domain.custom_removed": A("store", "دامنهٔ اختصاصی حذف شد"),

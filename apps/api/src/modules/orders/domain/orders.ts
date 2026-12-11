@@ -46,6 +46,8 @@ export interface NewOrder {
   /** Phase 3.5: online orders only; the order waits for its payment until then. */
   paymentDeadline: Date | null;
   codFee: number;
+  /** Torob Pay installment price: the store's markup on a credit purchase (0 otherwise); `total` includes it. */
+  installmentFee: number;
   subtotal: number;
   total: number;
   itemCount: number;
@@ -71,6 +73,8 @@ export function draftOrder(o: {
   paymentMethod: PaymentMethod;
   paymentGateway?: Gateway | null;
   paymentDeadline?: Date | null;
+  /** Torob Pay installment price (toman), added to the summary's total. */
+  installmentFee?: number;
   note: string;
 }): NewOrder {
   const s = o.summary;
@@ -99,8 +103,9 @@ export function draftOrder(o: {
     paymentGateway: o.paymentMethod === "ONLINE" ? (o.paymentGateway ?? "ZARINPAL") : null,
     paymentDeadline: o.paymentMethod === "COD" ? null : (o.paymentDeadline ?? null),
     codFee: s.codFee,
+    installmentFee: o.installmentFee ?? 0,
     subtotal: s.subtotal,
-    total: s.total,
+    total: s.total + (o.installmentFee ?? 0),
     discount: s.discount ? { id: s.discount.id, code: s.discount.code, amount: s.discount.amount } : null,
     itemCount: items.reduce((n, i) => n + i.quantity, 0),
     note: o.note,
@@ -127,6 +132,8 @@ export interface OrderView {
   payment: { refId: string; cardPan: string | null; paidAt: string } | null;
   subtotal: number;
   codFee: number;
+  /** Torob Pay installment price (toman), 0 for every other order. */
+  installmentFee: number;
   total: number;
   itemCount: number;
   note: string;

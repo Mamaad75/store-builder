@@ -5,6 +5,7 @@ import {
   ORDER_PLACE_RULE,
   PAYMENT_WINDOW_MINUTES,
   canTransition,
+  installmentFee,
   type Gateway,
   orderListQuerySchema,
   orderExportQuerySchema, orderTransitionSchema, setTrackingSchema,
@@ -32,6 +33,8 @@ export interface PrepaidGate {
   transferInfo(storeId: string, order: OrderView): Promise<TransferInfo | null>;
   /** The merchant cancelled a paid online order: a credit purchase (Torob Pay) is cancelled at the gateway too (best effort). */
   afterCancel?(storeId: string, orderId: string): Promise<void>;
+  /** Torob Pay installment price: the store's markup in tenths of a percent (0 = none). */
+  installmentMarkup?(storeId: string): Promise<number>;
 }
 
 const ID_RE = /^[a-z0-9]{1,64}$/;
@@ -151,14 +154,20 @@ export class OrdersService {
     // Phase 5.1: a code that does not apply is reported with its own reason (expired, exhausted, minimum order, ...).
     if (prep.summary.discountError) throw new DiscountInvalidError(prep.summary.discountError.reason as DiscountReason, prep.summary.discountError.minOrder);
     if (!prep.summary.ready || !prep.address) throw new OrderNotReadyError(prep.summary.blockers.length ? prep.summary.blockers : ["no_address"]);
-    // Pilot (D-PILOT-CAP): checked on the server total, before any payment check or stock hold, for every payment method.
-    if (policy.maxOrderTotalToman !== null && prep.summary.total > policy.maxOrderTotalToman) throw new OrderAmountLimitError();
     // Review 5.1: a discount can bring the total to 0; there is then nothing to pay online or by card, so the order is placed at once.
     const method = prep.summary.total === 0 ? ("COD" as const) : q.paymentMethod;
     const gateway = method === "ONLINE" ? q.gateway : undefined;
+    // Torob Pay installment price: the store's markup on the items of a credit purchase, its own line on the order (cash price elsewhere).
+    const fee =
+      gateway === "TOROBPAY" && this.prepaid?.installmentMarkup
+        ? installmentFee(prep.summary.subtotal, prep.summary.discount?.amount ?? 0, await this.prepaid.installmentMarkup(storeId))
+        : 0;
+    const total = prep.summary.total + fee;
+    // Pilot (D-PILOT-CAP): checked on the server total, before any payment check or stock hold, for every payment method.
+    if (policy.maxOrderTotalToman !== null && total > policy.maxOrderTotalToman) throw new OrderAmountLimitError();
     if (method !== "COD") {
       if (!this.prepaid) throw new PaymentUnavailableError(method === "CARD_TRANSFER" ? "no_cards" : "off");
-      await this.prepaid.assertCanPay(storeId, prep.summary.total, method, gateway);
+      await this.prepaid.assertCanPay(storeId, total, method, gateway);
     }
     await this.limit(`order-place:${storeId}:ip:${s.ipKey}`, ORDER_PLACE_RULE);
     await this.limit(`order-place:${storeId}:phone:${prep.address.phone}`, ORDER_PHONE_RULE);
@@ -168,7 +177,7 @@ export class OrdersService {
     const token = this.tokens.tokenFor(id);
     const order = draftOrder({
       id, storeId, customerId: s.customerId, requestKey, accessTokenHash: this.tokens.hash(token)!,
-      summary: prep.summary, address: prep.address, weights: prep.weights, paymentMethod: method, paymentGateway: gateway ?? null, note: q.note,
+      summary: prep.summary, address: prep.address, weights: prep.weights, paymentMethod: method, paymentGateway: gateway ?? null, installmentFee: fee, note: q.note,
       paymentDeadline:
         method === "ONLINE"
           ? new Date(this.clock().getTime() + PAYMENT_WINDOW_MINUTES * 60_000)

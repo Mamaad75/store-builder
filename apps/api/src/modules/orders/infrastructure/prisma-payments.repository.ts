@@ -92,11 +92,19 @@ export class PrismaPaymentStore implements PaymentStore {
     await db.payment.updateMany({ where: { id: attemptId, status: "PAID" }, data: { status } });
   }
 
+  async torobPayMarkup(storeId: string) {
+    return (await db.storePaymentSetting.findUnique({ where: { storeId }, select: { torobpayMarkupPermille: true } }))?.torobpayMarkupPermille ?? 0;
+  }
+
+  async setTorobPayMarkup(storeId: string, permille: number) {
+    await db.storePaymentSetting.upsert({ where: { storeId }, create: { storeId, torobpayMarkupPermille: permille }, update: { torobpayMarkupPermille: permille } });
+  }
+
   async orderDetails(storeId: string, orderId: string): Promise<PaymentOrderDetails | null> {
     const o = await db.order.findFirst({
       where: { storeId, id: orderId },
       select: {
-        recipientName: true, phone: true, province: true, city: true, addressLine: true, postalCode: true, shippingCost: true, discountAmount: true,
+        recipientName: true, phone: true, province: true, city: true, addressLine: true, postalCode: true, shippingCost: true, discountAmount: true, installmentFee: true,
         items: { orderBy: { position: "asc" }, select: { id: true, productId: true, name: true, variantLabel: true, unitPrice: true, quantity: true, lineTotal: true } },
       },
     });
@@ -118,6 +126,7 @@ export class PrismaPaymentStore implements PaymentStore {
       })),
       shippingRial: Number(o.shippingCost) * 10,
       discountRial: Number(o.discountAmount) * 10,
+      feeRial: Number(o.installmentFee) * 10,
       recipientName: o.recipientName,
       phone: o.phone,
       province: o.province,

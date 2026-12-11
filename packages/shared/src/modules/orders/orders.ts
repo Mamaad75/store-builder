@@ -103,6 +103,31 @@ export function parseTorobPayCredentials(v: string): TorobPayCredentials | null 
 export const torobPayCredentialSecret = (c: TorobPayCredentials) =>
   JSON.stringify({ clientId: c.clientId.trim(), clientSecret: c.clientSecret.trim(), username: c.username.trim(), password: c.password.trim() });
 
+/**
+ * Torob Pay installment price: the store may charge more for a credit purchase, as ONE store-wide percentage (in tenths of a percent,
+ * 0..300 = 0..30%). It applies to the items only (after the discount; never to shipping), rounded UP to a whole toman, and is added to
+ * the order as its own line (`installmentFee`). Torob's product feed and every other payment method keep the cash price.
+ */
+export const TOROBPAY_MARKUP_MAX_PERMILLE = 300;
+export function installmentFee(subtotalToman: number, discountToman: number, permille: number): number {
+  if (!Number.isInteger(permille) || permille <= 0 || permille > TOROBPAY_MARKUP_MAX_PERMILLE) return 0;
+  const base = Math.max(0, subtotalToman - discountToman);
+  return Math.ceil((base * permille) / 1000);
+}
+/** "۸٫۵٪"-style text of a markup in tenths of a percent (Persian digits). */
+export const markupPercentText = (permille: number) => `${(permille / 10).toLocaleString("fa-IR", { maximumFractionDigits: 1 })}٪`;
+/** The merchant's Torob Pay options: the markup as a percentage with at most one decimal (0 to 30). */
+export const torobPayOptionsSchema = z
+  .object({
+    markupPercent: z
+      .number({ error: "درصد را به عدد وارد کنید" })
+      .min(0, "درصد نمی‌تواند منفی باشد")
+      .max(TOROBPAY_MARKUP_MAX_PERMILLE / 10, `حداکثر ${TOROBPAY_MARKUP_MAX_PERMILLE / 10} درصد`)
+      .refine((v) => Number.isInteger(Math.round(v * 10)) && Math.abs(v * 10 - Math.round(v * 10)) < 1e-9, "حداکثر یک رقم اعشار"),
+  })
+  .strict()
+  .transform((v) => ({ markupPermille: Math.round(v.markupPercent * 10) }));
+
 /** The shape of each gateway's credential: a Zarinpal merchant id (UUID); an Aghaye Pardakht gateway pin (letters and digits). */
 export const GATEWAY_CREDENTIAL_RE: Readonly<Record<Exclude<Gateway, "TOROBPAY">, RegExp>> = {
   ZARINPAL: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,

@@ -112,6 +112,8 @@ export const getOrder = (storeId: string, orderId: string) => send<OrderDto>("GE
 export type PaymentSettingsView = z.infer<typeof paymentSettingsViewDto>;
 export type PaymentAttempt = z.infer<typeof paymentAttemptDto>;
 export const getPaymentSettings = (storeId: string) => send<PaymentSettingsView>("GET", `${store(storeId)}/payment-settings`);
+export const setTorobPayMarkup = (storeId: string, markupPercent: number) =>
+  send<{ torobpayMarkupPermille: number }>("PUT", `${store(storeId)}/payment-settings/torobpay`, { body: { markupPercent } });
 /** D35c-1: a gateway's credential is a write-only store secret (Zarinpal merchant id, Aghaye Pardakht pin). */
 export const setGatewayCredential = (storeId: string, g: Gateway, value: string) => send("PUT", `${store(storeId)}/secrets/${enc(GATEWAY_SECRETS[g])}`, { body: { value } });
 export const deleteGatewayCredential = (storeId: string, g: Gateway) => send("POST", `${store(storeId)}/secrets/${enc(GATEWAY_SECRETS[g])}/delete`);

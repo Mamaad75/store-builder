@@ -119,6 +119,8 @@ export interface PaymentOrderDetails {
   items: { id: string; name: string; quantity: number; unitRial: number; lineRial: number; category: string }[];
   shippingRial: number;
   discountRial: number;
+  /** Torob Pay installment price: the store's markup on this order (rial), sent as its own cart line. */
+  feeRial: number;
   recipientName: string;
   phone: string;
   province: string;
@@ -241,6 +243,9 @@ export interface PaymentStore {
   paidAttempt(storeId: string, orderId: string): Promise<PaymentAttempt | null>;
   /** A PAID attempt of a cancelled order -> REFUNDED (the gateway returned the money) or REFUND_REQUIRED (the merchant must). */
   markCancelled(attemptId: string, status: "REFUNDED" | "REFUND_REQUIRED"): Promise<void>;
+  /** Torob Pay installment price: the store's markup in tenths of a percent (0 when never set). */
+  torobPayMarkup(storeId: string): Promise<number>;
+  setTorobPayMarkup(storeId: string, permille: number): Promise<void>;
   /** ONE transaction, order row locked first: CREATED (or a VERIFYING one claimed before `staleBefore`) -> VERIFYING, verify marked as sent. */
   /** `force`: claim even on an order no longer payable or paid by another attempt (gateways that do not refund unverified payments). */
   claim(storeId: string, authority: string, now: Date, staleBefore: Date, force?: boolean): Promise<ClaimResult>;

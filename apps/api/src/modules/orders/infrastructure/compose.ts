@@ -114,6 +114,7 @@ export function createOrdersService(o: { authSecret: string; limiter: RateLimite
         return o.payments.assertCanPay(storeId, total, gateway ?? "ZARINPAL");
       },
       transferInfo: (storeId, order) => (o.transfers ? o.transfers.shopperInfo(storeId, order) : Promise.resolve(null)),
+      installmentMarkup: (storeId) => (o.payments ? o.payments.torobPayMarkup(storeId) : Promise.resolve(0)),
       afterCancel: async (storeId, orderId) => void (o.payments ? await o.payments.cancelPaid(storeId, orderId) : null),
     },
     o.pilot,

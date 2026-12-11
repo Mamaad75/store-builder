@@ -8,8 +8,8 @@ import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { GATEWAY_CREDENTIAL_RE, GATEWAY_LABELS, parseTorobPayCredentials, torobPayCredentialSecret, type Gateway } from "@store-builder/shared/modules/orders/orders";
-import { deleteGatewayCredential, getPaymentSettings, setGatewayCredential, type PaymentSettingsView } from "@/client/api";
+import { GATEWAY_CREDENTIAL_RE, GATEWAY_LABELS, TOROBPAY_MARKUP_MAX_PERMILLE, installmentFee, parseTorobPayCredentials, torobPayCredentialSecret, type Gateway } from "@store-builder/shared/modules/orders/orders";
+import { deleteGatewayCredential, getPaymentSettings, setGatewayCredential, setTorobPayMarkup, type PaymentSettingsView } from "@/client/api";
 import { failText } from "./labels";
 
 /** What each gateway calls its credential and where the merchant finds it. */
@@ -40,7 +40,7 @@ export default function PaymentSettings({ storeId }: { storeId: string }) {
       <Typography variant="body2" color="text.secondary">اگر چند درگاه فعال باشد، خریدار در صفحه‌ی خرید یکی را انتخاب می‌کند.</Typography>
       {view.gateways.map((g) =>
         g.gateway === "TOROBPAY" ? (
-          <TorobPayCard key={g.gateway} storeId={storeId} g={g} secretsReady={view.secretsReady} sandbox={view.sandbox} onChange={load} />
+          <TorobPayCard key={g.gateway} storeId={storeId} g={g} secretsReady={view.secretsReady} sandbox={view.sandbox} markup={view.torobpayMarkupPermille} onChange={load} />
         ) : (
           <GatewayCard key={g.gateway} storeId={storeId} g={{ ...g, gateway: g.gateway }} secretsReady={view.secretsReady} onChange={load} />
         ),
@@ -132,7 +132,7 @@ const EMPTY_TOROBPAY: TorobPayForm = { clientId: "", clientSecret: "", username:
  * Torob Pay (credit / installment purchase): the four values Torob Pay gives the merchant after its contract, stored together as one
  * encrypted secret (write-only, never shown again). Torob Pay has no sandbox: it is never offered while the platform is in sandbox mode.
  */
-function TorobPayCard({ storeId, g, secretsReady, sandbox, onChange }: { storeId: string; g: GatewayState; secretsReady: boolean; sandbox: boolean; onChange: () => Promise<unknown> }) {
+function TorobPayCard({ storeId, g, secretsReady, sandbox, markup, onChange }: { storeId: string; g: GatewayState; secretsReady: boolean; sandbox: boolean; markup: number; onChange: () => Promise<unknown> }) {
   const name = GATEWAY_LABELS.TOROBPAY;
   const [form, setForm] = useState<TorobPayForm>(EMPTY_TOROBPAY);
   const [error, setError] = useState<string | null>(null);
@@ -210,9 +210,66 @@ function TorobPayCard({ storeId, g, secretsReady, sandbox, onChange }: { storeId
         نشانی بازگشت خریدار از ترب‌پی (اگر ترب‌پی خواست، همین را اعلام کنید):{" "}
         {g.callbackUrl ? <Box component="span" dir="ltr" sx={{ fontFamily: "monospace", fontWeight: 700, wordBreak: "break-all" }}>{g.callbackUrl}</Box> : domain ?? "فروشگاه هنوز نشانی ندارد."}
       </Typography>
+      <MarkupField storeId={storeId} markup={markup} onChange={onChange} />
       <Typography variant="body2" color="text.secondary">
         اگر سفارشی را که با ترب‌پی پرداخت شده لغو کنید، خرید در ترب‌پی هم لغو می‌شود و مبلغ و اقساط به خریدار برمی‌گردد.
       </Typography>
     </Paper>
+  );
+}
+
+/**
+ * Torob Pay installment price: one store-wide percentage added to the items of a credit purchase (not to shipping). Torob's product feed
+ * and every other payment method keep the cash price; at checkout the Torob Pay option shows its own amount.
+ */
+function MarkupField({ storeId, markup, onChange }: { storeId: string; markup: number; onChange: () => Promise<unknown> }) {
+  const [value, setValue] = useState(String(markup / 10));
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const normalized = value.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٫/]/g, ".").trim();
+  const n = Number(normalized);
+  const valid = normalized !== "" && /^\d{1,2}(\.\d)?$/.test(normalized) && n >= 0 && n <= TOROBPAY_MARKUP_MAX_PERMILLE / 10;
+  const example = installmentFee(1_000_000, 0, Math.round(n * 10));
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    try {
+      await setTorobPayMarkup(storeId, n);
+      setDone(n === 0 ? "خرید اقساطی با قیمت نقدی انجام می‌شود." : `قیمت خرید اقساطی ${n}٪ بیشتر از قیمت نقدی است.`);
+      await onChange();
+    } catch (e) {
+      setError(failText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Box sx={{ display: "grid", gap: 1, borderTop: 1, borderColor: "divider", pt: 1.5 }} data-testid="torobpay-markup">
+      <Typography sx={{ fontWeight: 600 }}>قیمت خرید اقساطی</Typography>
+      <Typography variant="body2" color="text.secondary">
+        اگر بخواهید خرید اقساطی گران‌تر از خرید نقدی باشد، درصد افزایش را وارد کنید (۰ تا ۳۰، با یک رقم اعشار). این درصد فقط روی جمع کالاها (بعد از تخفیف) اعمال می‌شود، نه هزینه‌ی ارسال. ترب و بقیه‌ی روش‌های پرداخت همان قیمت نقدی را می‌بینند؛ خریدار در صفحه‌ی پرداخت، مبلغ ترب‌پی را کنار گزینه‌ی ترب‌پی می‌بیند.
+      </Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {done && <Alert severity="success">{done}</Alert>}
+      <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start", flexWrap: "wrap" }}>
+        <TextField
+          label="درصد افزایش"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          error={!valid}
+          helperText={valid ? (n > 0 ? `مثال: کالای ۱٬۰۰۰٬۰۰۰ تومانی با ترب‌پی ${(1_000_000 + example).toLocaleString("fa-IR")} تومان` : "۰ یعنی همان قیمت نقدی") : "عددی بین ۰ و ۳۰ با حداکثر یک رقم اعشار"}
+          slotProps={{ htmlInput: { dir: "ltr", inputMode: "decimal", maxLength: 4, "data-testid": "torobpay-markup-input" } }}
+          size="small"
+          sx={{ maxWidth: 220 }}
+        />
+        <Button variant="outlined" disabled={busy || !valid || Math.round(n * 10) === markup} onClick={save} data-testid="torobpay-markup-save">
+          ذخیره‌ی درصد
+        </Button>
+      </Box>
+    </Box>
   );
 }

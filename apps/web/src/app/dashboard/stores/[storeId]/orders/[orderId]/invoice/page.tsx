@@ -117,6 +117,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             <dt>جمع کالاها</dt><dd style={{ margin: 0 }}>{toman(order.subtotal)}</dd>
             <dt>هزینهٔ ارسال</dt><dd style={{ margin: 0 }}>{toman(order.shipping.cost)}</dd>
             {order.codFee > 0 && (<><dt>هزینهٔ پرداخت در محل</dt><dd style={{ margin: 0 }}>{toman(order.codFee)}</dd></>)}
+            {order.installmentFee > 0 && (<><dt>افزایش قیمت خرید اقساطی (ترب‌پی)</dt><dd style={{ margin: 0 }}>{toman(order.installmentFee)}</dd></>)}
             {order.discountAmount > 0 && (<><dt>تخفیف{order.discountCode ? ` (${order.discountCode})` : ""}</dt><dd style={{ margin: 0 }}>−{toman(order.discountAmount)}</dd></>)}
             <dt style={{ fontWeight: 800, borderTop: "2px solid #444", paddingTop: 6 }}>مبلغ نهایی</dt>
             <dd style={{ margin: 0, fontWeight: 800, borderTop: "2px solid #444", paddingTop: 6 }}>{toman(order.total)}</dd>

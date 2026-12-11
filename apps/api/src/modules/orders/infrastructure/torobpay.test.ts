@@ -36,6 +36,7 @@ const details = {
   ],
   shippingRial: 300_000,
   discountRial: 200_000,
+  feeRial: 0,
   recipientName: "علی رضایی",
   phone: "+989123456789",
   province: "تهران",
@@ -176,5 +177,17 @@ describe("Torob Pay CPG adapter", () => {
     expect(await c((p) => (p.endsWith("/cancel") ? err(400, 1053) : ok({ status: "SETTLE" })))).toBe("failed");
     expect(await c(() => err(400, 1065))).toBe("failed");
     expect(await c(() => "throw")).toBe("failed");
+  });
+
+  it("the store's installment markup is one more cart line, so the cart adds up to the amount paid", async () => {
+    const { gw, calls } = fake(() => ok({ paymentToken: TOKEN, paymentPageUrl: PAGE }));
+    const r = await gw.request(req({ amountRial: 2_800_000, details: { ...details, feeRial: 200_000 } }));
+    expect(r.ok).toBe(true);
+    const body = calls[1]!.body;
+    expect(body.amount).toBe(2_800_000);
+    expect(body.cartList[0].totalAmount).toBe(3_000_000); // items 2,500,000 + markup 200,000 + shipping 300,000
+    expect(body.cartList[0].cartItems.at(-1)).toEqual({ id: `fee-${ATTEMPT}`, name: "افزایش قیمت خرید اقساطی", count: 1, amount: 200_000, category: "خدمات", commissionType: 0 });
+    // an amount that leaves the markup out does not add up: refused before anything is sent
+    expect((await fake(() => ok({ paymentToken: TOKEN, paymentPageUrl: PAGE })).gw.request(req({ amountRial: 2_600_000, details: { ...details, feeRial: 200_000 } }))).ok).toBe(false);
   });
 });

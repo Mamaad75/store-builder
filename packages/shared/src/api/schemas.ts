@@ -245,6 +245,7 @@ export const orderDto = z.object({
   payment: z.object({ refId: z.string(), cardPan: z.string().nullable().describe("masked"), paidAt: iso }).nullable().describe("the verified online payment"),
   subtotal: z.number(),
   codFee: z.number(),
+  installmentFee: z.number().describe("Torob Pay installment price: the store's markup on a credit purchase (toman); 0 otherwise"),
   total: z.number(),
   itemCount: z.number(),
   note: z.string(),
@@ -291,6 +292,7 @@ export const paymentSettingsViewDto = z.object({
       callbackUrl: z.string().nullable().describe("its domain must be the one registered for the gateway"),
     }),
   ),
+  torobpayMarkupPermille: z.number().int().describe("Torob Pay installment price: the store's markup in tenths of a percent (0..300)"),
 });
 export const paymentAttemptDto = z.object({ status: z.enum(["CREATED", "VERIFYING", "PAID", "FAILED", "EXPIRED", "REFUND_REQUIRED", "REFUNDED"]), refId: z.string().nullable(), cardPan: z.string().nullable(), createdAt: iso, verifiedAt: iso.nullable() });
 export const placedOrderDto = shopperOrderDto.extend({ accessToken: z.string().describe("follow or cancel the order with it (keep it secret: it is the order link)") });
