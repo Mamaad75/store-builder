@@ -3,7 +3,7 @@ import type { EditResultDto, PageEditorViewDto, PublishResultDto } from "@store-
 import type { ThemeRef } from "@store-builder/shared/modules/stores/theme-switch-types";
 import { enc, send } from "./http";
 import type { z } from "zod";
-import type { variantDto, priceLinkDto, currentRatesDto, teamDto, auditEventDto, myInvitationDto, sharedStoreDto, storeAnalyticsDto, storeSetupDto, storeOverviewDto, merchantBankCardsDto, bankCardDto, discountDto, ticketDto, ticketDetailDto, storeReviewDto, blogPostDto, blogPostSummaryDto, storeBillingDto, walletDto, payResultDto, topupResultDto, platformPaymentReturnDto, platformPaymentDto, referralInfoDto, storeSmsSettingsViewDto, storeDomainStateDto, orderDto, orderListDto, paymentAttemptDto, paymentSettingsViewDto, receiptDto, shippingMethodDto, channelsDto } from "@store-builder/shared/api/schemas";
+import type { torobPayTestDto, variantDto, priceLinkDto, currentRatesDto, teamDto, auditEventDto, myInvitationDto, sharedStoreDto, storeAnalyticsDto, storeSetupDto, storeOverviewDto, merchantBankCardsDto, bankCardDto, discountDto, ticketDto, ticketDetailDto, storeReviewDto, blogPostDto, blogPostSummaryDto, storeBillingDto, walletDto, payResultDto, topupResultDto, platformPaymentReturnDto, platformPaymentDto, referralInfoDto, storeSmsSettingsViewDto, storeDomainStateDto, orderDto, orderListDto, paymentAttemptDto, paymentSettingsViewDto, receiptDto, shippingMethodDto, channelsDto } from "@store-builder/shared/api/schemas";
 import { GATEWAY_SECRETS, type Gateway } from "@store-builder/shared/modules/orders/orders";
 
 /** Every write the dashboard can make, as browser calls (reads are rendered by the server components through `@/gateway`). */
@@ -112,6 +112,9 @@ export const getOrder = (storeId: string, orderId: string) => send<OrderDto>("GE
 export type PaymentSettingsView = z.infer<typeof paymentSettingsViewDto>;
 export type PaymentAttempt = z.infer<typeof paymentAttemptDto>;
 export const getPaymentSettings = (storeId: string) => send<PaymentSettingsView>("GET", `${store(storeId)}/payment-settings`);
+export type TorobPayTest = z.infer<typeof torobPayTestDto>;
+/** "Test connection" with the saved Torob Pay values (creates nothing at Torob Pay). */
+export const testTorobPay = (storeId: string) => send<TorobPayTest>("POST", `${store(storeId)}/payment-settings/torobpay/test`);
 export const setTorobPayMarkup = (storeId: string, markupPercent: number) =>
   send<{ torobpayMarkupPermille: number }>("PUT", `${store(storeId)}/payment-settings/torobpay`, { body: { markupPercent } });
 /** D35c-1: a gateway's credential is a write-only store secret (Zarinpal merchant id, Aghaye Pardakht pin). */

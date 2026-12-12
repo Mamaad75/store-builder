@@ -128,6 +128,18 @@ export const torobPayOptionsSchema = z
   .strict()
   .transform((v) => ({ markupPermille: Math.round(v.markupPercent * 10) }));
 
+/** Torob Pay "test connection" outcomes, and what each tells the merchant. */
+export const TOROBPAY_TEST_RESULTS = ["ok", "no_credentials", "wrong_credentials", "inactive", "unreachable", "rejected"] as const;
+export type TorobPayTestResult = (typeof TOROBPAY_TEST_RESULTS)[number];
+export const TOROBPAY_TEST_TEXT: Readonly<Record<TorobPayTestResult, string>> = {
+  ok: "اتصال برقرار است: ترب‌پی این چهار مقدار را پذیرفت.",
+  no_credentials: "هنوز اطلاعات اتصال ترب‌پی ذخیره نشده است؛ اول هر چهار مقدار را وارد و ذخیره کنید.",
+  wrong_credentials: "ترب‌پی «کد پذیرنده» و «کلید» را نشناخت. آن‌ها را دوباره از پنل ترب‌پی کپی کنید (کد پذیرنده در Client ID و کلید در Client Secret) و مطمئن شوید جابه‌جا وارد نشده‌اند.",
+  inactive: "ترب‌پی می‌گوید حساب پذیرنده‌ی شما فعال نیست؛ با پشتیبانی ترب‌پی تماس بگیرید.",
+  unreachable: "سرور ما به ترب‌پی وصل نشد (یا جوابی نیامد). چند دقیقه‌ی دیگر دوباره امتحان کنید.",
+  rejected: "ترب‌پی ورود را رد کرد؛ احتمالاً «نام کاربری» یا «رمز عبور» نادرست است. آن‌ها را دوباره از پنل ترب‌پی وارد کنید.",
+};
+
 /** The shape of each gateway's credential: a Zarinpal merchant id (UUID); an Aghaye Pardakht gateway pin (letters and digits). */
 export const GATEWAY_CREDENTIAL_RE: Readonly<Record<Exclude<Gateway, "TOROBPAY">, RegExp>> = {
   ZARINPAL: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,

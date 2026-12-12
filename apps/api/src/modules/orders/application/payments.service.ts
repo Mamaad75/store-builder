@@ -14,7 +14,7 @@ import {
 import { OrderRateLimitedError, PaymentGatewayError, PaymentNotAllowedError, PaymentUnavailableError } from "@store-builder/shared/modules/orders/errors";
 import { NotFoundError, ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { paymentDescription } from "../domain/orders.js";
-import type { Limiter, OrderTokens, PaymentAttempt, PaymentConfig, PaymentGateway, PaymentStore } from "./ports.js";
+import type { GatewayProbe, Limiter, OrderTokens, PaymentAttempt, PaymentConfig, PaymentGateway, PaymentStore } from "./ports.js";
 
 /** An attempt is reconciled once it is this old (the buyer is usually back from the bank by then). */
 const RECONCILE_AFTER_MS = 2 * 60_000;
@@ -26,6 +26,9 @@ export const EXPIRE_GRACE_MS = 15 * 60_000;
 const PAY_START_RULE = { limit: 30, windowSeconds: 3600 } as const;
 /** Coming back from the gateway: per network per store. */
 const PAY_VERIFY_RULE = { limit: 60, windowSeconds: 3600 } as const;
+/** "Test connection" for Torob Pay: per store per hour (each one calls Torob Pay twice), and the sample amount asked about (toman). */
+const TOROBPAY_TEST_RULE = { limit: 10, windowSeconds: 3600 } as const;
+const TOROBPAY_TEST_TOMAN = 100_000;
 /** Reconciler back-off for attempts still at the bank or unanswered: 1, 2, 4, 8, then every 10 minutes. */
 const backoffMs = (checks: number) => Math.min(2 ** checks, 10) * 60_000;
 
@@ -327,6 +330,20 @@ export class PaymentsService {
       });
     }
     return { sandbox: p.sandbox, secretsReady: this.config.secretsReady(), gateways, torobpayMarkupPermille: await this.store.torobPayMarkup(storeId) };
+  }
+
+  /**
+   * "Test connection" for Torob Pay: the store's saved four values are used to get a token and ask whether a sample amount (100,000
+   * toman) may be bought on credit. Nothing is created at Torob Pay. Works before the platform switches Torob Pay on (so the merchant can
+   * check the values first); at most 10 times an hour per store.
+   */
+  async testTorobPay(storeId: string): Promise<GatewayProbe | { result: "no_credentials"; code: null; eligible: null }> {
+    await this.limit(`torobpay-test:${storeId}`, TOROBPAY_TEST_RULE);
+    const id = await this.config.credential(storeId, "TOROBPAY").catch(() => null);
+    const gateway = this.gateways.TOROBPAY;
+    if (!id || !gatewayCredentialValid("TOROBPAY", id)) return { result: "no_credentials", code: null, eligible: null };
+    if (!gateway?.probe) return { result: "unreachable", code: null, eligible: null };
+    return gateway.probe(id, tomanToRial(TOROBPAY_TEST_TOMAN));
   }
 
   /** Torob Pay installment price: the store's markup in tenths of a percent (0 = the cash price). */

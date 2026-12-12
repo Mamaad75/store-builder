@@ -8,8 +8,8 @@ import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { GATEWAY_CREDENTIAL_RE, GATEWAY_LABELS, TOROBPAY_MARKUP_MAX_PERMILLE, installmentFee, parseTorobPayCredentials, torobPayCredentialSecret, type Gateway } from "@store-builder/shared/modules/orders/orders";
-import { deleteGatewayCredential, getPaymentSettings, setGatewayCredential, setTorobPayMarkup, type PaymentSettingsView } from "@/client/api";
+import { GATEWAY_CREDENTIAL_RE, GATEWAY_LABELS, TOROBPAY_MARKUP_MAX_PERMILLE, TOROBPAY_TEST_TEXT, installmentFee, parseTorobPayCredentials, torobPayCredentialSecret, type Gateway } from "@store-builder/shared/modules/orders/orders";
+import { deleteGatewayCredential, getPaymentSettings, setGatewayCredential, setTorobPayMarkup, testTorobPay, type PaymentSettingsView, type TorobPayTest } from "@/client/api";
 import { failText } from "./labels";
 
 /** What each gateway calls its credential and where the merchant finds it. */
@@ -119,11 +119,12 @@ function GatewayCard({ storeId, g, secretsReady, onChange }: { storeId: string; 
   );
 }
 
+/** Named as Torob Pay's merchant panel names them (its API calls the first two client_id and client_secret). */
 const TOROBPAY_FIELDS = [
-  { key: "clientId", label: "Client ID" },
-  { key: "clientSecret", label: "Client Secret" },
-  { key: "username", label: "نام کاربری (Username)" },
-  { key: "password", label: "رمز عبور (Password)" },
+  { key: "clientId", label: "کد پذیرنده (Client ID)" },
+  { key: "clientSecret", label: "کلید (Client Secret)" },
+  { key: "username", label: "نام کاربری" },
+  { key: "password", label: "رمز عبور" },
 ] as const;
 type TorobPayForm = Record<(typeof TOROBPAY_FIELDS)[number]["key"], string>;
 const EMPTY_TOROBPAY: TorobPayForm = { clientId: "", clientSecret: "", username: "", password: "" };
@@ -176,7 +177,7 @@ function TorobPayCard({ storeId, g, secretsReady, sandbox, markup, onChange }: {
       <Typography variant="body2" color="text.secondary">
         {g.configured
           ? "اطلاعات اتصال ثبت شده است (برای امنیت نمایش داده نمی‌شود). برای تغییر، هر چهار مقدار جدید را وارد کنید."
-          : "پس از عقد قرارداد با ترب‌پی، این چهار مقدار را از ترب‌پی دریافت می‌کنید و این‌جا وارد می‌کنید."}
+          : "پس از عقد قرارداد با ترب‌پی، این چهار مقدار را در پنل پذیرنده‌ی ترب‌پی می‌بینید: کد پذیرنده، کلید، نام کاربری و رمز عبور. هر کدام را در فیلد هم‌نام وارد کنید."}
       </Typography>
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
         {TOROBPAY_FIELDS.map((f) => (
@@ -195,6 +196,7 @@ function TorobPayCard({ storeId, g, secretsReady, sandbox, markup, onChange }: {
       {typed && !valid && <Typography variant="body2" color="error">هر چهار مقدار لازم است (حروف و نمادهای انگلیسی، بدون فاصله).</Typography>}
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
         <Button variant="contained" disabled={busy || !valid || !secretsReady} onClick={() => act(() => setGatewayCredential(storeId, "TOROBPAY", secret), "اطلاعات اتصال ترب‌پی ذخیره شد.")} data-testid="torobpay-save">ذخیره</Button>
+        {g.configured && <TorobPayTestButton storeId={storeId} />}
         {g.configured && (
           <Button
             variant="outlined"
@@ -271,5 +273,51 @@ function MarkupField({ storeId, markup, onChange }: { storeId: string; markup: n
         </Button>
       </Box>
     </Box>
+  );
+}
+
+/**
+ * "Test connection": the saved values are tried against Torob Pay (a token, then whether 100,000 toman may be bought on credit).
+ * Nothing is created at Torob Pay; the answer says which value to check.
+ */
+function TorobPayTestButton({ storeId }: { storeId: string }) {
+  const [busy, setBusy] = useState(false);
+  const [r, setR] = useState<TorobPayTest | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function run() {
+    setBusy(true);
+    setError(null);
+    setR(null);
+    try {
+      setR(await testTorobPay(storeId));
+    } catch (e) {
+      setError(failText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Button variant="outlined" disabled={busy} onClick={run} data-testid="torobpay-test">
+        {busy ? "در حال آزمایش…" : "آزمایش اتصال"}
+      </Button>
+      {(r || error) && (
+        <Box sx={{ flexBasis: "100%" }} data-testid="torobpay-test-result">
+          {error && <Alert severity="error">{error}</Alert>}
+          {r && (
+            <Alert severity={r.result === "ok" ? "success" : "error"} role="status">
+              {TOROBPAY_TEST_TEXT[r.result]}
+              {r.result === "ok" &&
+                (r.eligible === true
+                  ? " خرید اقساطی برای یک سفارش ۱۰۰ هزار تومانی مجاز است."
+                  : r.eligible === false
+                    ? " ولی ترب‌پی خرید اقساطی برای یک سفارش ۱۰۰ هزار تومانی را مجاز ندانست؛ اگر انتظارش را نداشتید با ترب‌پی هماهنگ کنید."
+                    : " ولی ترب‌پی به پرسش مجاز بودن خرید جواب نداد.")}
+              {r.code !== null && ` (کد ترب‌پی: ${r.code})`}
+            </Alert>
+          )}
+        </Box>
+      )}
+    </>
   );
 }

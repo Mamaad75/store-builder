@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { GATEWAY_REF_RE, TOROBPAY_TOKEN_RE, parseTorobPayCredentials, type TorobPayCredentials } from "@store-builder/shared/modules/orders/orders";
-import type { GatewayRequest, GatewayVerify, PaymentGateway, VerifyResult } from "../application/ports.js";
+import type { GatewayProbe, GatewayRequest, GatewayVerify, PaymentGateway, VerifyResult } from "../application/ports.js";
 
 /**
  * Torob Pay credit (installment) gateway, "CPG" API v1.3.31, per the merchant documentation Torob Pay hands to its merchants:
@@ -124,19 +124,44 @@ export class TorobPayGateway implements PaymentGateway {
 
   /** A cached access token for these credentials, or a new one (null: refused or no answer). */
   private async jwt(c: TorobPayCredentials, fresh = false): Promise<string | null> {
+    const t = await this.token(c, fresh);
+    return "jwt" in t ? t.jwt : null;
+  }
+
+  /** The token call, with what went wrong when it fails (Torob Pay's code, or none when it did not answer). */
+  private async token(c: TorobPayCredentials, fresh = false): Promise<{ jwt: string } | { answered: boolean; http: number | null; code: number | null }> {
     const k = this.key(c);
     const hit = this.tokens.get(k);
-    if (!fresh && hit && hit.until > this.now()) return hit.jwt;
+    if (!fresh && hit && hit.until > this.now()) return { jwt: hit.jwt };
     const basic = Buffer.from(`${c.clientId}:${c.clientSecret}`, "utf8").toString("base64");
     const r = await this.call("POST", "/api/online/v1/oauth/token", { authorization: `Basic ${basic}` }, { username: c.username, password: c.password });
     const jwt = r?.ok ? r.response.access_token : null;
     if (typeof jwt !== "string" || !/^[A-Za-z0-9._-]{10,4096}$/.test(jwt)) {
       this.tokens.delete(k);
-      return null;
+      return { answered: r !== null, http: r?.http ?? null, code: r && !r.ok ? r.code : null };
     }
     if (this.tokens.size > 1000) this.tokens.clear(); // one entry per store using Torob Pay; never grows without bound
     this.tokens.set(k, { jwt, until: this.now() + TOKEN_TTL_MS });
-    return jwt;
+    return { jwt };
+  }
+
+  /**
+   * "Test connection" from the merchant's settings: a fresh token with these four values, then the eligibility of a sample amount. No
+   * order is created at Torob Pay. Torob Pay's codes for the token call: 1017 / 1011 / 1000 = no merchant with this client id and
+   * secret (or a malformed Basic header), 1023 = username or password missing, 1099 = merchant inactive; other refusals (a wrong
+   * username or password is not documented) are reported as "rejected" with their code.
+   */
+  async probe(merchantId: string, amountRial: number): Promise<GatewayProbe> {
+    const c = parseTorobPayCredentials(merchantId);
+    if (!c) return { result: "wrong_credentials", code: null, eligible: null };
+    const t = await this.token(c, true);
+    if (!("jwt" in t)) {
+      if (!t.answered) return { result: "unreachable", code: null, eligible: null };
+      if (t.code === 1099) return { result: "inactive", code: t.code, eligible: null };
+      if (t.code !== null && [1000, 1011, 1017, 1023].includes(t.code)) return { result: "wrong_credentials", code: t.code, eligible: null };
+      return { result: "rejected", code: t.code ?? t.http, eligible: null };
+    }
+    return { result: "ok", code: null, eligible: await this.eligible({ merchantId, amountRial }) };
   }
 
   /** An authenticated call; on an authentication error the token is fetched again once. */

@@ -318,6 +318,14 @@ export class StorePaymentSettingsController {
   torobPay(@StoreAccess() a: StoreAccessContext, @Body() body: unknown) {
     return this.payments.setTorobPayOptions(a.storeId, body);
   }
+
+  /** "Test connection": the saved Torob Pay values against Torob Pay (a token and a sample eligibility question; creates nothing). */
+  @Post("torobpay/test")
+  @HttpCode(200)
+  @RequirePermission("secrets.manage")
+  testTorobPay(@StoreAccess() a: StoreAccessContext) {
+    return this.payments.testTorobPay(a.storeId);
+  }
 }
 
 /** D35b-1: the store's bank cards for card-to-card payment (shown to shoppers on their unpaid card-to-card orders). */

@@ -7,6 +7,7 @@ import { PAGE_TYPES } from "../templates/sections.js";
 import { aiSettingsSchema, paymentSettingsSchema, pilotSettingsSchema, ratesSettingsSchema, registrationSettingsSchema, smsSettingsSchema } from "../modules/platform/settings.js";
 import type { StorefrontData } from "../templates/storefront-data.js";
 import { RATE_CODES, RATE_FETCH_FAILURES } from "../modules/pricing/pricing.js";
+import { TOROBPAY_TEST_RESULTS } from "../modules/orders/orders.js";
 
 /**
  * Response schemas of the API contract (phase 2.5). They DESCRIBE the JSON the API already returns: each one is pinned to its wire type
@@ -294,6 +295,11 @@ export const paymentSettingsViewDto = z.object({
     }),
   ),
   torobpayMarkupPermille: z.number().int().describe("Torob Pay installment price: the store's markup in tenths of a percent (0..300)"),
+});
+export const torobPayTestDto = z.object({
+  result: z.enum(TOROBPAY_TEST_RESULTS),
+  code: z.number().int().nullable().describe("Torob Pay's error code (or the HTTP status), for support"),
+  eligible: z.boolean().nullable().describe("with result ok: whether 100,000 toman may be bought on credit (null = no answer)"),
 });
 export const paymentAttemptDto = z.object({ status: z.enum(["CREATED", "VERIFYING", "PAID", "FAILED", "EXPIRED", "REFUND_REQUIRED", "REFUNDED"]), refId: z.string().nullable(), cardPan: z.string().nullable(), createdAt: iso, verifiedAt: iso.nullable() });
 export const placedOrderDto = shopperOrderDto.extend({ accessToken: z.string().describe("follow or cancel the order with it (keep it secret: it is the order link)") });

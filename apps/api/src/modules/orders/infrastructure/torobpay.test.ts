@@ -190,4 +190,24 @@ describe("Torob Pay CPG adapter", () => {
     // an amount that leaves the markup out does not add up: refused before anything is sent
     expect((await fake(() => ok({ paymentToken: TOKEN, paymentPageUrl: PAGE })).gw.request(req({ amountRial: 2_600_000, details: { ...details, feeRial: 200_000 } }))).ok).toBe(false);
   });
+
+  it("test connection: a fresh token and a sample eligibility; each refusal of the token call is told apart", async () => {
+    const okRun = fake(() => ok({ eligible: true }));
+    expect(await okRun.gw.probe(MID, 1_000_000)).toEqual({ result: "ok", code: null, eligible: true });
+    expect(okRun.calls.map((c) => new URL(c.url).pathname)).toEqual(["/api/online/v1/oauth/token", "/api/online/offer/v1/eligible"]);
+    expect(await fake(() => ok({ eligible: false })).gw.probe(MID, 1_000_000)).toMatchObject({ result: "ok", eligible: false });
+    const t = (reply: Reply) => fake(() => ok({ eligible: true }), { token: () => reply }).gw.probe(MID, 1_000_000);
+    expect(await t(err(404, 1017))).toEqual({ result: "wrong_credentials", code: 1017, eligible: null });
+    expect(await t(err(403, 1011))).toMatchObject({ result: "wrong_credentials", code: 1011 });
+    expect(await t(err(403, 1099))).toEqual({ result: "inactive", code: 1099, eligible: null });
+    expect(await t(err(401, 1234))).toEqual({ result: "rejected", code: 1234, eligible: null });
+    expect(await t({ status: 401, body: { detail: "bad" } })).toEqual({ result: "unreachable", code: null, eligible: null }); // not Torob Pay's envelope: no answer we understand
+    expect(await t("throw")).toEqual({ result: "unreachable", code: null, eligible: null });
+    expect(await fake(() => ok({})).gw.probe("not json", 1_000_000)).toMatchObject({ result: "wrong_credentials" });
+    // a cached token is never trusted for the test: the values are tried again
+    const cached = fake(() => ok({ eligible: true }));
+    await cached.gw.eligible({ merchantId: MID, amountRial: 1_000_000 });
+    await cached.gw.probe(MID, 1_000_000);
+    expect(cached.calls.filter((c) => c.url.endsWith("/oauth/token"))).toHaveLength(2);
+  });
 });

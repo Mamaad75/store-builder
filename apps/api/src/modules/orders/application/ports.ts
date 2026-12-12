@@ -163,6 +163,17 @@ export interface PaymentGateway {
   eligible?(q: { merchantId: string; amountRial: number }): Promise<boolean | null>;
   /** Credit gateways (Torob Pay): cancels a settled purchase (the buyer's money and installments go back). Never throws. */
   cancel?(q: { merchantId: string; authority: string }): Promise<"cancelled" | "failed">;
+  /** "Test connection" from the merchant's settings (Torob Pay): authenticates and asks about a sample amount; creates nothing. */
+  probe?(merchantId: string, amountRial: number): Promise<GatewayProbe>;
+}
+
+/** The outcome of a gateway's "test connection". */
+export interface GatewayProbe {
+  result: "ok" | "wrong_credentials" | "inactive" | "unreachable" | "rejected";
+  /** The gateway's error code (or the HTTP status when it gave none), for support. */
+  code: number | null;
+  /** With result "ok": whether the sample amount may be bought on credit (null = no answer). */
+  eligible: boolean | null;
 }
 
 /** What decides whether a store can take a gateway's payments: the platform switch per gateway, sandbox mode, the store's own credential. */

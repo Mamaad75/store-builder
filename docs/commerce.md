@@ -593,6 +593,14 @@ Pardakht; the shopper buys on Torob Pay credit and pays Torob Pay in installment
 * **Cancel:** when the merchant cancels a PAID Torob Pay order, `POST /payment/v1/cancel` is called (within 30 minutes Torob Pay reverses
   it through Shaparak; later it refunds the installments paid). Success marks the attempt `REFUNDED` (new `PaymentStatus`); a refusal or no
   answer marks it `REFUND_REQUIRED` so the merchant sees that it is theirs to settle with Torob Pay. The order is cancelled either way.
+* **Field names and "test connection" (2026-12-12).** Torob Pay's merchant panel shows the four values as «کد پذیرنده», «کلید», «نام
+  کاربری», «رمز عبور»; its API documentation calls the first two client_id and client_secret. The settings card now uses the panel's
+  names: کد پذیرنده = Client ID, کلید = Client Secret (the natural reading; the documentation itself does not map them). "آزمایش اتصال"
+  (`POST /stores/:id/payment-settings/torobpay/test`, `secrets.manage`, 10 per hour per store) gets a FRESH token with the saved values
+  and asks whether 100,000 toman may be bought on credit; nothing is created at Torob Pay. Token-call codes are told apart: 1000 / 1011 /
+  1017 / 1023 -> wrong_credentials (the client id and secret, or a missing username/password), 1099 -> inactive, any other refusal ->
+  rejected (a wrong username or password is not documented: most likely this), no answer -> unreachable. Works before the platform
+  switches Torob Pay on, so a merchant can check the values first.
 * **Installment price (2026-12-11):** a store may charge more for a credit purchase, as ONE store-wide percentage
   (`StorePaymentSetting.torobpayMarkupPermille`, tenths of a percent, 0..300 = 0..30%; `PUT /stores/:id/payment-settings/torobpay
   {markupPercent}`, audited). `installmentFee(subtotal, discount, permille)` = the items after the discount (never shipping) times the

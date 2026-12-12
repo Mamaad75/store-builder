@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { paymentReturnDto, paymentSettingsViewDto, placedOrderDto, shopperOrderDto } from "@store-builder/shared/api/schemas";
+import { paymentReturnDto, paymentSettingsViewDto, placedOrderDto, shopperOrderDto, torobPayTestDto } from "@store-builder/shared/api/schemas";
 import { makeStorefront, PRODUCT_A } from "@store-builder/shared/testing/storefront-fixtures";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
 import { createApp } from "../../app.js";
@@ -569,6 +569,11 @@ describe("Torob Pay: credit / installment purchase", () => {
       this.cancels.push(q);
       return this.cancelResult;
     }
+    probes: { merchantId: string; amountRial: number }[] = [];
+    async probe(merchantId: string, amountRial: number) {
+      this.probes.push({ merchantId, amountRial });
+      return { result: "wrong_credentials" as const, code: 1017, eligible: null };
+    }
   }
   let tp: FakeTorobPay;
   beforeEach(async () => {
@@ -675,6 +680,19 @@ describe("Torob Pay: credit / installment purchase", () => {
     // the database refuses a markup on any other order
     await expect(prisma.order.update({ where: { id: credit.order.id }, data: { paymentGateway: "ZARINPAL" } })).rejects.toThrow();
     await expect(prisma.order.update({ where: { id: credit.order.id }, data: { paymentMethod: "COD", paymentGateway: null, paymentDeadline: null, status: "PLACED" } })).rejects.toThrow();
+  });
+
+  it("test connection: nothing saved -> no_credentials; saved -> the gateway is asked with the saved values and 100,000 toman; 10 an hour", async () => {
+    const s = await liveStore("shop");
+    const test = () => merchantCall(s.merchant, "POST", `/stores/${s.storeId}/payment-settings/torobpay/test`);
+    expect((await test()).json).toEqual({ result: "no_credentials", code: null, eligible: null });
+    expect(tp.probes).toHaveLength(0);
+    await merchantCall(s.merchant, "PUT", `/stores/${s.storeId}/secrets/payment.torobpay.credentials`, { value: JSON.stringify(CRED) });
+    // works before the platform switches Torob Pay on (the merchant checks the values first)
+    expect(torobPayTestDto.parse((await test()).json)).toEqual({ result: "wrong_credentials", code: 1017, eligible: null });
+    expect(tp.probes).toEqual([{ merchantId: JSON.stringify(CRED), amountRial: 1_000_000 }]);
+    for (let i = 0; i < 8; i++) await test();
+    expect((await test()).status).toBe(429);
   });
 
   it("a cancel Torob Pay refuses leaves the payment marked for the merchant to refund", async () => {
