@@ -44,3 +44,17 @@
 .cards h2 { font-size: 1em; }
 /* Phones: brand and the account/cart icons share the first row; menu and search wrap below them. */
 @media(max-width:620px) { .header > * { order:2; } .header > a:first-of-type { order:0; } .header > nav[aria-label="حساب و سبد خرید"] { order:1; margin-inline-start:auto; } }
+
+.listing,.detail { background:transparent; border:0; padding:0; }
+.listing > h1 { border-inline-start:.22rem solid #5ae6db; padding-inline-start:1rem; }
+.listing > details { padding:.7rem 1rem; border:1px solid var(--line); border-radius:.75rem; }
+.listing .cards { gap:1rem; }
+.listing .cards article { background:linear-gradient(125deg,#382650,#211835); border-radius:1.15rem; }
+.listing .cards article > div { overflow:hidden; }
+.listing .cards article > section { padding:clamp(.8rem,2vw,1.45rem); gap:.7rem; }
+.listing .cards footer { border-top:1px dashed #857199; padding-top:.7rem; }
+.detail figure { border-radius:1rem; }
+.detail > div { display:grid; gap:1rem; }
+.detail .purchase { padding:1.5rem; border:1px solid #9777cf; background:linear-gradient(135deg,#402568,#201935); border-radius:1rem; box-shadow:0 1rem 3rem #10071e55; }
+.detail .purchase h2 { flex-basis:100%; border-bottom:1px solid #9278b4; padding-bottom:.8rem; }
+@media(max-width:590px) { .detail figure { aspect-ratio:1.45; } .listing .cards article { grid-template-columns:35% minmax(0,1fr); } }

@@ -69,3 +69,6 @@
 .variants thead th { font-weight: 600; opacity: .75; }
 .variants td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .variants tr[data-available="false"] { opacity: .6; }
+
+.path { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; font-size:.9rem; }
+.path a { display:inline-flex; align-items:center; min-height:44px; color:inherit; }

@@ -1,13 +1,13 @@
 import { arcadeStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
-import { frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, Search, Pages, Contacts, Categories, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks, Rows } from "../kit/primitives";
+import { ProductPath, frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, Search, Pages, Contacts, Categories, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks, Rows } from "../kit/primitives";
 import { Icon } from "../kit/icons";
 import type { LayoutProps, RenderContext, SectionComponent, TemplateModule } from "../types";
 import s from "./studio.module.css";
 import ShopNav from "../commerce/ShopNav";
 import EnamadSeal from "../common/EnamadSeal";
-import { GalleryStrip } from "../common/GalleryStrip";
+import { ProductPhoto } from "../kit/ProductPhoto";
 
 function Layout({ ctx, children }: LayoutProps) {
 
@@ -38,7 +38,8 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
 
   const related = relatedProducts(ctx, p, 6);
   return <>
-    <article className={s.detail} data-structure="arcade-purchase"><div><figure><Art ctx={ctx} product={p} alt={p.name} priority /><GalleryStrip ctx={ctx} product={p} /></figure><h1>{p.name}</h1><p>{p.description}</p><Specs product={p} full /></div><aside className={s.purchase}><h2>قیمت و موجودی</h2><Price product={p} /><Stock product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></aside></article>
+    <ProductPath ctx={ctx} product={p} />
+    <article className={s.detail} data-structure="arcade-purchase"><div><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><h1>{p.name}</h1><p>{p.description}</p><Specs product={p} full /></div><aside className={s.purchase}><h2>قیمت و موجودی</h2><Price product={p} /><Stock product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></aside></article>
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };

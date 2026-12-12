@@ -45,3 +45,18 @@
 }
 @media(max-width:540px) { .hero,.detail > div { grid-template-columns:minmax(0,1fr); } .hero figure { max-height:12rem; min-height:0; } }
 .cards h2 { font-size: 1em; }
+
+.listing { background:transparent; border:0; padding:0; }
+.listing > header { padding:1.6rem; background:linear-gradient(105deg,#e7d5bc,#fbf4e8); border-radius:.65rem; }
+.listing .columns { gap:1.2rem; }
+.listing .columns > div { min-width:0; }
+.columns aside { background:var(--paper); border-radius:.65rem; }
+.listing .cards { gap:.9rem; }
+.listing .cards article { display:flex; flex-direction:column; gap:.6rem; padding:.8rem; border-radius:.8rem; min-width:0; }
+.listing .cards figure { border-radius:.45rem; }
+.listing .cards footer { margin-top:auto; padding-top:.6rem; border-top:1px solid var(--line); }
+.detail { border-radius:1rem; padding:clamp(.9rem,3vw,2rem); gap:1.4rem; }
+.detail > div { gap:clamp(1rem,3vw,2.5rem); }
+.detail figure { border-radius:.7rem; }
+.detail .purchase { background:#f4eada; padding:1.25rem; margin-block:1rem; border-radius:.75rem; }
+@media(max-width:540px) { .listing .cards { gap:.5rem; } .listing .cards article { padding:.45rem; } .columns aside summary { padding:.8rem; } }

@@ -34,3 +34,13 @@
 /* Phones: brand and the account/cart icons share the first row; the search disclosure takes its own row. */
 @media(max-width:620px) { .header > div > details { order:3; flex-basis:100%; } }
 .cards h2 { font-size: 1em; }
+
+.listing { border:0; background:transparent; }
+.listing > header { background:#e2edde; border-radius:2rem .5rem; padding:1.2rem; }
+.listing .cards article { background:transparent; text-align:center; }
+.listing .cards figure { aspect-ratio:1.08; box-shadow:0 0 0 .35rem white,0 .75rem 1.4rem #173d2417; margin-bottom:.8rem; }
+.detail { border:0; border-radius:2rem; padding:clamp(1rem,3vw,2.5rem); background:linear-gradient(125deg,#e1efdc,#fbfcf8); align-items:center; }
+.detail > div { display:grid; gap:.85rem; }
+.detail fieldset { border-radius:1rem; padding:.85rem; background:#ffffff85; }
+.detail .purchase { border-radius:1rem; background:white; padding:1rem; }
+@media(max-width:620px) { .listing { padding:0; } .listing .cards article { padding:.35rem; } .listing .cards article > div { padding:0; } .detail figure { width:85%; margin-inline:auto; } }

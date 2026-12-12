@@ -231,7 +231,7 @@ export function editorialLanding(base: TemplateModule): TemplateModule {
   const hero = base.key === "bazaar" ? MarketplaceHero : base.key === "circuit" ? TechHero : base.sections.hero;
   return {
     ...base, version: definition.version, definition, editor: definition.editor,
-    Layout: ({ ctx, children }) => <div className={s.edition} data-landing-theme={base.key} data-landing-version="4"><base.Layout ctx={ctx}>{children}</base.Layout></div>,
+    Layout: ({ ctx, children }) => <div className={s.edition} data-landing-theme={base.key} data-landing-version="4" data-page={ctx.page.type}><base.Layout ctx={ctx}>{children}</base.Layout></div>,
     sections: { ...base.sections, hero },
     extraSections: {
       ...base.extraSections,

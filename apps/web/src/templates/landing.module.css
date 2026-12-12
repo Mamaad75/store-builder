@@ -275,3 +275,76 @@
     .edition :is(.campaign,.spotlight,.discovery):focus-within * { animation:none; }
   }
 }
+
+/* Catalog controls and keyboard / touch targets */
+.edition[data-page="PRODUCTS"] main nav:is([data-catalog-sort],[data-catalog-filter],[aria-label="مرتب‌سازی محصولات"],[aria-label="فیلتر دسته‌بندی"]) {
+  gap:.45rem;
+  padding-block:.45rem;
+  min-width:0;
+}
+.edition[data-page="PRODUCTS"] main nav:is([data-catalog-sort],[data-catalog-filter],[aria-label="مرتب‌سازی محصولات"],[aria-label="فیلتر دسته‌بندی"]) a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:.45rem .9rem;
+  border:1px solid var(--trim);
+  background:var(--panel);
+  color:var(--tone);
+  border-radius:var(--art-radius);
+  text-decoration:none;
+  min-height:44px;
+  font-size:.9em;
+}
+.edition[data-page="PRODUCTS"] main nav:is([data-catalog-sort],[data-catalog-filter],[aria-label="مرتب‌سازی محصولات"],[aria-label="فیلتر دسته‌بندی"]) a[aria-current] {
+  background:var(--accent-v4);
+  border-color:var(--accent-v4);
+  color:white;
+}
+.edition[data-page="PRODUCTS"] main h1 { font-size:clamp(1.7rem,3.8vw,3.3rem); line-height:1.45; }
+.edition[data-page="PRODUCT_DETAIL"] main h1 { font-size:clamp(1.6rem,3vw,2.7rem); line-height:1.45; text-wrap:balance; }
+.edition[data-page="PRODUCT_DETAIL"] main summary { padding-block:.7rem; cursor:pointer; font-weight:750; }
+.edition[data-page="PRODUCT_DETAIL"] main article > div { min-width:0; }
+.edition[data-page="PRODUCT_DETAIL"] main article p { line-height:2; }
+.edition[data-page="PRODUCTS"] :is([data-structure="spec-rows"],[data-structure="platform-cards"],[data-structure="beauty-gallery"],[data-structure="editorial-mosaic"],[data-structure="menu-list"],[data-structure="arched-occasion-pairs"],[data-structure="homeware-grid"],[data-bazaar-catalog="grid"]) > * {
+  position:relative;
+  min-width:0;
+}
+.edition[data-page="PRODUCTS"] main h2 a { text-decoration:none; }
+.edition[data-page="PRODUCTS"] main :is([data-structure],[data-bazaar-catalog]) h2 a::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  border-radius:var(--art-radius);
+}
+.edition[data-page="PRODUCTS"] main h2 a:focus-visible::after { outline:3px solid currentColor; outline-offset:-3px; }
+@media(max-width:620px) {
+  .edition[data-page="PRODUCTS"] main nav:is([data-catalog-sort],[data-catalog-filter],[aria-label="مرتب‌سازی محصولات"],[aria-label="فیلتر دسته‌بندی"]) {
+    display:flex;
+    flex-wrap:nowrap;
+    overflow:auto;
+    scroll-snap-type:x proximity;
+    padding-inline:.25rem;
+    scrollbar-width:thin;
+    max-width:100%;
+  }
+  .edition[data-page="PRODUCTS"] main nav:is([data-catalog-sort],[data-catalog-filter],[aria-label="مرتب‌سازی محصولات"],[aria-label="فیلتر دسته‌بندی"]) a {
+    flex:none;
+    max-width:85%;
+    scroll-snap-align:start;
+  }
+}
+@keyframes revealCard { from { transform:translateY(.9rem); opacity:.4; } }
+@keyframes revealPhoto { from { transform:scale(1.055); } }
+@media(prefers-reduced-motion:no-preference) {
+  .edition[data-page="PRODUCTS"] main :is([data-structure],[data-bazaar-catalog]) > :is(li,article,figure) { animation:revealCard .4s ease-out backwards; }
+  .edition[data-page="PRODUCTS"] main :is(li,article,figure):nth-child(2) { animation-delay:60ms; }
+  .edition[data-page="PRODUCTS"] main :is(li,article,figure):nth-child(3) { animation-delay:120ms; }
+  .edition[data-page="PRODUCTS"] main :is(li,article,figure):nth-child(4) { animation-delay:180ms; }
+  .edition[data-page="PRODUCTS"] main img { transition:transform .5s cubic-bezier(.2,.8,.2,1); }
+  .edition[data-page="PRODUCTS"] main :is(li,article,figure):has(h2 a:is(:hover,:focus-visible)) img { transform:scale(1.065); }
+  .edition[data-page="PRODUCTS"] main nav a { transition:background .2s,box-shadow .2s; }
+  .edition[data-page="PRODUCTS"] main nav a:hover { box-shadow:inset 0 0 0 1px currentColor; }
+  .edition[data-page="PRODUCT_DETAIL"] main :is(figure,[data-bazaar-region="product-summary"] > div:first-child) > img { animation:revealPhoto .75s ease-out; }
+  .edition[data-page="PRODUCT_DETAIL"] main :is(h1,details[open] > p) { animation:revealCard .38s ease-out; }
+}
