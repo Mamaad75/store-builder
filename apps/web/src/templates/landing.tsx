@@ -24,11 +24,11 @@ const Discovery: ExtraSectionComponent = ({ section, ctx }) => {
   return (
     <section className={s.discovery} aria-labelledby={`${section.id}-heading`} data-landing-section="discovery">
       <h2 id={`${section.id}-heading`}>{String(section.props.title)}</h2>
-      <ul>{categories.map((item, i) => (
+      <ul>{categories.map((item) => (
         <li key={item.id}>
           <a href={listUrl(ctx, { category: item.slug })}>
             <span className={s.categoryArt}><Art ctx={ctx} product={categoryArt(ctx, item.id)} /></span>
-            <span className={s.categoryName}>{item.name}<Icon name={i === 0 ? "chevron" : "grid"} size={15} /></span>
+            <span className={s.categoryName}>{item.name}</span>
           </a>
         </li>
       ))}</ul>
@@ -40,6 +40,9 @@ const Campaign: ExtraSectionComponent = ({ section, ctx }) => {
   const { title, body, category, action, imageId } = section.props;
   const pick = categoryByName(ctx, category);
   const image = sectionImage(ctx, typeof imageId === "string" ? imageId : null);
+  const suggestions = ctx.data.products.filter((item) =>
+    item.image && item.stockQuantity > 0 && (!pick || item.categoryId === pick.id)
+  ).slice(0, 3);
   const product = pick ? categoryArt(ctx, pick.id) : ctx.data.products.findLast((item) => item.image);
   return (
     <section className={s.campaign} aria-labelledby={`${section.id}-heading`} data-landing-section="campaign">
@@ -47,6 +50,19 @@ const Campaign: ExtraSectionComponent = ({ section, ctx }) => {
         <h2 id={`${section.id}-heading`}>{String(title)}</h2>
         {Boolean(body) && <p>{String(body)}</p>}
         {Boolean(action) && <a className={s.button} href={listUrl(ctx, { category: pick?.slug })}>{String(action)} <Icon name="chevron" size={17} /></a>}
+        {suggestions.length > 0 && (
+          <ul className={s.campaignPicks} aria-label="خرید از این مجموعه">
+            {suggestions.map((item) => (
+              <li key={item.id}>
+                <a href={productHref(ctx, item)}>
+                  <span><Art ctx={ctx} product={item} /></span>
+                  <span>{item.name}<strong>{productPriceLabel(item)}</strong></span>
+                  <Icon name="chevron" size={16} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {(image || product) && <figure className={s.campaignArt}><Art ctx={ctx} imageId={image ? String(imageId) : null} product={image ? undefined : product} /></figure>}
     </section>
@@ -83,7 +99,10 @@ const Shelf: ExtraSectionComponent = ({ section, ctx }) => {
         {items.map((item) => (
           <li key={item.id} className={s.product}>
             <a className={s.productLink} href={productHref(ctx, item)}>
-              <span className={s.productArt}><Art ctx={ctx} product={item} /></span>
+              <span className={s.productArt}>
+                  <Art ctx={ctx} product={item} />
+                  <span className={s.viewProduct} aria-hidden="true"><Icon name="chevron" size={18} /></span>
+                </span>
               <div className={s.productCopy}>
                 <h3>{item.name}</h3>
                 {(ctx.data.template.key === "circuit" || ctx.data.template.key === "khaneh" || ctx.data.template.key === "arcade") && <Specs product={item} />}
@@ -148,7 +167,7 @@ const Spotlight: ExtraSectionComponent = ({ section, ctx }) => {
         <h2 id={`${section.id}-heading`}>{String(section.props.title)}</h2>
         {Boolean(section.props.body) && <p>{String(section.props.body)}</p>}
       </div>
-      <ul className={s.spotlightGrid}>
+      <ul className={s.spotlightGrid} data-triptych={cards.length === 3}>
         {cards.map((card) => (
           <li key={card.id}>
             <a className={s.spotlightLink} href={card.href}>
@@ -179,6 +198,7 @@ const MarketplaceHero: SectionComponent<"hero"> = ({ section, ctx }) => {
       </div>
       <nav className={s.marketNav} aria-label="میان‌بر دسته‌های بازار">
         {groups.length ? groups.map((group) => <a key={group.id} href={listUrl(ctx, { category: group.slug })}>
+          <span className={s.navPhoto}><Art ctx={ctx} product={categoryArt(ctx, group.id)} /></span>
           <span>{group.name}</span><Icon name="chevron" size={18} />
         </a>) : <a href={ctx.href("/products")}>همهٔ محصولات</a>}
       </nav>
@@ -199,7 +219,7 @@ const TechHero: SectionComponent<"hero"> = ({ section, ctx }) => {
       </div>
       <figure><Art ctx={ctx} imageId={imageId} priority fallbackProduct /></figure>
       {pick && <aside className={s.techSpec} aria-label="مشخصات کالای منتخب">
-        <h2><a href={productHref(ctx, pick)}>{pick.name}</a></h2><Specs product={pick} /><strong>{productPriceLabel(pick)}</strong><ProductDiscount product={pick} />
+        <h2><a href={productHref(ctx, pick)}><span className={s.navPhoto}><Art ctx={ctx} product={pick} /></span>{pick.name}</a></h2><Specs product={pick} /><strong>{productPriceLabel(pick)}</strong><ProductDiscount product={pick} />
       </aside>}
     </section>
   );

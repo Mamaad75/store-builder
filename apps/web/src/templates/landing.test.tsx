@@ -70,3 +70,15 @@ describe.each(LANDING_KEYS)("%s default story on existing stores", (key) => {
     expect(html).toContain('src="/theme-demos/' + key + '-product-3.webp"');
   });
 });
+
+it("links available products from the campaign using the storefront base path", () => {
+  const demo = loadThemeDemo("bazaar")!;
+  const view = buildView(demo.data, { basePath: "/theme", segments: [], mediaUrl: demo.mediaUrl });
+  if (view.status !== "ok") throw new Error(view.status);
+  const html = renderToStaticMarkup(<StorefrontRenderer template={view.template} ctx={view.ctx} />);
+  const start = html.indexOf('data-landing-section="campaign"');
+  const campaign = html.slice(start, html.indexOf("</section>", start));
+  expect(campaign).toContain('href="/theme/products/product-1"');
+  expect(campaign).not.toContain('href="/theme/products/product-3"');
+  expect(campaign.match(/href="\/theme\/products\//g)).toHaveLength(3);
+});
