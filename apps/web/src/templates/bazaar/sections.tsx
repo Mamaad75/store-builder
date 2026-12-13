@@ -75,7 +75,7 @@ export const RichText: SectionComponent<"richText"> = ({ ctx, section }) => {
 
 export const ImageText: SectionComponent<"imageText"> = ({ ctx, section }) => {
   const art = storyImage({ ctx, section });
-  return <section className={`${s.panel} ${s.story}`} aria-labelledby={section.id}>
+  return <section data-home-block={ctx.data.template.version === 4 && ctx.page.type === "HOME" ? "story" : undefined} className={`${s.panel} ${s.story}`} aria-labelledby={section.id}>
     <div><h2 id={section.id}>{section.props.title}</h2><p className={s.prose}>{section.props.body}</p></div>
     {art && (
       // eslint-disable-next-line @next/next/no-img-element
@@ -94,7 +94,7 @@ export const ContactInfo: SectionComponent<"contactInfo"> = ({ ctx, section }) =
 };
 
 export const CallToAction: SectionComponent<"callToAction"> = ({ ctx, section }) => (
-  <section className={`${s.panel} ${s.sectionHead}`} aria-labelledby={section.id}>
+  <section data-home-block={ctx.data.template.version === 4 && ctx.page.type === "HOME" ? "action" : undefined} className={`${s.panel} ${s.sectionHead}`} aria-labelledby={section.id}>
     <h2 id={section.id}>{section.props.title}</h2>
     <a className={s.button} href={ctx.href(section.props.buttonLink)}>{section.props.buttonText}</a>
   </section>

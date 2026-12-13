@@ -1,3 +1,4 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { golkhanehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts, listUrl } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
@@ -16,7 +17,7 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}>{badge && <p className={s.delivery}>{badge}</p>}<div><Brand ctx={ctx} /><SiteSearch ctx={ctx} /><ShopNav ctx={ctx} /></div><Pages ctx={ctx} /></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
-    <footer className={s.footer}><div><Icon name="leaf" size={28} /><Brand ctx={ctx} /></div><Contacts ctx={ctx} /><Categories ctx={ctx} label="مناسبت‌ها در پاورقی" /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><div><Icon name="leaf" size={28} /><Brand ctx={ctx} /></div><Contacts ctx={ctx} /><Categories ctx={ctx} label="مناسبت‌ها در پاورقی" /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 

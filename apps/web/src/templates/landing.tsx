@@ -28,7 +28,7 @@ const Discovery: ExtraSectionComponent = ({ section, ctx }) => {
         <li key={item.id}>
           <a href={listUrl(ctx, { category: item.slug })}>
             <span className={s.categoryArt}><Art ctx={ctx} product={categoryArt(ctx, item.id)} /></span>
-            <span className={s.categoryName}>{item.name}</span>
+            <span className={s.categoryName}>{item.name}<Icon name="chevron" size={14} /></span>
           </a>
         </li>
       ))}</ul>
@@ -143,7 +143,7 @@ const Guide: ExtraSectionComponent = ({ section }) => {
   return (
     <section className={s.guide} aria-labelledby={`${section.id}-heading`} data-landing-section="guide">
       <div className={s.guideTitle}><Icon name="info" size={26} /><h2 id={`${section.id}-heading`}>{String(section.props.title)}</h2></div>
-      <div className={s.guideItems}>{items.map((item, i) => <details key={i}><summary>{item.title}</summary><p>{item.body}</p></details>)}</div>
+      <div className={s.guideItems}>{items.map((item, i) => <details key={i}><summary><span aria-hidden="true" className={s.step}>{formatNumberFa(i + 1)}</span><span>{item.title}</span></summary><p>{item.body}</p></details>)}</div>
     </section>
   );
 };
@@ -248,7 +248,7 @@ export function editorialLanding(base: TemplateModule): TemplateModule {
   const hero = base.key === "bazaar" ? MarketplaceHero : base.key === "circuit" ? TechHero : base.sections.hero;
   return {
     ...base, version: definition.version, definition, editor: definition.editor,
-    Layout: ({ ctx, children }) => <div className={s.edition} data-landing-theme={base.key} data-landing-version="4" data-page={ctx.page.type}><base.Layout ctx={ctx}>{children}</base.Layout></div>,
+    Layout: ({ ctx, children }) => <div id={ctx.page.type === "HOME" ? "store-top" : undefined} className={s.edition} data-landing-theme={base.key} data-landing-version="4" data-page={ctx.page.type}><base.Layout ctx={ctx}>{children}</base.Layout></div>,
     sections: { ...base.sections, hero },
     extraSections: {
       ...base.extraSections,

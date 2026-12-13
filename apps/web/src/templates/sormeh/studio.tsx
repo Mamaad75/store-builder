@@ -1,3 +1,4 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { sormehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
@@ -14,7 +15,7 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}><div className={s.headTools}><SiteSearch ctx={ctx} /><ShopNav ctx={ctx} /></div><Brand ctx={ctx} /><Pages ctx={ctx} /></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
-    <footer className={s.footer}><div><Brand ctx={ctx} /><p>راه‌های ارتباط و دنبال‌کردن فروشگاه</p><Contacts ctx={ctx} /></div><Pages ctx={ctx} label="پیوندهای پایانی" /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><div><Brand ctx={ctx} /><p>راه‌های ارتباط و دنبال‌کردن فروشگاه</p><Contacts ctx={ctx} /></div><Pages ctx={ctx} label="پیوندهای پایانی" /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 

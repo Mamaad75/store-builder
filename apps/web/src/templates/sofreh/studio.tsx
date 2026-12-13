@@ -1,3 +1,4 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { sofrehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
@@ -15,7 +16,7 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}><div><Brand ctx={ctx} /><OrderLinks ctx={ctx} /><ShopNav ctx={ctx} /></div><nav aria-label="منوی کافه"><a href={ctx.href("/products")}>منو</a><a href={ctx.href("/contact")}>ساعت و نشانی</a><SiteSearch ctx={ctx} /></nav></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
-    <footer className={s.footer}><div><Icon name="pin" size={30} /><h2>نشانی و تماس</h2><Contacts ctx={ctx} /></div><div><Pages ctx={ctx} label="پیوندهای پایانی" /><OrderLinks ctx={ctx} /></div><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><div><Icon name="pin" size={30} /><h2>نشانی و تماس</h2><Contacts ctx={ctx} /></div><div><Pages ctx={ctx} label="پیوندهای پایانی" /><OrderLinks ctx={ctx} /></div><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 

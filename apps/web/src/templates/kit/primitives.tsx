@@ -161,7 +161,7 @@ export const About: SectionComponent<"richText"> = ({ ctx, section }) => {
 };
 export const Story: SectionComponent<"imageText"> = ({ ctx, section }) => {
   const image = storyImage({ ctx, section });
-  return <section className={s.story}>
+  return <section data-home-block={ctx.data.template.version === 4 && ctx.page.type === "HOME" ? "story" : undefined} className={s.story}>
     <div><h2>{section.props.title}</h2><p>{section.props.body}</p></div>
     {image && (
       // eslint-disable-next-line @next/next/no-img-element
@@ -173,7 +173,7 @@ export const Contact: SectionComponent<"contactInfo"> = ({ ctx, section }) => {
   const Title = ctx.page.type === "CONTACT" ? "h1" : "h2";
   return <section className={s.copy}><Title>{section.props.title}</Title><p>{section.props.body}</p><Contacts ctx={ctx} /></section>;
 };
-export const Call: SectionComponent<"callToAction"> = ({ ctx, section }) => <section className={s.copy}>
+export const Call: SectionComponent<"callToAction"> = ({ ctx, section }) => <section data-home-block={ctx.data.template.version === 4 && ctx.page.type === "HOME" ? "action" : undefined} className={s.copy}>
   <h2>{section.props.title}</h2><a className={s.action} href={ctx.href(section.props.buttonLink)}>{section.props.buttonText}</a>
 </section>;
 

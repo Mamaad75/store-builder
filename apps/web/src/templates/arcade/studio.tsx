@@ -1,3 +1,4 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { arcadeStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
@@ -15,7 +16,7 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}><Brand ctx={ctx} /><Pages ctx={ctx} /><Search ctx={ctx} /><ShopNav ctx={ctx} /></header>
     <div className={s.shell}><aside aria-label="پلتفرم‌های فروشگاه"><p>پلتفرم‌ها</p><Categories ctx={ctx} label="پلتفرم‌ها" /></aside><main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main></div>
-    <footer className={s.footer}><div><Icon name="headset" /><strong>پشتیبانی</strong><Contacts ctx={ctx} /></div><Pages ctx={ctx} label="پیوندهای پایانی" /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><div><Icon name="headset" /><strong>پشتیبانی</strong><Contacts ctx={ctx} /></div><Pages ctx={ctx} label="پیوندهای پایانی" /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 

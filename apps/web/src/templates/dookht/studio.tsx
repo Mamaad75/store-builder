@@ -1,3 +1,4 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { dookhtStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
@@ -14,7 +15,7 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}><Brand ctx={ctx} /><Pages ctx={ctx} /><SiteSearch ctx={ctx} /><ShopNav ctx={ctx} /></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
-    <footer className={s.footer}><Brand ctx={ctx} /><Pages ctx={ctx} label="پیوندهای پایانی" /><Contacts ctx={ctx} /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><Brand ctx={ctx} /><Pages ctx={ctx} label="پیوندهای پایانی" /><Contacts ctx={ctx} /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 

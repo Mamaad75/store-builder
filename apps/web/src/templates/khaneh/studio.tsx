@@ -1,3 +1,4 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { khanehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
@@ -15,7 +16,7 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}><div><Brand ctx={ctx} /><Search ctx={ctx} /><ShopNav ctx={ctx} /></div><section aria-label="منوی فروشگاه"><details className={s.mega}><summary><Icon name="grid" /> دسته‌بندی‌ها</summary><Categories ctx={ctx} /></details><Pages ctx={ctx} /></section></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
-    <footer className={s.footer}><div><Brand ctx={ctx} /><p>{ctx.data.store.description}</p></div><Pages ctx={ctx} label="پیوندهای پایانی" /><Categories ctx={ctx} label="دسته‌ها در پاورقی" /><Contacts ctx={ctx} /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><div><Brand ctx={ctx} /><p>{ctx.data.store.description}</p></div><Pages ctx={ctx} label="پیوندهای پایانی" /><Categories ctx={ctx} label="دسته‌ها در پاورقی" /><Contacts ctx={ctx} /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 
