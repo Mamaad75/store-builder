@@ -56,6 +56,16 @@ export const STARTER_ASSETS = [
   ["khaneh-product-4.webp", 7644],
   ["khaneh-product-5.webp", 7520],
   ["khaneh-product-6.webp", 12262],
+  // Sofreh v5 (online coffee shop): drawn by apps/web/scripts/sofreh-shop-art.py
+  ["sofreh-shop.webp", 25618],
+  ["sofreh-shop-product-1.webp", 6464],
+  ["sofreh-shop-product-2.webp", 6318],
+  ["sofreh-shop-product-3.webp", 6172],
+  ["sofreh-shop-product-4.webp", 6566],
+  ["sofreh-shop-product-5.webp", 3562],
+  ["sofreh-shop-product-6.webp", 2574],
+  ["sofreh-shop-product-7.webp", 3700],
+  ["sofreh-shop-product-8.webp", 2830],
 ] as const;
 
 const DIRECTORY = "/theme-demos/";

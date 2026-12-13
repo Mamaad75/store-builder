@@ -11,7 +11,7 @@ import { resolveTemplate } from "./registry";
 
 describe.each(LANDING_KEYS)("%s landing edition", (key) => {
   it("renders the merchant-editable blocks from the actual seed and demo assets", () => {
-    const demo = loadThemeDemo(key)!;
+    const demo = loadThemeDemo(key, 4)!; // the landing edition is version 4 (sofreh also has a v5 redesign)
     const view = buildView(demo.data, { basePath: "/theme", segments: [], mediaUrl: demo.mediaUrl });
     if (view.status !== "ok") throw new Error(view.status);
     const html = renderToStaticMarkup(<StorefrontRenderer template={view.template} ctx={view.ctx} />);
@@ -34,7 +34,7 @@ describe.each(LANDING_KEYS)("%s landing edition", (key) => {
   });
 
   it("renders the campaign and story photos even with an empty catalog", () => {
-    const demo = loadThemeDemo(key)!;
+    const demo = loadThemeDemo(key, 4)!;
     const view = buildView({ ...demo.data, products: [] }, { basePath: "/theme", segments: [], mediaUrl: demo.mediaUrl });
     if (view.status !== "ok") throw new Error(view.status);
     const html = renderToStaticMarkup(<StorefrontRenderer template={view.template} ctx={view.ctx} />);

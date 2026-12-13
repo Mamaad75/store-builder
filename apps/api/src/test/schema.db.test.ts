@@ -7,12 +7,12 @@ beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
 describe("template seed", () => {
-  it("creates exactly the agreed templates: the four MVP themes at version 1, the eight business themes at versions 1-4 (immutable history)", async () => {
+  it("creates exactly the agreed templates: the four MVP themes at version 1, the eight business themes at versions 1-4, sofreh also at 5 (immutable history)", async () => {
     const t = await prisma.template.findMany({ include: { versions: { orderBy: { version: "asc" } } }, orderBy: { key: "asc" } });
     expect(t.map((x) => x.key)).toEqual(["appliances", "arcade", "bazaar", "circuit", "coffee", "dookht", "fashion", "general", "golkhaneh", "khaneh", "sofreh", "sormeh"]);
     const mvp = new Set(["appliances", "coffee", "fashion", "general"]);
     for (const x of t) {
-      expect(x.versions.map((v) => v.version), x.key).toEqual(mvp.has(x.key) ? [1] : [1, 2, 3, 4]);
+      expect(x.versions.map((v) => v.version), x.key).toEqual(mvp.has(x.key) ? [1] : x.key === "sofreh" ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]);
     }
   });
   it("is idempotent and never overwrites an existing version", async () => {
@@ -20,7 +20,7 @@ describe("template seed", () => {
     await prisma.templateVersion.update({ where: { id: v.id }, data: { defaultSettings: { custom: true } } });
     await seedTemplates(prisma);
     expect(await prisma.templateVersion.count()).toBe(TEMPLATE_DEFINITIONS.length);
-    expect(TEMPLATE_DEFINITIONS.length).toBe(4 + 8 * 4);
+    expect(TEMPLATE_DEFINITIONS.length).toBe(4 + 8 * 4 + 1); // + sofreh v5 (online coffee shop)
     const after = await prisma.templateVersion.findUniqueOrThrow({ where: { id: v.id } });
     expect(after.defaultSettings).toEqual({ custom: true });
   });

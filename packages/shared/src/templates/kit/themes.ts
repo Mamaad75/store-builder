@@ -131,3 +131,17 @@ export const khanehStudioTheme: ThemeDefinition = { ...khanehTheme, version: 3 }
 export const KIT_THEMES_V3: readonly ThemeDefinition[] = [bazaarMarketTheme, circuitStudioTheme, sormehStudioTheme, dookhtStudioTheme, arcadeStudioTheme, sofrehStudioTheme, golkhanehStudioTheme, khanehStudioTheme];
 
 export const KIT_THEMES_V4: readonly ThemeDefinition[] = KIT_THEMES_V3.map(landingTheme);
+
+/**
+ * Sofreh v5 (2026-12, owner request): the v4 sections, redesigned from a café menu into an ONLINE COFFEE SHOP (beans, machines,
+ * grinders, brewing tools). Section definitions are global per type (one permanent definition shared by every version), so v5 reuses
+ * v4's objects exactly: a store moves from v4 without losing a section. Its coffee-shop copy lives in its starter pages
+ * (definitions.ts) and its visuals in apps/web/src/templates/sofreh/shop.tsx (an original design).
+ */
+export const sofrehShopTheme: ThemeDefinition = {
+  ...KIT_THEMES_V4.find((theme) => theme.key === "sofreh")!,
+  version: 5,
+  meta: { name: "سفره", description: "فروشگاه آنلاین قهوه و تجهیزات: جست‌وجوی بزرگ، دسته‌های کاشی‌ای، کارت محصول با یادداشت‌های طعم و صفحهٔ خرید با انتخاب تنوع." },
+};
+
+export const KIT_THEMES_V5: readonly ThemeDefinition[] = [sofrehShopTheme];

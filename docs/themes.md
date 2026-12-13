@@ -119,6 +119,33 @@ that does not exist (discounts, ratings, cart) is invented, and nothing needs cl
 
 ## Business theme refresh
 
+### Sofreh v5: online coffee shop (2026-12-12)
+
+Owner request: Sofreh sold like a café menu (opening hours, menu board, WhatsApp order), but the platform builds online shops. Version 5
+redesigns it as an **online coffee shop** (beans, machines, grinders, brewing tools), inspired by a coffee retailer's screenshots the
+owner shared. It is an original implementation in our own palette, layout and artwork, not a copy of that site.
+
+* **Same sections as v4.** Section definitions are global per type, so `sofrehShopTheme` reuses v4's objects exactly
+  (`KIT_THEMES_V5`, catalog order unchanged). A v4 store switching to v5 loses nothing. v1-v4 stay registered and render as before.
+* **Starter pages** (`definitions.ts`, `sofrehShopDefinition`): hero «قهوهٔ تازه‌برشته، تا فنجان شما», category tiles, 8 selected
+  products, a brewing banner, a new-products shelf, a brew guide (espresso, moka pot, French press, Turkish), a trust strip, starter picks,
+  a story and a call to action. There is no menu or opening hours on the home page; the contact page keeps a support-hours block.
+* **Demo / sample content** (`demo.ts`, `SOFREH_SHOP`): 8 products in 4 categories (coffee, brewing tools, grinders, serving). Each coffee
+  has specs «نت‌های طعم», «درجهٔ رست» and «وزن». Images `sofreh-shop*.webp` are drawn by `apps/web/scripts/sofreh-shop-art.py`
+  (illustrated bags with Persian labels, a moka pot, a grinder, a dripper, a cup, a hero). They are APPENDED to `STARTER_ASSETS`;
+  existing files and IDs are unchanged.
+* **Visuals** (`apps/web/src/templates/sofreh/shop.tsx` + `shop.module.css`):
+  * sticky header with a wide search and the store's categories as chips;
+  * dark espresso hero with counts (products, categories, in stock);
+  * category tiles with a large first tile;
+  * product cards that READ the product's own specs: flavour notes as chips, and the roast level as five dots (روشن…تیره);
+  * a product page with breadcrumbs, gallery, purchase panel (price, variant table, buy box), shipping and payment notes, description
+    and specs table, and related products;
+  * a dark footer with page, category and contact columns.
+* **Accessibility:** axe (WCAG 2.1 AA) is clean on the home, listing and product pages at 1366 and 390 px. Caramel text and buttons use
+  `--caramel-ink` (#8a4f1f, 4.5:1 or better). There is no horizontal overflow on mobile.
+* **Not changed:** the cart, checkout and account pages are shared by all themes (`/cart`, `/checkout`), so they keep the common style.
+
 ### Landing merchandising (version 4)
 
 Version 4 layers category discovery, a campaign with an optional editable image, a spotlight, repeatable product shelves and a buying guide over the eight independent storefronts. Each is registered under its theme key and has separate fields and a title in the page editor. The home seed differs per theme and stays within the existing section limit. Sormeh keeps its version 3 product cards. Versions 1–3 retain their registered layouts and section definitions.

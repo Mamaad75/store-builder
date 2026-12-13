@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { pageDefinitionSchema, type PageDefinition } from "./section-parse.js";
 import { templateSettingsSchema, type TemplateSettingsInput } from "./sections.js";
-import { KIT_THEMES, KIT_THEMES_V4 } from "./kit/themes.js";
+import { KIT_THEMES, KIT_THEMES_V4, KIT_THEMES_V5 } from "./kit/themes.js";
 import { LANDING_KEYS, landingCopy, type LandingKey } from "./landing-content.js";
 
 export interface TemplateDefinition {
@@ -240,9 +240,50 @@ function landingDefinition(base: TemplateDefinition, key: LandingKey): TemplateD
   }) };
 }
 
+/**
+ * Sofreh v5: the v4 pages with an online coffee shop's starter copy and order (no café menu or opening hours on the home page; the
+ * contact page keeps a support-hours block). Every section type exists in v4, so the published v4 keeps rendering as before.
+ */
+function sofrehShopDefinition(v4: TemplateDefinition): TemplateDefinition {
+  const theme = KIT_THEMES_V5.find((item) => item.key === "sofreh")!;
+  const defaults = (type: string) => ({ ...theme.sectionDefinitions.find((item) => item.type === type)!.defaults });
+  const block = (id: string, type: string, props: Record<string, unknown> = {}) => ({ id, type, props: { ...defaults(type), ...props } }) as Section;
+  const hours = { title: "ساعت پاسخ‌گویی", items: "شنبه تا چهارشنبه: ۹ تا ۲۱\nپنجشنبه: ۹ تا ۱۸", note: "" };
+  const story = "قهوه را هر هفته در دسته‌های کوچک برشته می‌کنیم و بعد از استراحت دانه، تازه بسته‌بندی و ارسال می‌کنیم. این متن را از بخش ویرایش تغییر دهید.";
+  return {
+    ...v4,
+    version: 5,
+    settings: { ...v4.settings, primaryColor: "#6b4226" },
+    pages: v4.pages.map((page) => {
+      if (page.type === "HOME") {
+        const hero = page.sections.find((item) => item.type === "hero");
+        if (!hero || hero.type !== "hero") throw new Error("Missing sofreh hero");
+        return { ...page, sections: [
+          { ...hero, props: { ...hero.props, title: "قهوهٔ تازه‌برشته، تا فنجان شما", subtitle: "دانهٔ قهوه، دستگاه و ابزار دم‌آوری را یکجا بخرید؛ بسته‌بندی تازه و ارسال به سراسر ایران.", buttonText: "خرید قهوه", buttonLink: "/products" } },
+          block("home-discovery", "sofreh.discovery", { title: "هرچه برای یک فنجان خوب لازم است", limit: 6 }),
+          { id: "home-featured", type: "featuredProducts", props: { title: "قهوه‌ها و ابزار منتخب", limit: 8 } } as Section,
+          block("home-campaign", "sofreh.campaign", { title: "دم‌آوری در خانه را ساده کنید", body: "از دریپر و موکاپات تا آسیاب دستی؛ ابزار مناسب روش دم‌آوری‌تان را پیدا کنید.", action: "مشاهدهٔ همهٔ محصولات" }),
+          block("home-shelf", "sofreh.shelf", { title: "تازه‌های فروشگاه", limit: 8 }),
+          block("home-guide", "sofreh.guide", { title: "راهنمای دم‌آوری", items: "اسپرسو|۱۸ گرم قهوهٔ آسیاب ریز؛ ۳۶ گرم عصاره در ۲۵ تا ۳۰ ثانیه.\nموکاپات|آسیاب متوسط رو به ریز، آب داغ در مخزن و حرارت ملایم.\nفرنچ‌پرس|آسیاب درشت؛ ۴ دقیقه دم و فشار آرام پیستون.\nقهوهٔ ترک|آسیاب پودری، آب سرد و حرارت کم؛ پیش از جوش آمدن بردارید." }),
+          block("home-highlights", "sofreh.highlights", { title: "", items: "تازه‌برشته: برشت هر هفته\nآسیاب به سفارش: مناسب روش دم‌آوری شما\nارسال سراسری: بسته‌بندی ایمن\nمشاورهٔ خرید: پیش از سفارش بپرسید" }),
+          block("home-spotlight", "sofreh.spotlight", { title: "برای شروع پیشنهاد می‌کنیم", body: "", limit: 3 }),
+          { id: "home-about", type: "imageText", props: { title: "از دانه تا بسته‌بندی", body: story, imageId: null } } as Section,
+          { id: "home-cta", type: "callToAction", props: { title: "برای انتخاب قهوه راهنمایی می‌خواهید؟", buttonText: "تماس با ما", buttonLink: "/contact" } } as Section,
+        ] };
+      }
+      if (page.type === "ABOUT") return { ...page, sections: page.sections.map((item) => item.type === "richText" ? { ...item, props: { ...item.props, title: "دربارهٔ ما", body: story } } as Section : item) };
+      if (page.type === "CONTACT") return { ...page, sections: page.sections.map((item) => item.type === "sofreh.hours" ? { ...item, props: hours } as Section : item) };
+      return page;
+    }),
+  };
+}
+
+const LANDING_DEFINITIONS = LANDING_KEYS.map((key) => landingDefinition(PREVIOUS_DEFINITIONS.find((item) => item.key === key && item.version === 3)!, key));
+
 export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   ...PREVIOUS_DEFINITIONS,
-  ...LANDING_KEYS.map((key) => landingDefinition(PREVIOUS_DEFINITIONS.find((item) => item.key === key && item.version === 3)!, key)),
+  ...LANDING_DEFINITIONS,
+  sofrehShopDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sofreh")!),
 ];
 
 export const templateDefinitionSchema = z.object({

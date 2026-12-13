@@ -48,13 +48,14 @@ describe("createStore", () => {
       expect(draft.data.categories.map(({ name, slug }) => ({ name, slug }))).toEqual(
         demo.data.categories.map(({ name, slug }) => ({ name, slug })),
       );
-      expect(draft.data.products).toHaveLength(6);
+      // six sample products (sofreh v5, the coffee shop: eight, several sharing a category)
+      expect(draft.data.products).toHaveLength(key === "sofreh" ? 8 : 6);
       for (const [position, product] of draft.data.products.entries()) {
         const sample = demo.data.products[position]!;
         expect(product).toEqual({
           ...sample,
           id: product.id,
-          categoryId: draft.data.categories[position]!.id,
+          categoryId: draft.data.categories[demo.data.categories.findIndex((c) => c.id === sample.categoryId)]!.id,
           image: { ...sample.image, key: product.image!.key },
         });
         expect(starterAssetForKey(product.image!.key)?.path).toBe(demo.mediaUrl(sample.image!.key));
@@ -75,7 +76,7 @@ describe("createStore", () => {
         }),
       })));
       const rows = await prisma.media.findMany({ where: { storeId: id } });
-      expect(rows).toHaveLength(7);
+      expect(rows).toHaveLength(draft.data.products.length + 1); // one per product photo + the hero
       expect(rows.every((row) => row.uploadedById === owner.id && row.status === "READY" && row.sizeBytes > 0)).toBe(true);
     }
     const { id } = await createStore(owner.id, { name: "خالی", templateKey: "bazaar", withSampleContent: false });
