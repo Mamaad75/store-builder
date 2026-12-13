@@ -17,6 +17,7 @@ import { ZarinpalGateway } from "./zarinpal.js";
 import { effectiveSandbox, type AppEnv } from "../../../config/env.js";
 import { AqayePardakhtGateway } from "./aqayepardakht.js";
 import { TorobPayGateway } from "./torobpay.js";
+import { log } from "../../../logging/json-logger.js";
 
 interface RateLimiterLike {
   consume(key: string, rule: { limit: number; windowSeconds: number }): Promise<{ allowed: boolean; retryAfterSeconds: number }>;
@@ -78,7 +79,11 @@ export function createPaymentsService(o: {
   const gateways: Record<Gateway, PaymentGateway> = {
     ZARINPAL: fakes.ZARINPAL ?? new ZarinpalGateway(o.devBaseUrl ? { baseUrlOverride: o.devBaseUrl } : {}),
     AQAYEPARDAKHT: fakes.AQAYEPARDAKHT ?? new AqayePardakhtGateway(o.devAqayeBaseUrl ? { baseUrlOverride: o.devAqayeBaseUrl } : {}),
-    TOROBPAY: fakes.TOROBPAY ?? new TorobPayGateway(o.devTorobPayBaseUrl ? { baseUrlOverride: o.devTorobPayBaseUrl } : {}),
+    TOROBPAY: fakes.TOROBPAY ?? new TorobPayGateway({
+      ...(o.devTorobPayBaseUrl ? { baseUrlOverride: o.devTorobPayBaseUrl } : {}),
+      // Torob Pay's refusals of a payment (its code and short message) go to the server log for diagnosis; no key or token is logged.
+      report: (stage, d) => log.warn("torobpay.refused", { stage, http: d.http, code: d.code, message: d.message ?? null }),
+    }),
   };
   // Each gateway returns to its own page of the store (the return carries different parameters).
   // Torob Pay comes back with a form POST: the store's proxy answers it with a redirect to the GET page of the same address.

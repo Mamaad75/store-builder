@@ -15022,6 +15022,10 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "message": {
+                          "description": "error: Torob Pay's own short message (shown to the store's owner and managers only)",
+                          "type": "string"
                         }
                       },
                       "required": [

@@ -201,7 +201,7 @@ describe("Torob Pay CPG adapter", () => {
     expect(await t(err(403, 1011))).toMatchObject({ result: "wrong_credentials", code: 1011 });
     expect(await t(err(403, 1099))).toEqual({ result: "inactive", code: 1099, eligible: null });
     expect(await t(err(401, 1234))).toEqual({ result: "rejected", code: 1234, eligible: null });
-    expect(await t({ status: 401, body: { detail: "bad" } })).toEqual({ result: "unreachable", code: null, eligible: null }); // not Torob Pay's envelope: no answer we understand
+    expect(await t({ status: 401, body: { detail: "bad" } })).toEqual({ result: "rejected", code: 401, eligible: null }); // a refusal outside the envelope: its HTTP status
     expect(await t("throw")).toEqual({ result: "unreachable", code: null, eligible: null });
     expect(await fake(() => ok({})).gw.probe("not json", 1_000_000)).toMatchObject({ result: "wrong_credentials" });
     // a cached token is never trusted for the test: the values are tried again
@@ -231,5 +231,22 @@ describe("Torob Pay CPG adapter", () => {
     expect(await at({ body: { status: "ok", data: { allowed: 1 } } }).probe(MID, 1_000_000)).toEqual({ result: "ok", code: null, eligible: null, eligibility: { reason: "unknown_shape", http: 200, keys: ["status", "data"] } });
     expect(await at({ body: { successful: false, error: { code: 1099 } }, status: 403 }).probe(MID, 1_000_000)).toEqual({ result: "ok", code: 1099, eligible: null, eligibility: { reason: "error", http: 403 } });
     expect(await at({ body: { eligible: true }, status: 500 }).eligible({ merchantId: MID, amountRial: 1 })).toBeNull(); // a failed status is never a yes
+  });
+
+  it("a refusal keeps Torob Pay's own message: shown by test connection, reported (never a key) when a payment cannot start", async () => {
+    const forbidden: Reply = { status: 403, body: { successful: false, error: { message: "IP\u0000 not allowed", user_message: "x" } } };
+    expect(await fake(() => forbidden).gw.probe(MID, 1_000_000)).toEqual({ result: "ok", code: null, eligible: null, eligibility: { reason: "error", http: 403, message: "IP not allowed" } });
+    expect((await fake(() => ({ status: 403, body: { message: "Forbidden" } })).gw.probe(MID, 1_000_000)).eligibility).toEqual({ reason: "error", http: 403, message: "Forbidden" });
+    const reports: unknown[] = [];
+    const calls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      calls.push(url);
+      if (url.endsWith("/oauth/token")) return new Response(JSON.stringify({ access_token: "eyJhbGciOiJ.jwt1.sig" }), { status: 200 });
+      return new Response(JSON.stringify({ successful: false, error: { code: 1099, message: "merchant inactive" } }), { status: 403 });
+    }) as unknown as typeof fetch;
+    const gw = new TorobPayGateway({ fetchImpl, report: (stage, d) => reports.push({ stage, ...d }) });
+    expect(await gw.request(req())).toEqual({ ok: false, code: 1099 });
+    expect(reports).toEqual([{ stage: "request", http: 403, code: 1099, message: "merchant inactive" }]);
+    expect(JSON.stringify(reports)).not.toContain(CRED.clientSecret);
   });
 });

@@ -284,7 +284,8 @@ function eligibilityText(r: TorobPayTest): string {
   if (e.reason === "no_answer") return `ترب‌پی جواب نداد یا مهلت تمام شد${http}.`;
   if (e.reason === "not_json") return `ترب‌پی به‌جای داده، یک صفحه (مثلاً صفحهٔ خطا) برگرداند${http}.`;
   if (e.reason === "unknown_shape") return `قالب جواب با مستندات ترب‌پی نمی‌خواند${http}؛ فیلدهای جواب: ${(e.keys ?? []).join("، ") || "خالی"}.`;
-  return `ترب‌پی خطا داد${http}.`;
+  const why = e.http === 403 ? " دسترسی رد شد؛ معمولاً یعنی IP سرور فروشگاه نزد ترب‌پی ثبت نشده یا حساب پذیرنده برای خرید اعتباری آنلاین فعال نیست. این را از پشتیبانی ترب‌پی بپرسید." : "";
+  return `ترب‌پی خطا داد${http}${e.message ? `: «${e.message}»` : ""}.${why}`;
 }
 
 /**

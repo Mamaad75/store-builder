@@ -304,6 +304,7 @@ export const torobPayTestDto = z.object({
     reason: z.enum(["no_answer", "not_json", "unknown_shape", "error"]),
     http: z.number().int().nullable(),
     keys: z.array(z.string()).optional().describe("unknown_shape: the names of the answer's top-level fields (never values)"),
+    message: z.string().optional().describe("error: Torob Pay's own short message (shown to the store's owner and managers only)"),
   }).optional().describe("when eligible is null: what the eligibility call gave back"),
 });
 export const paymentAttemptDto = z.object({ status: z.enum(["CREATED", "VERIFYING", "PAID", "FAILED", "EXPIRED", "REFUND_REQUIRED", "REFUNDED"]), refId: z.string().nullable(), cardPan: z.string().nullable(), createdAt: iso, verifiedAt: iso.nullable() });

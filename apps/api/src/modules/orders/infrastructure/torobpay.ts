@@ -41,9 +41,12 @@ export interface TorobPayOptions {
   /** Development and tests only: a local fake gateway instead of the real host. */
   baseUrlOverride?: string;
   clock?: () => number;
+  /** Where refusals of the payment-token call are reported (the server log): HTTP status, Torob Pay's code and message, never a key. */
+  report?: (stage: "request" | "verify", d: { http: number | null; code: number | null; message?: string }) => void;
 }
 
-type Answer = { http: number; ok: true; response: Record<string, unknown> } | { http: number; ok: false; code: number | null };
+/** A refusal carries Torob Pay's code and its own short message (for the merchant's "test connection" and the server log only). */
+type Answer = { http: number; ok: true; response: Record<string, unknown> } | { http: number; ok: false; code: number | null; message?: string };
 /** Why a call gave no answer we understand (for "test connection"; never a body value, only the names of its top-level fields). */
 type Miss = { http: number | null; reason: "no_answer" | "not_json" | "unknown_shape"; keys?: string[] };
 
@@ -69,6 +72,14 @@ async function readCapped(res: Response): Promise<string | null> {
     off += c.byteLength;
   }
   return new TextDecoder().decode(buf);
+}
+
+/** Torob Pay's own short message of a refusal (error.message / user_message / message / detail), cleaned and capped. */
+function messageOf(j: Record<string, unknown>): { message?: string } {
+  const e = obj(j.error);
+  const raw = [e.message, e.user_message, j.message, j.detail, j.error].find((v) => typeof v === "string" && v.trim());
+  if (typeof raw !== "string") return {};
+  return { message: raw.replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 200) };
 }
 
 const toInt = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) ? v : typeof v === "string" && /^-?\d{1,6}$/.test(v) ? Number(v) : null);
@@ -121,7 +132,9 @@ export class TorobPayGateway implements PaymentGateway {
     // The token call answers {access_token} without the envelope.
     if (path.endsWith("/oauth/token") && typeof j.access_token === "string") return { http: res.status, ok: true, response: j };
     if (j.successful === true) return { http: res.status, ok: true, response: obj(j.response) };
-    if (j.successful === false) return { http: res.status, ok: false, code: toInt(obj(j.error).code) };
+    if (j.successful === false) return { http: res.status, ok: false, code: toInt(obj(j.error).code), ...messageOf(j) };
+    // A refusal outside the envelope (a 4xx/5xx with some JSON): its message, if it has one, is kept for diagnosis.
+    if (!res.ok) return { http: res.status, ok: false, code: toInt(obj(j.error).code ?? j.code), ...messageOf(j) };
     // The documentation's own example of the eligibility answer is malformed: an answer that carries `eligible` without the envelope
     // is accepted as it is (only a successful HTTP status).
     if (res.ok && typeof j.eligible === "boolean") return { http: res.status, ok: true, response: j };
@@ -176,7 +189,7 @@ export class TorobPayGateway implements PaymentGateway {
     const r = await this.authedRaw(merchantId, "GET", `/api/online/offer/v1/eligible?amount=${encodeURIComponent(String(amountRial))}`);
     if (r && !("reason" in r) && r.ok) return { result: "ok", code: null, eligible: r.response.eligible === true };
     if (r && !("reason" in r) && r.code === 1011) return { result: "ok", code: 1011, eligible: false };
-    const detail = !r ? { reason: "no_answer" as const, http: null } : "reason" in r ? { reason: r.reason, http: r.http, ...(r.keys ? { keys: r.keys } : {}) } : { reason: "error" as const, http: r.http };
+    const detail = !r ? { reason: "no_answer" as const, http: null } : "reason" in r ? { reason: r.reason, http: r.http, ...(r.keys ? { keys: r.keys } : {}) } : { reason: "error" as const, http: r.http, ...(r.ok ? {} : r.message ? { message: r.message } : {}) };
     return { result: "ok", code: r && !("reason" in r) ? r.code : null, eligible: null, eligibility: detail };
   }
 
@@ -248,8 +261,14 @@ export class TorobPayGateway implements PaymentGateway {
       province: text(d.province, 32),
       registration_phone_number: phone,
     });
-    if (!res) return { ok: false, code: null };
-    if (!res.ok) return { ok: false, code: res.code };
+    if (!res) {
+      this.opts.report?.("request", { http: null, code: null, message: "no answer, or an answer that could not be read" });
+      return { ok: false, code: null };
+    }
+    if (!res.ok) {
+      this.opts.report?.("request", { http: res.http, code: res.code, ...(res.message ? { message: res.message } : {}) });
+      return { ok: false, code: res.code };
+    }
     const token = res.response.paymentToken;
     const page = res.response.paymentPageUrl;
     if (typeof token !== "string" || !TOROBPAY_TOKEN_RE.test(token) || typeof page !== "string") return { ok: false, code: null };
