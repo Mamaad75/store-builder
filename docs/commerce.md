@@ -569,10 +569,14 @@ Pardakht; the shopper buys on Torob Pay credit and pays Torob Pay in installment
 * **Platform switch:** `payment.torobpayEnabled` (off by default). Torob Pay has **no sandbox**: while the platform is in sandbox mode it is
   not offered at all (`GATEWAY_HAS_SANDBOX`), and its attempts are always recorded `sandbox = false`.
 * **Amounts:** 20,000..100,000,000 toman (200,000..1,000,000,000 rial; error 1011). The checkout hides the option outside the range.
-* **Eligibility:** placing a TOROBPAY order asks `GET /offer/v1/eligible?amount=` first; anything but `eligible: true` (including no
-  answer) refuses the order with `PaymentUnavailableError("not_eligible")` before stock is taken. Torob Pay's documentation asks for the
+* **Eligibility:** placing a TOROBPAY order asks `GET /offer/v1/eligible?amount=` first. Only an explicit `eligible: false` (or
+  error 1011) refuses the order with `PaymentUnavailableError("not_eligible")` before stock is taken. An answer that cannot be read lets
+  the order through, and Torob Pay itself decides when the payment token is requested. Changed 2026-12-13 after the first real store got
+  "not_eligible" on every order; the answer was most likely not in the documented envelope. The documentation's own example of this
+  answer is malformed, so a bare `{eligible}` (or `{response: {eligible}}`) on a 2xx is also read. "Test connection" reports what the
+  call gave back: no answer, not JSON, an unknown shape (top-level field names only), or Torob Pay's error code. Torob Pay asks for the
   check before the option is SHOWN; the checkout page does not know the final amount until the address and shipping are chosen, so the
-  check runs when the order is placed (decision; revisit if Torob Pay requires it on display).
+  check runs when the order is placed.
 * **Request:** `POST /payment/v1/token` with the order's total (`amount`), its discount (`discountAmount`), one cart whose `totalAmount`
   is items + shipping before the discount (`amount = totalAmount - discountAmount`, checked before sending), each line's UNIT price as
   `amount` with `count`, the product's current category name (or «سایر»), the address, postal code, recipient, city, province and phone

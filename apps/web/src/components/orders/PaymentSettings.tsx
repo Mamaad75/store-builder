@@ -276,6 +276,17 @@ function MarkupField({ storeId, markup, onChange }: { storeId: string; markup: n
   );
 }
 
+/** What the eligibility call gave back when it was not a clear yes or no (shown so the merchant can pass it to Torob Pay's support). */
+function eligibilityText(r: TorobPayTest): string {
+  const e = r.eligibility;
+  if (!e) return "جوابی نیامد.";
+  const http = e.http !== null ? ` (HTTP ${e.http})` : "";
+  if (e.reason === "no_answer") return `ترب‌پی جواب نداد یا مهلت تمام شد${http}.`;
+  if (e.reason === "not_json") return `ترب‌پی به‌جای داده، یک صفحه (مثلاً صفحهٔ خطا) برگرداند${http}.`;
+  if (e.reason === "unknown_shape") return `قالب جواب با مستندات ترب‌پی نمی‌خواند${http}؛ فیلدهای جواب: ${(e.keys ?? []).join("، ") || "خالی"}.`;
+  return `ترب‌پی خطا داد${http}.`;
+}
+
 /**
  * "Test connection": the saved values are tried against Torob Pay (a token, then whether 100,000 toman may be bought on credit).
  * Nothing is created at Torob Pay; the answer says which value to check.
@@ -312,7 +323,7 @@ function TorobPayTestButton({ storeId }: { storeId: string }) {
                   ? " خرید اقساطی برای یک سفارش ۱۰۰ هزار تومانی مجاز است."
                   : r.eligible === false
                     ? " ولی ترب‌پی خرید اقساطی برای یک سفارش ۱۰۰ هزار تومانی را مجاز ندانست؛ اگر انتظارش را نداشتید با ترب‌پی هماهنگ کنید."
-                    : " ولی ترب‌پی به پرسش مجاز بودن خرید جواب نداد.")}
+                    : ` ولی پرسش «مجاز بودن خرید» جواب قابل‌فهمی نگرفت: ${eligibilityText(r)}`)}
               {r.code !== null && ` (کد ترب‌پی: ${r.code})`}
             </Alert>
           )}

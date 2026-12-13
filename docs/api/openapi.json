@@ -14990,6 +14990,45 @@
                         "boolean",
                         "null"
                       ]
+                    },
+                    "eligibility": {
+                      "description": "when eligible is null: what the eligibility call gave back",
+                      "type": "object",
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "no_answer",
+                            "not_json",
+                            "unknown_shape",
+                            "error"
+                          ]
+                        },
+                        "http": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "keys": {
+                          "description": "unknown_shape: the names of the answer's top-level fields (never values)",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "reason",
+                        "http"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [

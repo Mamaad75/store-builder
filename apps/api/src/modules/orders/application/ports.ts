@@ -174,6 +174,11 @@ export interface GatewayProbe {
   code: number | null;
   /** With result "ok": whether the sample amount may be bought on credit (null = no answer). */
   eligible: boolean | null;
+  /**
+   * When `eligible` is null: what the eligibility call gave back. no_answer (network or timeout), not_json (an HTML page, for example),
+   * unknown_shape (JSON outside the documented envelope: the names of its top-level fields only), error (Torob Pay's error, see `code`).
+   */
+  eligibility?: { reason: "no_answer" | "not_json" | "unknown_shape" | "error"; http: number | null; keys?: string[] };
 }
 
 /** What decides whether a store can take a gateway's payments: the platform switch per gateway, sandbox mode, the store's own credential. */

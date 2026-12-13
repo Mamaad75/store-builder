@@ -44,6 +44,8 @@ export interface TorobPayOptions {
 }
 
 type Answer = { http: number; ok: true; response: Record<string, unknown> } | { http: number; ok: false; code: number | null };
+/** Why a call gave no answer we understand (for "test connection"; never a body value, only the names of its top-level fields). */
+type Miss = { http: number | null; reason: "no_answer" | "not_json" | "unknown_shape"; keys?: string[] };
 
 async function readCapped(res: Response): Promise<string | null> {
   if (Number(res.headers.get("content-length") ?? "0") > MAX_BYTES || !res.body) return null;
@@ -91,6 +93,11 @@ export class TorobPayGateway implements PaymentGateway {
   }
 
   private async call(method: "GET" | "POST", path: string, headers: Record<string, string>, body?: unknown): Promise<Answer | null> {
+    const r = await this.callRaw(method, path, headers, body);
+    return "reason" in r ? null : r;
+  }
+
+  private async callRaw(method: "GET" | "POST", path: string, headers: Record<string, string>, body?: unknown): Promise<Answer | Miss> {
     let res: Response;
     try {
       res = await (this.opts.fetchImpl ?? fetch)(`${this.base()}${path}`, {
@@ -101,21 +108,25 @@ export class TorobPayGateway implements PaymentGateway {
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
     } catch {
-      return null;
+      return { http: null, reason: "no_answer" };
     }
     const raw = await readCapped(res).catch(() => null);
-    if (raw === null) return null;
+    if (raw === null) return { http: res.status, reason: "no_answer" };
     let j: Record<string, unknown>;
     try {
       j = obj(JSON.parse(raw));
     } catch {
-      return null;
+      return { http: res.status, reason: "not_json" };
     }
     // The token call answers {access_token} without the envelope.
     if (path.endsWith("/oauth/token") && typeof j.access_token === "string") return { http: res.status, ok: true, response: j };
     if (j.successful === true) return { http: res.status, ok: true, response: obj(j.response) };
     if (j.successful === false) return { http: res.status, ok: false, code: toInt(obj(j.error).code) };
-    return null;
+    // The documentation's own example of the eligibility answer is malformed: an answer that carries `eligible` without the envelope
+    // is accepted as it is (only a successful HTTP status).
+    if (res.ok && typeof j.eligible === "boolean") return { http: res.status, ok: true, response: j };
+    if (res.ok && typeof obj(j.response).eligible === "boolean") return { http: res.status, ok: true, response: obj(j.response) };
+    return { http: res.status, reason: "unknown_shape", keys: Object.keys(j).slice(0, 8).map((k) => k.slice(0, 40)) };
   }
 
   private key(c: TorobPayCredentials): string {
@@ -161,20 +172,31 @@ export class TorobPayGateway implements PaymentGateway {
       if (t.code !== null && [1000, 1011, 1017, 1023].includes(t.code)) return { result: "wrong_credentials", code: t.code, eligible: null };
       return { result: "rejected", code: t.code ?? t.http, eligible: null };
     }
-    return { result: "ok", code: null, eligible: await this.eligible({ merchantId, amountRial }) };
+    // The sample eligibility question, with what came back when it is not a clear yes or no.
+    const r = await this.authedRaw(merchantId, "GET", `/api/online/offer/v1/eligible?amount=${encodeURIComponent(String(amountRial))}`);
+    if (r && !("reason" in r) && r.ok) return { result: "ok", code: null, eligible: r.response.eligible === true };
+    if (r && !("reason" in r) && r.code === 1011) return { result: "ok", code: 1011, eligible: false };
+    const detail = !r ? { reason: "no_answer" as const, http: null } : "reason" in r ? { reason: r.reason, http: r.http, ...(r.keys ? { keys: r.keys } : {}) } : { reason: "error" as const, http: r.http };
+    return { result: "ok", code: r && !("reason" in r) ? r.code : null, eligible: null, eligibility: detail };
   }
 
   /** An authenticated call; on an authentication error the token is fetched again once. */
   private async authed(merchantId: string, method: "GET" | "POST", path: string, body?: unknown): Promise<Answer | null> {
+    const r = await this.authedRaw(merchantId, method, path, body);
+    return r && !("reason" in r) ? r : null;
+  }
+
+  private async authedRaw(merchantId: string, method: "GET" | "POST", path: string, body?: unknown): Promise<Answer | Miss | null> {
     const c = parseTorobPayCredentials(merchantId);
     if (!c) return null;
     let jwt = await this.jwt(c);
     if (!jwt) return null;
-    let r = await this.call(method, path, { authorization: `Bearer ${jwt}` }, body);
-    if (r && !r.ok && (r.http === 401 || (r.code !== null && AUTH_ERRORS.has(r.code)))) {
+    let r = await this.callRaw(method, path, { authorization: `Bearer ${jwt}` }, body);
+    const authFailed = "reason" in r ? r.http === 401 : !r.ok && (r.http === 401 || (r.code !== null && AUTH_ERRORS.has(r.code)));
+    if (authFailed) {
       jwt = await this.jwt(c, true);
       if (!jwt) return null;
-      r = await this.call(method, path, { authorization: `Bearer ${jwt}` }, body);
+      r = await this.callRaw(method, path, { authorization: `Bearer ${jwt}` }, body);
     }
     return r;
   }

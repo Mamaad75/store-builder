@@ -94,9 +94,11 @@ export class PaymentsService {
     if (!m) throw new PaymentUnavailableError("off");
     const [min, max] = GATEWAY_TOMAN_RANGE[g];
     if (totalToman < min || totalToman > max) throw new PaymentUnavailableError("amount");
-    // A credit gateway (Torob Pay) is asked whether this purchase may be offered at all (its rule: ask before offering it).
+    // A credit gateway (Torob Pay) is asked whether this purchase may be offered at all (its rule: ask before offering it). Only an
+    // explicit "no" refuses the order: an answer we cannot read (null) lets it through, and Torob Pay itself decides when the payment
+    // token is requested (a refusal there is a gateway error for the buyer). A misread answer must not block every sale.
     const eligible = this.gw(g).eligible;
-    if (eligible && (await eligible.call(this.gw(g), { merchantId: m.merchantId, amountRial: tomanToRial(totalToman) })) !== true) throw new PaymentUnavailableError("not_eligible");
+    if (eligible && (await eligible.call(this.gw(g), { merchantId: m.merchantId, amountRial: tomanToRial(totalToman) })) === false) throw new PaymentUnavailableError("not_eligible");
   }
 
   private async limit(key: string, rule: { limit: number; windowSeconds: number }) {

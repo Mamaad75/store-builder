@@ -210,4 +210,26 @@ describe("Torob Pay CPG adapter", () => {
     await cached.gw.probe(MID, 1_000_000);
     expect(cached.calls.filter((c) => c.url.endsWith("/oauth/token"))).toHaveLength(2);
   });
+
+  it("eligibility outside the documented envelope: a bare {eligible} is read; an HTML page or another shape is reported (field names only)", async () => {
+    const at = (reply: Reply | { raw: string; status?: number }) => {
+      const calls: string[] = [];
+      let n = 0;
+      const fetchImpl = (async (url: string) => {
+        calls.push(url);
+        if (url.endsWith("/oauth/token")) return new Response(JSON.stringify({ access_token: `eyJhbGciOiJ.jwt${++n}.sig` }), { status: 200 });
+        if (typeof reply === "object" && "raw" in reply) return new Response(reply.raw, { status: reply.status ?? 200 });
+        if (reply === "throw") throw new TypeError("fetch failed");
+        return new Response(JSON.stringify(reply.body), { status: reply.status ?? 200 });
+      }) as unknown as typeof fetch;
+      return new TorobPayGateway({ fetchImpl });
+    };
+    expect(await at({ body: { eligible: true, title_message: "x" } }).eligible({ merchantId: MID, amountRial: 1_000_000 })).toBe(true);
+    expect(await at({ body: { response: { eligible: false } } }).eligible({ merchantId: MID, amountRial: 1_000_000 })).toBe(false);
+    expect(await at({ body: { eligible: true } }).probe(MID, 1_000_000)).toEqual({ result: "ok", code: null, eligible: true });
+    expect(await at({ raw: "<html>blocked</html>", status: 403 }).probe(MID, 1_000_000)).toEqual({ result: "ok", code: null, eligible: null, eligibility: { reason: "not_json", http: 403 } });
+    expect(await at({ body: { status: "ok", data: { allowed: 1 } } }).probe(MID, 1_000_000)).toEqual({ result: "ok", code: null, eligible: null, eligibility: { reason: "unknown_shape", http: 200, keys: ["status", "data"] } });
+    expect(await at({ body: { successful: false, error: { code: 1099 } }, status: 403 }).probe(MID, 1_000_000)).toEqual({ result: "ok", code: 1099, eligible: null, eligibility: { reason: "error", http: 403 } });
+    expect(await at({ body: { eligible: true }, status: 500 }).eligible({ merchantId: MID, amountRial: 1 })).toBeNull(); // a failed status is never a yes
+  });
 });

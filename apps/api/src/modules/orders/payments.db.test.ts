@@ -604,9 +604,10 @@ describe("Torob Pay: credit / installment purchase", () => {
     const refused = await me.call("POST", "/checkout/orders", { requestKey: requestKey(), address, shippingMethodId: s.method, paymentMethod: "ONLINE", gateway: "TOROBPAY" });
     expect([refused.status, refused.json.errorName, refused.json.payload?.reason]).toEqual([422, "PaymentUnavailableError", "not_eligible"]);
     expect(tp.eligibles).toEqual([{ merchantId: JSON.stringify(CRED), amountRial: 1_300_000 }]);
-    tp.isEligible = null; // no answer: not offered either
-    expect((await me.call("POST", "/checkout/orders", { requestKey: requestKey(), address, shippingMethodId: s.method, paymentMethod: "ONLINE", gateway: "TOROBPAY" })).status).toBe(422);
     expect(await prisma.order.count()).toBe(0);
+    // an answer that could not be read is not a "no": the order is placed and Torob Pay decides when the payment starts
+    tp.isEligible = null;
+    expect((await me.call("POST", "/checkout/orders", { requestKey: requestKey(), address, shippingMethodId: s.method, paymentMethod: "ONLINE", gateway: "TOROBPAY" })).status).toBe(201);
   });
 
   it("pays with the whole order, comes back with OUR attempt id, verifies with Torob Pay's token; a merchant cancel cancels it there too", async () => {

@@ -300,6 +300,11 @@ export const torobPayTestDto = z.object({
   result: z.enum(TOROBPAY_TEST_RESULTS),
   code: z.number().int().nullable().describe("Torob Pay's error code (or the HTTP status), for support"),
   eligible: z.boolean().nullable().describe("with result ok: whether 100,000 toman may be bought on credit (null = no answer)"),
+  eligibility: z.object({
+    reason: z.enum(["no_answer", "not_json", "unknown_shape", "error"]),
+    http: z.number().int().nullable(),
+    keys: z.array(z.string()).optional().describe("unknown_shape: the names of the answer's top-level fields (never values)"),
+  }).optional().describe("when eligible is null: what the eligibility call gave back"),
 });
 export const paymentAttemptDto = z.object({ status: z.enum(["CREATED", "VERIFYING", "PAID", "FAILED", "EXPIRED", "REFUND_REQUIRED", "REFUNDED"]), refId: z.string().nullable(), cardPan: z.string().nullable(), createdAt: iso, verifiedAt: iso.nullable() });
 export const placedOrderDto = shopperOrderDto.extend({ accessToken: z.string().describe("follow or cancel the order with it (keep it secret: it is the order link)") });
