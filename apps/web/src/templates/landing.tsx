@@ -96,7 +96,7 @@ const Shelf: ExtraSectionComponent = ({ section, ctx }) => {
         <a href={listUrl(ctx, { category: category?.slug, sort: inStock ? "available" : undefined })}>دیدن فهرست <Icon name="chevron" size={17} /></a>
       </div>
       <ul className={s.shelfTrack} tabIndex={0} aria-label={title}>
-        {items.map((item) => (
+        {items.map((item, index) => (
           <li key={item.id} className={s.product}>
             <a className={s.productLink} href={productHref(ctx, item)}>
               <span className={s.productArt}>
@@ -111,12 +111,34 @@ const Shelf: ExtraSectionComponent = ({ section, ctx }) => {
                 {item.stockQuantity <= 0 && <span>ناموجود</span>}
               </div>
             </a>
+            <QuickLook ctx={ctx} item={item} id={`look-${section.id}-${index}`} />
           </li>
         ))}
       </ul>
     </section>
   );
 };
+
+function QuickLook({ ctx, item, id }: { ctx: RenderContext; item: StorefrontProduct; id: string }) {
+  return (
+    <>
+      <button type="button" className={s.peek} popoverTarget={id} aria-label={`نگاه سریع به ${item.name}`}>
+        <Icon name="search" size={16} /> نگاه سریع
+      </button>
+      <div popover="auto" role="dialog" aria-labelledby={id + "-title"} id={id} className={s.preview}>
+        <button type="button" popoverTarget={id} popoverTargetAction="hide" aria-label="بستن"><Icon name="close" /></button>
+        <figure><Art ctx={ctx} product={item} /></figure>
+        <div>
+          <h3 id={id + "-title"}>{item.name}</h3>
+          {item.description && <p>{item.description.slice(0, 200)}{item.description.length > 200 && "…"}</p>}
+          <strong>{productPriceLabel(item)}</strong>
+          {item.stockQuantity <= 0 && <span>ناموجود</span>}
+          <a className={s.button} href={productHref(ctx, item)}>مشاهدهٔ محصول <Icon name="chevron" size={17} /></a>
+        </div>
+      </div>
+    </>
+  );
+}
 
 const CategoryShelves: ExtraSectionComponent = ({ section, ctx }) => {
   const maxCategories = Number(section.props.categories);
