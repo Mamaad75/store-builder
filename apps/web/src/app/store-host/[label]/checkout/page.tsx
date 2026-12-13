@@ -10,7 +10,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ label: stri
   const requestKey = randomBytes(18).toString("base64url");
   return (
     <ShopPage params={params}>
-      <CheckoutForm requestKey={requestKey} />
+      {(photos) => <CheckoutForm requestKey={requestKey} photos={photos} />}
     </ShopPage>
   );
 }

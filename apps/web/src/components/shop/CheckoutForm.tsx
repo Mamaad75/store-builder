@@ -1,5 +1,7 @@
 "use client";
 
+import { PurchaseHeader, LinePhoto } from "./Purchase";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PROVINCES } from "@store-builder/shared/modules/checkout/provinces";
@@ -46,7 +48,7 @@ const FIELDS: { key: keyof Address; label: string; autoComplete: string; inputMo
  * order: cash on delivery, card-to-card, or (phase 3.5, D35c-1) online through one of the store's gateways: the order is placed first (awaiting payment, stock
  * held for 20 minutes), then the buyer is sent to the gateway. Every number shown comes from the server; nothing the page computes is sent.
  */
-export default function CheckoutForm({ requestKey }: { requestKey: string }) {
+export default function CheckoutForm({ requestKey, photos }: { requestKey: string; photos: Record<string, string> }) {
   const router = useRouter();
   const [address, setAddress] = useState<Address>(EMPTY);
   const [note, setNote] = useState("");
@@ -93,6 +95,15 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
       }).catch(() => undefined);
     });
   }, []);
+
+  const hasOptions = (summary?.shippingOptions.length ?? 0) > 0;
+  useEffect(() => {
+    if (error) {
+      const target = document.querySelector<HTMLElement>('[data-flow="checkout"] [aria-invalid="true"]')
+        ?? document.querySelector<HTMLElement>('[data-flow="checkout"] [role="alert"]');
+      target?.focus();
+    } else if (hasOptions) document.getElementById("co-ship")?.focus();
+  }, [hasOptions, error]);
 
   const usingSaved = selectedId !== "new";
   const addressBody = () => (usingSaved ? { addressId: selectedId } : { address });
@@ -185,7 +196,6 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
   }
 
   const err = (k: string) => fieldErrors[k]?.[0];
-  const hasOptions = (summary?.shippingOptions.length ?? 0) > 0;
   // The online (cash) total: without the cash-on-delivery fee the summary may still carry; Torob Pay's adds the installment markup.
   const cashTotal = summary ? summary.total - summary.codFee : 0;
   const torobPayFee = summary ? installmentFee(summary.subtotal, summary.discount?.amount ?? 0, markup) : 0;
@@ -193,10 +203,11 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
   const lines = summary?.lines ?? [];
 
   return (
-    <div className={s.page}>
-      <h1 className={s.title}>تکمیل خرید</h1>
-      {error && <p className={s.alert} role="alert">{error}</p>}
+    <div className={s.purchase} data-flow="checkout">
+      <PurchaseHeader stage={hasOptions ? 2 : 1} />
+      {error && <p className={s.alert} role="alert" tabIndex={-1}>{error}</p>}
 
+      {!summary && !error && <p role="status">در حال دریافت سبد خرید…</p>}
       {summary && lines.length === 0 && (
         <div className={s.card}>
           <p className={s.muted}>سبد خرید شما خالی است.</p>
@@ -208,9 +219,10 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
         <>
           <section className={s.card} aria-labelledby="co-items">
             <h2 id="co-items" className={s.lineName}>کالاها</h2>
-            <ul className={s.lines}>
+            <ul className={s.lines} tabIndex={0} aria-labelledby="co-items">
               {lines.map((l) => (
                 <li key={`${l.productId}|${l.variantId ?? "-"}`} className={s.line}>
+                  <LinePhoto src={l.imageKey ? photos[l.imageKey] : undefined} />
                   <div>
                     <p className={s.lineName}>{l.name} <span className={s.num}>× {faNumber(l.quantity)}</span></p>
                     {l.variantLabel && <p className={s.lineMeta}>{l.variantLabel}</p>}
@@ -220,6 +232,7 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
                 </li>
               ))}
             </ul>
+            <div className={s.totalRow}><strong>جمع کالاها</strong><strong>{toman(summary?.subtotal ?? 0)}</strong></div>
             <a href="/cart">ویرایش سبد خرید</a>
           </section>
 
@@ -252,7 +265,7 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
               ))}
               <label className={s.field}>
                 استان
-                <select value={address.province} onChange={(e) => set("province", e.target.value)} aria-invalid={err("province") ? true : undefined} required>
+                <select autoComplete="address-level1" value={address.province} onChange={(e) => set("province", e.target.value)} aria-invalid={err("province") ? true : undefined} required>
                   <option value="">انتخاب کنید</option>
                   {PROVINCES.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
                 </select>
@@ -284,7 +297,7 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
 
           {hasOptions && summary && (
             <section className={s.card} aria-labelledby="co-ship">
-              <h2 id="co-ship" className={s.lineName}>روش ارسال</h2>
+              <h2 id="co-ship" tabIndex={-1} className={s.lineName}>روش ارسال</h2>
               <fieldset className={s.options}>
                 <legend className={s.muted}>یکی را انتخاب کنید</legend>
                 {summary.shippingOptions.map((o) => (
@@ -369,7 +382,7 @@ export default function CheckoutForm({ requestKey }: { requestKey: string }) {
                 {summary.discount && <span className={s.muted}>کد {summary.discount.code} اعمال شد.</span>}
               </div>
 
-              <div className={s.totals}>
+              <div className={s.totals} aria-live="polite">
                 <div className={s.totalRow}><span>جمع کالاها</span><span className={s.num}>{toman(summary.subtotal)}</span></div>
                 <div className={s.totalRow}><span>هزینه‌ی ارسال</span><span className={s.num}>{summary.shippingMethodId ? (summary.shippingCost === 0 ? "رایگان" : toman(summary.shippingCost)) : "—"}</span></div>
                 {summary.codFee > 0 && <div className={s.totalRow}><span>کارمزد پرداخت در محل</span><span className={s.num}>{toman(summary.codFee)}</span></div>}

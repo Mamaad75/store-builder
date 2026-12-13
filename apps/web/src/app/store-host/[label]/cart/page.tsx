@@ -7,7 +7,7 @@ export const metadata = shopMetadata("سبد خرید");
 export default function CartPage({ params }: { params: Promise<{ label: string }> }) {
   return (
     <ShopPage params={params}>
-      <CartView />
+      {(photos) => <CartView photos={photos} />}
     </ShopPage>
   );
 }
