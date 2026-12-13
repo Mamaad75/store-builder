@@ -60,3 +60,14 @@
 .detail figure { border-radius:.7rem; }
 .detail .purchase { background:#f4eada; padding:1.25rem; margin-block:1rem; border-radius:.75rem; }
 @media(max-width:540px) { .listing .cards { gap:.5rem; } .listing .cards article { padding:.45rem; } .columns aside summary { padding:.8rem; } }
+
+.hero:has(.window) { grid-template-columns:minmax(0,1fr) minmax(0,1.45fr); grid-template-rows:auto 1fr; }
+.hero:has(.window) figure { grid-row:1/3; grid-column:2; max-height:none; position:relative; }
+.hero:has(.window) figure > img { position:absolute; inset:0; }
+.hero .window[data-window-picks] { align-content:start; gap:.4rem; }
+.hero .window[data-window-picks] a { border:1px solid #e3d8c6; --preview-size:3.5rem; }
+.hero .window[data-window-picks] a > span:nth-child(2) { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.45rem; }
+@media(max-width:700px) {
+  .hero:has(.window) { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; }
+  .hero:has(.window) figure { grid-column:1; grid-row:2; height:14rem; }
+}

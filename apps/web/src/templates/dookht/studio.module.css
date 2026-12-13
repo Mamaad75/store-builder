@@ -54,3 +54,14 @@
   .listing figcaption { grid-template-columns:minmax(0,1fr); }
   .detail figure { aspect-ratio:4/5; }
 }
+
+.hero:has(.window) { grid-template-columns:minmax(0,1fr) minmax(14rem,24%); gap:1.5rem; padding-inline:var(--gutter); }
+.hero:has(.window) > header { margin-inline:0; width:100%; max-width:32rem; }
+.hero .window[data-window-picks] { align-self:end; margin-bottom:clamp(.8rem,4vw,3rem); gap:1px; background:#e9dfd0; }
+.hero .window[data-window-picks] a { --preview-size:4.7rem; padding:.45rem; border-radius:0; }
+@media(max-width:760px) {
+  .hero:has(.window) { grid-template-columns:minmax(0,1fr); align-content:end; gap:.45rem; padding-top:16rem; }
+  .hero:has(.window) > header { margin:0; }
+  .hero .window[data-window-picks] { display:flex; overflow:auto; background:transparent; gap:.5rem; }
+  .hero .window[data-window-picks] a { flex:0 0 80%; --preview-size:3.4rem; }
+}

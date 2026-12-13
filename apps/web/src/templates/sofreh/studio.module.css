@@ -48,3 +48,13 @@
 .detail figure > button { inset-inline-end:calc(50% - 22px); bottom:.65rem; }
 .detail figure:has([data-gallery]) { border-radius:1.75rem; }
 .detail figure:has([data-gallery]) > button { inset-inline-end:.65rem; }
+
+.hero:has(.window) { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); }
+.hero:has(.window) > div:nth-child(2) { width:min(95%,23rem); aspect-ratio:1; justify-self:center; border-radius:50%; overflow:hidden; box-shadow:0 0 0 .55rem #fff5e3,0 1.4rem 2rem #4d2a1838; }
+.hero .window[data-window-picks] { grid-column:1/-1; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:1rem; border-top:1px dashed #9c7658; padding-top:1rem; }
+.hero .window[data-window-picks] a { border-radius:4rem; background:#fffaf0; --preview-size:3.6rem; }
+@media(max-width:780px) {
+  .hero .window[data-window-picks] { grid-template-columns:1fr; gap:.3rem; }
+  .hero .window[data-window-picks] a { --preview-size:2.9rem; }
+  .hero .window[data-window-picks] a > span:nth-child(2) { display:flex; flex-wrap:wrap; gap:.25rem; justify-content:space-between; }
+}

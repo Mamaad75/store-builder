@@ -1,7 +1,7 @@
 import { dookhtStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
-import { ProductPath, frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, SiteSearch, Pages, Contacts, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks, SizeGuide } from "../kit/primitives";
+import { WindowPicks, ProductPath, frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, SiteSearch, Pages, Contacts, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks, SizeGuide } from "../kit/primitives";
 import type { LayoutProps, RenderContext, SectionComponent, TemplateModule } from "../types";
 import s from "./studio.module.css";
 import ShopNav from "../commerce/ShopNav";
@@ -19,7 +19,9 @@ function Layout({ ctx, children }: LayoutProps) {
 }
 
 const Hero: SectionComponent<"hero"> = ({ ctx, section }) => (
-  <section className={s.hero} data-structure="fashion-cover"><figure><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></figure><header className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></header></section>
+  <section className={s.hero} data-structure="fashion-cover"><figure><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></figure><header className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></header>
+    <WindowPicks ctx={ctx} limit={2} className={s.window} label="خرید از این مجموعه" />
+  </section>
 );
 
 function Cards({ ctx, items, heading: Title = "h3" }: { ctx: RenderContext; items: StorefrontProduct[]; heading?: "h2" | "h3" }) {

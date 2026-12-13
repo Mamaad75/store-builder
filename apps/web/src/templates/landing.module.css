@@ -348,3 +348,58 @@
   .edition[data-page="PRODUCT_DETAIL"] main :is(figure,[data-bazaar-region="product-summary"] > div:first-child) > img { animation:revealPhoto .75s ease-out; }
   .edition[data-page="PRODUCT_DETAIL"] main :is(h1,details[open] > p) { animation:revealCard .38s ease-out; }
 }
+
+/* Linked merchandise inside each store's opening composition. */
+.edition [data-window-picks] { min-width:0; display:grid; gap:.75rem; }
+.edition [data-window-picks] a {
+  display:grid; align-items:center; grid-template-columns:var(--preview-size,4rem) minmax(0,1fr) auto;
+  gap:.7rem; font-size:.9rem; line-height:1.6; text-decoration:none; padding:.65rem;
+  color:var(--tone); background:var(--panel); border-radius:var(--art-radius);
+}
+.edition [data-window-picks] a > span:first-child { aspect-ratio:1; overflow:hidden; border-radius:inherit; }
+.edition [data-window-picks] img { display:block; width:100%; height:100%; object-fit:cover; }
+.edition [data-window-picks] strong { display:block; font-size:.86em; }
+.edition [data-window-picks] a:focus-visible { outline:3px solid var(--tone); outline-offset:-3px; }
+.edition .marketLead { grid-template-columns:minmax(0,3fr) minmax(13rem,1fr); }
+.edition .marketPicks { grid-column:1/-1; grid-row:2; grid-template-columns:repeat(3,minmax(0,1fr)); --preview-size:clamp(4rem,7vw,6.6rem); }
+.marketPicks a { border:1px solid var(--trim); }
+.edition .marketPicks a:nth-child(2) { background:#fff4ea; }
+.edition .marketPicks a:nth-child(3) { background:#eef6f1; }
+.edition .marketFeature { background:radial-gradient(circle at 95% 115%,#fb5062 0 20%,#ce274e 20% 39%,transparent 39%),linear-gradient(125deg,#571531,#9f153c); }
+.edition .marketFeature > div { background:linear-gradient(0deg,#41051c59,transparent 65%); }
+.marketFeature .button { border-radius:2rem; }
+.edition .techLead { background:radial-gradient(ellipse at 74% 60%,#123c7b,#080e21 68%); border-radius:1.35rem; }
+.techLead > figure img { mask-image:linear-gradient(to right,black 65%,transparent); }
+.console {
+  grid-column:1/-1; min-width:0; margin:0; border:0; padding:1rem;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem;
+  background:#0b152a; color:white;
+}
+.console legend { float:right; grid-column:1/-1; font-weight:800; padding:0; }
+.device { display:contents; }
+.device label { display:flex; align-items:center; gap:.65rem; padding:.65rem; border:1px solid #536988; background:#172641; border-radius:.75rem; cursor:pointer; font-size:.93rem; }
+.device label:has(:checked) { border-color:#64e7e2; background:#153b50; }
+.device label:focus-within { outline:3px solid white; }
+.device input { accent-color:#68eee2; width:1rem; height:1rem; flex:none; }
+.device .navPhoto { width:3.2rem; flex:none; }
+.device .techSpec { grid-row:3; border-radius:.7rem; background:#eff6ff; }
+.device:not(:has(:checked)) .techSpec { display:none; }
+@media(max-width:760px) {
+  .edition .marketLead { grid-template-columns:minmax(0,1fr); }
+  .edition .marketNav { grid-row:2; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .edition .marketPicks { grid-row:3; display:flex; overflow:auto; scroll-snap-type:x mandatory; }
+  .edition .marketPicks a { flex:0 0 77%; scroll-snap-align:start; }
+  .device label { flex-direction:column; position:relative; font-size:.78rem; padding:.45rem; text-align:center; }
+  .device input { position:absolute; top:.2rem; right:.2rem; margin:0; }
+  .device .navPhoto { width:80%; }
+  .device .techSpec { grid-template-columns:minmax(0,1fr); }
+  .console { padding:.65rem; gap:.45rem; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .edition [data-window-picks] img { transition:transform .55s cubic-bezier(.16,1,.3,1); }
+  .edition [data-window-picks] a:is(:hover,:focus-visible) img { transform:scale(1.1); }
+  .device .techSpec { animation:rise .32s ease-out; }
+  .edition [data-window-picks] a { animation:rise .5s ease-out backwards; }
+  .edition [data-window-picks] a:nth-child(2) { animation-delay:.08s; }
+  .edition [data-window-picks] a:nth-child(3) { animation-delay:.16s; }
+}

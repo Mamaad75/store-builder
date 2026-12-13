@@ -224,3 +224,26 @@ export function SizeGuide({ section }: { section: Parameters<ExtraSectionCompone
 export function Empty({ children }: { children?: ReactNode }) {
   return <p className={s.copy}>{children ?? "هنوز محصولی در این فهرست وجود ندارد."}</p>;
 }
+
+/** A small, linked selection from the live catalog, with layout owned by each storefront. */
+export function WindowPicks({ ctx, limit, className, label }: {
+  ctx: RenderContext;
+  limit: number;
+  className: string | undefined;
+  label: string;
+}) {
+  if (ctx.data.template.version !== 4) return null;
+  const items = ctx.data.products.filter((item) => item.image && item.stockQuantity > 0).slice(0, limit);
+  if (!items.length) return null;
+  return (
+    <nav className={className} aria-label={label} data-window-picks="">
+      {items.map((item) => (
+        <a key={item.id} href={productHref(ctx, item)}>
+          <span><Art ctx={ctx} product={item} /></span>
+          <span>{item.name}<Price product={item} /></span>
+          <Icon name="chevron" size={17} />
+        </a>
+      ))}
+    </nav>
+  );
+}

@@ -44,3 +44,9 @@
 .detail fieldset { border-radius:1rem; padding:.85rem; background:#ffffff85; }
 .detail .purchase { border-radius:1rem; background:white; padding:1rem; }
 @media(max-width:620px) { .listing { padding:0; } .listing .cards article { padding:.35rem; } .listing .cards article > div { padding:0; } .detail figure { width:85%; margin-inline:auto; } }
+
+.hero .window[data-window-picks] { width:min(100%,22rem); margin-block-start:1rem; }
+.hero .window[data-window-picks] a { --preview-size:5rem; background:#fffef6; border-radius:4rem .8rem 4rem .8rem; box-shadow:0 .7rem 2rem #17462914; padding-inline-end:1.5rem; }
+.hero:has(.window) .slider { gap:1rem; align-items:center; }
+.hero:has(.window) .slider figure { flex-basis:78%; aspect-ratio:.86; border:5px solid #fffef6; }
+@media(max-width:620px) { .hero:has(.window) .slider figure { aspect-ratio:1.15; } }

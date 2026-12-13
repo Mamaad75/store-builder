@@ -2,7 +2,7 @@ import { formatNumberFa } from "@store-builder/shared/lib/money";
 import { listUrl, sectionImage } from "@store-builder/shared/templates/engine/listing";
 import { KIT_THEMES_V4 } from "@store-builder/shared/templates/kit/themes";
 import { productPriceLabel, type StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
-import { Art, productHref, Specs } from "./kit/primitives";
+import { Art, productHref, Specs, WindowPicks } from "./kit/primitives";
 import { Icon } from "./kit/icons";
 import type { ExtraSectionComponent, RenderContext, SectionComponent, TemplateModule } from "./types";
 import s from "./landing.module.css";
@@ -196,6 +196,7 @@ const MarketplaceHero: SectionComponent<"hero"> = ({ section, ctx }) => {
         </div>
         <figure><Art ctx={ctx} imageId={imageId} priority fallbackProduct /></figure>
       </div>
+      <WindowPicks ctx={ctx} limit={3} className={s.marketPicks} label="خرید سریع از بازار" />
       <nav className={s.marketNav} aria-label="میان‌بر دسته‌های بازار">
         {groups.length ? groups.map((group) => <a key={group.id} href={listUrl(ctx, { category: group.slug })}>
           <span className={s.navPhoto}><Art ctx={ctx} product={categoryArt(ctx, group.id)} /></span>
@@ -208,7 +209,7 @@ const MarketplaceHero: SectionComponent<"hero"> = ({ section, ctx }) => {
 
 const TechHero: SectionComponent<"hero"> = ({ section, ctx }) => {
   const { title, subtitle, buttonText, buttonLink, imageId } = section.props;
-  const pick = ctx.data.products.find((item) => item.stockQuantity > 0 && item.specs.length > 0);
+  const picks = ctx.data.products.filter((item) => item.image && item.stockQuantity > 0).slice(0, 3);
   return (
     <section className={s.techLead} aria-labelledby={`${section.id}-heading`}>
       <div className={s.techCopy}>
@@ -218,9 +219,25 @@ const TechHero: SectionComponent<"hero"> = ({ section, ctx }) => {
         <span>{formatNumberFa(ctx.data.categories.length)} دستهٔ تخصصی</span>
       </div>
       <figure><Art ctx={ctx} imageId={imageId} priority fallbackProduct /></figure>
-      {pick && <aside className={s.techSpec} aria-label="مشخصات کالای منتخب">
-        <h2><a href={productHref(ctx, pick)}><span className={s.navPhoto}><Art ctx={ctx} product={pick} /></span>{pick.name}</a></h2><Specs product={pick} /><strong>{productPriceLabel(pick)}</strong><ProductDiscount product={pick} />
-      </aside>}
+      {picks.length > 0 && (
+        <fieldset className={s.console}>
+          <legend>بررسی سریع کالا</legend>
+          {picks.map((item, index) => (
+            <div key={item.id} className={s.device}>
+              <label>
+                <input type="radio" name={section.id + "-device"} defaultChecked={index === 0} />
+                <span className={s.navPhoto}><Art ctx={ctx} product={item} /></span>
+                {item.name}
+              </label>
+              <aside className={s.techSpec} aria-label={item.name}>
+                <h2><a href={productHref(ctx, item)}>{item.name} <Icon name="chevron" size={16} /></a></h2>
+                <Specs product={item} />
+                <div><strong>{productPriceLabel(item)}</strong><ProductDiscount product={item} /></div>
+              </aside>
+            </div>
+          ))}
+        </fieldset>
+      )}
     </section>
   );
 };

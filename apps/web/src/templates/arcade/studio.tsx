@@ -1,7 +1,7 @@
 import { arcadeStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
-import { ProductPath, frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, Search, Pages, Contacts, Categories, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks, Rows } from "../kit/primitives";
+import { WindowPicks, ProductPath, frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, Search, Pages, Contacts, Categories, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks, Rows } from "../kit/primitives";
 import { Icon } from "../kit/icons";
 import type { LayoutProps, RenderContext, SectionComponent, TemplateModule } from "../types";
 import s from "./studio.module.css";
@@ -20,7 +20,9 @@ function Layout({ ctx, children }: LayoutProps) {
 }
 
 const Hero: SectionComponent<"hero"> = ({ ctx, section }) => (
-  <section className={s.hero} data-structure="platform-band"><div className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><Categories ctx={ctx} label="انتخاب پلتفرم" /><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></div><div><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></div></section>
+  <section className={s.hero} data-structure="platform-band"><div className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><Categories ctx={ctx} label="انتخاب پلتفرم" /><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></div><div><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></div>
+    <WindowPicks ctx={ctx} limit={3} className={s.window} label="انتخاب سریع بازی و اشتراک" />
+  </section>
 );
 
 function Cards({ ctx, items, heading: Title = "h3" }: { ctx: RenderContext; items: StorefrontProduct[]; heading?: "h2" | "h3" }) {
