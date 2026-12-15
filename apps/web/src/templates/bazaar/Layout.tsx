@@ -1,3 +1,4 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { buildContactLinks } from "@store-builder/shared/templates/engine/links";
 import { formTarget, listUrl } from "@store-builder/shared/templates/engine/listing";
 import { SEARCH_MAX } from "@store-builder/shared/templates/engine/route";
@@ -58,7 +59,7 @@ export default function BazaarLayout({ ctx, children }: LayoutProps) {
         {headingSection && !ctx.page.sections.some((section) => section.type === headingSection) && <h1>{ctx.page.title}</h1>}
         {children}
       </main>
-      <footer className={s.footer} data-bazaar-region="department-footer">
+      <footer className={s.footer} data-bazaar-region="department-footer"><HomeDirectory ctx={ctx} />
         <div className={`${s.wrap} ${s.footerGrid}`}>
           <div><p className={s.footerBrand}>{store.name}</p>{store.description && <p>{store.description}</p>}</div>
           <nav aria-label="پیوندهای پاورقی">

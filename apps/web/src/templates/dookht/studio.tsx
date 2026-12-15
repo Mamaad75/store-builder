@@ -1,12 +1,13 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { dookhtStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
-import { frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, SiteSearch, Pages, Contacts, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks, SizeGuide } from "../kit/primitives";
+import { WindowPicks, ProductPath, frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, SiteSearch, Pages, Contacts, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks, SizeGuide } from "../kit/primitives";
 import type { LayoutProps, RenderContext, SectionComponent, TemplateModule } from "../types";
 import s from "./studio.module.css";
 import ShopNav from "../commerce/ShopNav";
 import EnamadSeal from "../common/EnamadSeal";
-import { GalleryStrip } from "../common/GalleryStrip";
+import { ProductPhoto } from "../kit/ProductPhoto";
 
 function Layout({ ctx, children }: LayoutProps) {
 
@@ -14,12 +15,14 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}><Brand ctx={ctx} /><Pages ctx={ctx} /><SiteSearch ctx={ctx} /><ShopNav ctx={ctx} /></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
-    <footer className={s.footer}><Brand ctx={ctx} /><Pages ctx={ctx} label="پیوندهای پایانی" /><Contacts ctx={ctx} /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><Brand ctx={ctx} /><Pages ctx={ctx} label="پیوندهای پایانی" /><Contacts ctx={ctx} /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 
 const Hero: SectionComponent<"hero"> = ({ ctx, section }) => (
-  <section className={s.hero} data-structure="fashion-cover"><figure><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></figure><header className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></header></section>
+  <section className={s.hero} data-structure="fashion-cover"><figure><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></figure><header className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></header>
+    <WindowPicks ctx={ctx} limit={2} className={s.window} label="خرید از این مجموعه" />
+  </section>
 );
 
 function Cards({ ctx, items, heading: Title = "h3" }: { ctx: RenderContext; items: StorefrontProduct[]; heading?: "h2" | "h3" }) {
@@ -28,7 +31,7 @@ function Cards({ ctx, items, heading: Title = "h3" }: { ctx: RenderContext; item
 
 const Grid: SectionComponent<"productGrid"> = ({ ctx, section }) => {
   const result = listProducts(ctx);
-  return <section className={s.listing} data-structure="fashion-editorial"><header><ListingTitle result={result} title={section.props.title} /></header>{result.items.length ? <Cards ctx={ctx} items={result.items} heading="h2" /> : <Empty />}<div><Sort ctx={ctx} result={result} /><Pager ctx={ctx} result={result} /></div></section>;
+  return <section className={s.listing} data-structure="fashion-editorial"><header><ListingTitle result={result} title={section.props.title} /></header><Sort ctx={ctx} result={result} />{result.items.length ? <Cards ctx={ctx} items={result.items} heading="h2" /> : <Empty />}<div><Pager ctx={ctx} result={result} /></div></section>;
 };
 
 const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
@@ -38,7 +41,8 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
   const guide = side as Parameters<typeof SizeGuide>[0]["section"] | undefined;
   const related = relatedProducts(ctx, p, 6);
   return <>
-    <article className={s.detail} data-structure="fashion-vertical-gallery"><figure><Art ctx={ctx} product={p} alt={p.name} priority /><GalleryStrip ctx={ctx} product={p} /></figure><aside><h1>{p.name}</h1><Price product={p} /><Stock product={p} /><p>{p.description}</p><Variants product={p} /><OrderLinks ctx={ctx} product={p} />{guide && <SizeGuide section={guide} />}<Specs product={p} full /></aside></article>
+    <ProductPath ctx={ctx} product={p} />
+    <article className={s.detail} data-structure="fashion-vertical-gallery"><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><aside><h1>{p.name}</h1><Price product={p} /><Stock product={p} /><p>{p.description}</p><Variants product={p} /><OrderLinks ctx={ctx} product={p} />{guide && <SizeGuide section={guide} />}<Specs product={p} full /></aside></article>
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };

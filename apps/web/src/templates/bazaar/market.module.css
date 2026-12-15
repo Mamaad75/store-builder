@@ -121,3 +121,15 @@
   .detailInfo { align-content: center; }
   .footerGrid { grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); }
 }
+
+.panel[data-bazaar-region="catalog"] { background:transparent; border:0; padding:0; }
+.grid { gap:clamp(.5rem,1.3vw,1.15rem); }
+.grid .card { padding:0; overflow:hidden; border-radius:1rem; box-shadow:0 .4rem 1.35rem #45233008; }
+.grid .card > :not(.cardImage) { margin-inline:.8rem; }
+.grid .cardImage { aspect-ratio:1; border-radius:0; margin-bottom:.45rem; }
+.grid .cardPrice { padding-block:.8rem; }
+.detail { padding:clamp(.7rem,2.4vw,2rem); box-shadow:0 .8rem 3rem #5125380b; }
+.detailImage { aspect-ratio:1; max-height:32rem; justify-self:center; width:100%; }
+.detail .purchase { border:1px solid #efcdd5; padding:1.2rem; background:linear-gradient(120deg,#fff,#fff0f3); }
+.purchase > strong { margin-inline-start:auto; font-size:1.25em; }
+@media(max-width:600px) { .detail .purchase { padding:.85rem; } .grid .card h2 { font-size:.94rem; } }

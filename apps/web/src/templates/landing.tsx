@@ -2,7 +2,7 @@ import { formatNumberFa } from "@store-builder/shared/lib/money";
 import { listUrl, sectionImage } from "@store-builder/shared/templates/engine/listing";
 import { KIT_THEMES_V4 } from "@store-builder/shared/templates/kit/themes";
 import { productPriceLabel, type StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
-import { Art, productHref, Specs } from "./kit/primitives";
+import { Art, productHref, Specs, WindowPicks } from "./kit/primitives";
 import { Icon } from "./kit/icons";
 import type { ExtraSectionComponent, RenderContext, SectionComponent, TemplateModule } from "./types";
 import s from "./landing.module.css";
@@ -24,11 +24,11 @@ const Discovery: ExtraSectionComponent = ({ section, ctx }) => {
   return (
     <section className={s.discovery} aria-labelledby={`${section.id}-heading`} data-landing-section="discovery">
       <h2 id={`${section.id}-heading`}>{String(section.props.title)}</h2>
-      <ul>{categories.map((item, i) => (
+      <ul>{categories.map((item) => (
         <li key={item.id}>
           <a href={listUrl(ctx, { category: item.slug })}>
             <span className={s.categoryArt}><Art ctx={ctx} product={categoryArt(ctx, item.id)} /></span>
-            <span className={s.categoryName}>{item.name}<Icon name={i === 0 ? "chevron" : "grid"} size={15} /></span>
+            <span className={s.categoryName}>{item.name}<Icon name="chevron" size={14} /></span>
           </a>
         </li>
       ))}</ul>
@@ -40,6 +40,9 @@ const Campaign: ExtraSectionComponent = ({ section, ctx }) => {
   const { title, body, category, action, imageId } = section.props;
   const pick = categoryByName(ctx, category);
   const image = sectionImage(ctx, typeof imageId === "string" ? imageId : null);
+  const suggestions = ctx.data.products.filter((item) =>
+    item.image && item.stockQuantity > 0 && (!pick || item.categoryId === pick.id)
+  ).slice(0, 3);
   const product = pick ? categoryArt(ctx, pick.id) : ctx.data.products.findLast((item) => item.image);
   return (
     <section className={s.campaign} aria-labelledby={`${section.id}-heading`} data-landing-section="campaign">
@@ -47,6 +50,19 @@ const Campaign: ExtraSectionComponent = ({ section, ctx }) => {
         <h2 id={`${section.id}-heading`}>{String(title)}</h2>
         {Boolean(body) && <p>{String(body)}</p>}
         {Boolean(action) && <a className={s.button} href={listUrl(ctx, { category: pick?.slug })}>{String(action)} <Icon name="chevron" size={17} /></a>}
+        {suggestions.length > 0 && (
+          <ul className={s.campaignPicks} aria-label="خرید از این مجموعه">
+            {suggestions.map((item) => (
+              <li key={item.id}>
+                <a href={productHref(ctx, item)}>
+                  <span><Art ctx={ctx} product={item} /></span>
+                  <span>{item.name}<strong>{productPriceLabel(item)}</strong></span>
+                  <Icon name="chevron" size={16} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {(image || product) && <figure className={s.campaignArt}><Art ctx={ctx} imageId={image ? String(imageId) : null} product={image ? undefined : product} /></figure>}
     </section>
@@ -80,10 +96,13 @@ const Shelf: ExtraSectionComponent = ({ section, ctx }) => {
         <a href={listUrl(ctx, { category: category?.slug, sort: inStock ? "available" : undefined })}>دیدن فهرست <Icon name="chevron" size={17} /></a>
       </div>
       <ul className={s.shelfTrack} tabIndex={0} aria-label={title}>
-        {items.map((item) => (
+        {items.map((item, index) => (
           <li key={item.id} className={s.product}>
             <a className={s.productLink} href={productHref(ctx, item)}>
-              <span className={s.productArt}><Art ctx={ctx} product={item} /></span>
+              <span className={s.productArt}>
+                  <Art ctx={ctx} product={item} />
+                  <span className={s.viewProduct} aria-hidden="true"><Icon name="chevron" size={18} /></span>
+                </span>
               <div className={s.productCopy}>
                 <h3>{item.name}</h3>
                 {(ctx.data.template.key === "circuit" || ctx.data.template.key === "khaneh" || ctx.data.template.key === "arcade") && <Specs product={item} />}
@@ -92,12 +111,34 @@ const Shelf: ExtraSectionComponent = ({ section, ctx }) => {
                 {item.stockQuantity <= 0 && <span>ناموجود</span>}
               </div>
             </a>
+            <QuickLook ctx={ctx} item={item} id={`look-${section.id}-${index}`} />
           </li>
         ))}
       </ul>
     </section>
   );
 };
+
+function QuickLook({ ctx, item, id }: { ctx: RenderContext; item: StorefrontProduct; id: string }) {
+  return (
+    <>
+      <button type="button" className={s.peek} popoverTarget={id} aria-label={`نگاه سریع به ${item.name}`}>
+        <Icon name="search" size={16} /> نگاه سریع
+      </button>
+      <div popover="auto" role="dialog" aria-labelledby={id + "-title"} id={id} className={s.preview}>
+        <button type="button" popoverTarget={id} popoverTargetAction="hide" aria-label="بستن"><Icon name="close" /></button>
+        <figure><Art ctx={ctx} product={item} /></figure>
+        <div>
+          <h3 id={id + "-title"}>{item.name}</h3>
+          {item.description && <p>{item.description.slice(0, 200)}{item.description.length > 200 && "…"}</p>}
+          <strong>{productPriceLabel(item)}</strong>
+          {item.stockQuantity <= 0 && <span>ناموجود</span>}
+          <a className={s.button} href={productHref(ctx, item)}>مشاهدهٔ محصول <Icon name="chevron" size={17} /></a>
+        </div>
+      </div>
+    </>
+  );
+}
 
 const CategoryShelves: ExtraSectionComponent = ({ section, ctx }) => {
   const maxCategories = Number(section.props.categories);
@@ -124,7 +165,7 @@ const Guide: ExtraSectionComponent = ({ section }) => {
   return (
     <section className={s.guide} aria-labelledby={`${section.id}-heading`} data-landing-section="guide">
       <div className={s.guideTitle}><Icon name="info" size={26} /><h2 id={`${section.id}-heading`}>{String(section.props.title)}</h2></div>
-      <div className={s.guideItems}>{items.map((item, i) => <details key={i}><summary>{item.title}</summary><p>{item.body}</p></details>)}</div>
+      <div className={s.guideItems}>{items.map((item, i) => <details key={i}><summary><span aria-hidden="true" className={s.step}>{formatNumberFa(i + 1)}</span><span>{item.title}</span></summary><p>{item.body}</p></details>)}</div>
     </section>
   );
 };
@@ -148,7 +189,7 @@ const Spotlight: ExtraSectionComponent = ({ section, ctx }) => {
         <h2 id={`${section.id}-heading`}>{String(section.props.title)}</h2>
         {Boolean(section.props.body) && <p>{String(section.props.body)}</p>}
       </div>
-      <ul className={s.spotlightGrid}>
+      <ul className={s.spotlightGrid} data-triptych={cards.length === 3}>
         {cards.map((card) => (
           <li key={card.id}>
             <a className={s.spotlightLink} href={card.href}>
@@ -177,8 +218,10 @@ const MarketplaceHero: SectionComponent<"hero"> = ({ section, ctx }) => {
         </div>
         <figure><Art ctx={ctx} imageId={imageId} priority fallbackProduct /></figure>
       </div>
+      <WindowPicks ctx={ctx} limit={3} className={s.marketPicks} label="خرید سریع از بازار" />
       <nav className={s.marketNav} aria-label="میان‌بر دسته‌های بازار">
         {groups.length ? groups.map((group) => <a key={group.id} href={listUrl(ctx, { category: group.slug })}>
+          <span className={s.navPhoto}><Art ctx={ctx} product={categoryArt(ctx, group.id)} /></span>
           <span>{group.name}</span><Icon name="chevron" size={18} />
         </a>) : <a href={ctx.href("/products")}>همهٔ محصولات</a>}
       </nav>
@@ -188,7 +231,7 @@ const MarketplaceHero: SectionComponent<"hero"> = ({ section, ctx }) => {
 
 const TechHero: SectionComponent<"hero"> = ({ section, ctx }) => {
   const { title, subtitle, buttonText, buttonLink, imageId } = section.props;
-  const pick = ctx.data.products.find((item) => item.stockQuantity > 0 && item.specs.length > 0);
+  const picks = ctx.data.products.filter((item) => item.image && item.stockQuantity > 0).slice(0, 3);
   return (
     <section className={s.techLead} aria-labelledby={`${section.id}-heading`}>
       <div className={s.techCopy}>
@@ -198,9 +241,25 @@ const TechHero: SectionComponent<"hero"> = ({ section, ctx }) => {
         <span>{formatNumberFa(ctx.data.categories.length)} دستهٔ تخصصی</span>
       </div>
       <figure><Art ctx={ctx} imageId={imageId} priority fallbackProduct /></figure>
-      {pick && <aside className={s.techSpec} aria-label="مشخصات کالای منتخب">
-        <h2><a href={productHref(ctx, pick)}>{pick.name}</a></h2><Specs product={pick} /><strong>{productPriceLabel(pick)}</strong><ProductDiscount product={pick} />
-      </aside>}
+      {picks.length > 0 && (
+        <fieldset className={s.console}>
+          <legend>بررسی سریع کالا</legend>
+          {picks.map((item, index) => (
+            <div key={item.id} className={s.device}>
+              <label>
+                <input type="radio" name={section.id + "-device"} defaultChecked={index === 0} />
+                <span className={s.navPhoto}><Art ctx={ctx} product={item} /></span>
+                {item.name}
+              </label>
+              <aside className={s.techSpec} aria-label={item.name}>
+                <h2><a href={productHref(ctx, item)}>{item.name} <Icon name="chevron" size={16} /></a></h2>
+                <Specs product={item} />
+                <div><strong>{productPriceLabel(item)}</strong><ProductDiscount product={item} /></div>
+              </aside>
+            </div>
+          ))}
+        </fieldset>
+      )}
     </section>
   );
 };
@@ -211,7 +270,7 @@ export function editorialLanding(base: TemplateModule): TemplateModule {
   const hero = base.key === "bazaar" ? MarketplaceHero : base.key === "circuit" ? TechHero : base.sections.hero;
   return {
     ...base, version: definition.version, definition, editor: definition.editor,
-    Layout: ({ ctx, children }) => <div className={s.edition} data-landing-theme={base.key} data-landing-version="4"><base.Layout ctx={ctx}>{children}</base.Layout></div>,
+    Layout: ({ ctx, children }) => <div id={ctx.page.type === "HOME" ? "store-top" : undefined} className={s.edition} data-landing-theme={base.key} data-landing-version="4" data-page={ctx.page.type}><base.Layout ctx={ctx}>{children}</base.Layout></div>,
     sections: { ...base.sections, hero },
     extraSections: {
       ...base.extraSections,

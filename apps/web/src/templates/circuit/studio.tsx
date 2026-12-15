@@ -1,14 +1,15 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { circuitStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import { formatNumberFa as fa } from "@store-builder/shared/lib/money";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
-import { frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, Search, Pages, Contacts, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks } from "../kit/primitives";
+import { ProductPath, frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, Search, Pages, Contacts, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks } from "../kit/primitives";
 import { Icon } from "../kit/icons";
 import type { LayoutProps, RenderContext, SectionComponent, TemplateModule } from "../types";
 import s from "./studio.module.css";
 import ShopNav from "../commerce/ShopNav";
 import EnamadSeal from "../common/EnamadSeal";
-import { GalleryStrip } from "../common/GalleryStrip";
+import { ProductPhoto } from "../kit/ProductPhoto";
 
 function Layout({ ctx, children }: LayoutProps) {
 
@@ -16,7 +17,7 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}><div><Brand ctx={ctx} /><Search ctx={ctx} /><ShopNav ctx={ctx} /></div><Pages ctx={ctx} /></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
-    <footer className={s.footer}><div><Icon name="shield" /> <Brand ctx={ctx} /><Contacts ctx={ctx} /></div><Pages ctx={ctx} label="پیوندهای پایانی" /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><div><Icon name="shield" /> <Brand ctx={ctx} /><Contacts ctx={ctx} /></div><Pages ctx={ctx} label="پیوندهای پایانی" /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 
@@ -39,7 +40,8 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
 
   const related = relatedProducts(ctx, p, 6);
   return <>
-    <article className={s.detail} data-structure="sticky-tech-gallery"><figure><Art ctx={ctx} product={p} alt={p.name} priority /><GalleryStrip ctx={ctx} product={p} /></figure><div><h1>{p.name}</h1><div className={s.purchase}><Stock product={p} /><Price product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></div><details open><summary>مشخصات</summary><Specs product={p} full /></details><details open><summary>توضیحات</summary><p>{p.description || "توضیحی برای این محصول ثبت نشده است."}</p></details></div></article>
+    <ProductPath ctx={ctx} product={p} />
+    <article className={s.detail} data-structure="sticky-tech-gallery"><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><div><h1>{p.name}</h1><div className={s.purchase}><Stock product={p} /><Price product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></div><details open><summary>مشخصات</summary><Specs product={p} full /></details><details open><summary>توضیحات</summary><p>{p.description || "توضیحی برای این محصول ثبت نشده است."}</p></details></div></article>
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };

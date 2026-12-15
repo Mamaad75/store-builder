@@ -18,6 +18,10 @@ describe.each(LANDING_KEYS)("%s landing edition", (key) => {
     expect(demo.data.template.version).toBe(4);
     expect(demo.data.products).toHaveLength(6);
     expect(new Set(demo.data.products.map((p) => demo.mediaUrl(p.image!.key))).size).toBe(6);
+    const previews = Array.from(html.matchAll(/<div popover="auto"[^>]* id="([^"]+)"/g), (match) => match[1]);
+    expect(previews.length).toBeGreaterThan(0);
+    expect(new Set(previews).size).toBe(previews.length);
+    for (const id of previews) expect(html.toLowerCase()).toContain(`popovertarget="${id}"`.toLowerCase());
     const home = demo.data.pages.find((page) => page.type === "HOME")!;
     expect(home.sections.length).toBeGreaterThanOrEqual(11);
     expect(home.sections.length).toBeLessThanOrEqual(MAX_SECTIONS_PER_PAGE);
@@ -69,4 +73,16 @@ describe.each(LANDING_KEYS)("%s default story on existing stores", (key) => {
     const html = renderToStaticMarkup(<StorefrontRenderer template={view.template} ctx={view.ctx} />);
     expect(html).toContain('src="/theme-demos/' + key + '-product-3.webp"');
   });
+});
+
+it("links available products from the campaign using the storefront base path", () => {
+  const demo = loadThemeDemo("bazaar")!;
+  const view = buildView(demo.data, { basePath: "/theme", segments: [], mediaUrl: demo.mediaUrl });
+  if (view.status !== "ok") throw new Error(view.status);
+  const html = renderToStaticMarkup(<StorefrontRenderer template={view.template} ctx={view.ctx} />);
+  const start = html.indexOf('data-landing-section="campaign"');
+  const campaign = html.slice(start, html.indexOf("</section>", start));
+  expect(campaign).toContain('href="/theme/products/product-1"');
+  expect(campaign).not.toContain('href="/theme/products/product-3"');
+  expect(campaign.match(/href="\/theme\/products\//g)).toHaveLength(3);
 });

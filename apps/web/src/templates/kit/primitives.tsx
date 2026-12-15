@@ -114,10 +114,20 @@ export function Specs({ product, full = false }: { product: StorefrontProduct; f
   return full ? <ProductSpecs specs={product.specs} classes={specClasses} /> : <CardSpecs specs={product.specs} classes={specClasses} />;
 }
 
+export function ProductPath({ ctx, product }: { ctx: RenderContext; product: StorefrontProduct }) {
+  const category = ctx.data.categories.find((item) => item.id === product.categoryId);
+  return (
+    <nav aria-label="مسیر محصول" className={s.path}>
+      <a href={ctx.href("/products")}>همهٔ محصولات</a>
+      {category && <><Icon name="chevron" size={14} /><a href={listUrl(ctx, { category: category.slug })}>{category.name}</a></>}
+    </nav>
+  );
+}
+
 export function Filter({ ctx }: { ctx: RenderContext }) {
   if (!ctx.data.categories.length) return null;
   const { category, q, sort } = ctx.query;
-  return <nav className={s.links} aria-label="فیلتر دسته‌ها">
+  return <nav className={s.links} aria-label="فیلتر دسته‌ها" data-catalog-filter="">
     <a href={listUrl(ctx, { q, sort })} aria-current={!category ? "true" : undefined}>همه</a>
     {ctx.data.categories.map((item) => <a key={item.id} href={listUrl(ctx, { category: item.slug, q, sort })} aria-current={category === item.slug ? "true" : undefined}>{item.name}</a>)}
   </nav>;
@@ -130,7 +140,7 @@ export function ListingTitle({ result, title }: { result: Listing; title: string
 export function Sort({ ctx, result }: { ctx: RenderContext; result: Listing }) {
   const labels = { cheap: "ارزان‌ترین", expensive: "گران‌ترین", available: "موجودها اول" } as const;
   const url = (sort?: keyof typeof labels) => listUrl(ctx, { category: result.category?.slug, q: result.q, sort });
-  return <nav className={s.links} aria-label="مرتب‌سازی">
+  return <nav className={s.links} aria-label="مرتب‌سازی" data-catalog-sort="">
     <a href={url()} aria-current={!result.sort ? "true" : undefined}>پیشنهاد فروشگاه</a>
     {Object.entries(labels).map(([key, label]) => <a key={key} href={url(key as keyof typeof labels)} aria-current={result.sort === key ? "true" : undefined}>{label}</a>)}
     {result.q && <a href={listUrl(ctx, { category: result.category?.slug, sort: result.sort })}>پاک کردن جستجو</a>}
@@ -151,7 +161,7 @@ export const About: SectionComponent<"richText"> = ({ ctx, section }) => {
 };
 export const Story: SectionComponent<"imageText"> = ({ ctx, section }) => {
   const image = storyImage({ ctx, section });
-  return <section className={s.story}>
+  return <section data-home-block={ctx.data.template.version === 4 && ctx.page.type === "HOME" ? "story" : undefined} className={s.story}>
     <div><h2>{section.props.title}</h2><p>{section.props.body}</p></div>
     {image && (
       // eslint-disable-next-line @next/next/no-img-element
@@ -163,7 +173,7 @@ export const Contact: SectionComponent<"contactInfo"> = ({ ctx, section }) => {
   const Title = ctx.page.type === "CONTACT" ? "h1" : "h2";
   return <section className={s.copy}><Title>{section.props.title}</Title><p>{section.props.body}</p><Contacts ctx={ctx} /></section>;
 };
-export const Call: SectionComponent<"callToAction"> = ({ ctx, section }) => <section className={s.copy}>
+export const Call: SectionComponent<"callToAction"> = ({ ctx, section }) => <section data-home-block={ctx.data.template.version === 4 && ctx.page.type === "HOME" ? "action" : undefined} className={s.copy}>
   <h2>{section.props.title}</h2><a className={s.action} href={ctx.href(section.props.buttonLink)}>{section.props.buttonText}</a>
 </section>;
 
@@ -213,4 +223,27 @@ export function SizeGuide({ section }: { section: Parameters<ExtraSectionCompone
 
 export function Empty({ children }: { children?: ReactNode }) {
   return <p className={s.copy}>{children ?? "هنوز محصولی در این فهرست وجود ندارد."}</p>;
+}
+
+/** A small, linked selection from the live catalog, with layout owned by each storefront. */
+export function WindowPicks({ ctx, limit, className, label }: {
+  ctx: RenderContext;
+  limit: number;
+  className: string | undefined;
+  label: string;
+}) {
+  if (ctx.data.template.version !== 4) return null;
+  const items = ctx.data.products.filter((item) => item.image && item.stockQuantity > 0).slice(0, limit);
+  if (!items.length) return null;
+  return (
+    <nav className={className} aria-label={label} data-window-picks="">
+      {items.map((item) => (
+        <a key={item.id} href={productHref(ctx, item)}>
+          <span><Art ctx={ctx} product={item} /></span>
+          <span>{item.name}<Price product={item} /></span>
+          <Icon name="chevron" size={17} />
+        </a>
+      ))}
+    </nav>
+  );
 }

@@ -1,13 +1,14 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { golkhanehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts, listUrl } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
-import { frame, frameProps, Skip, MissingHeading, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, SiteSearch, Pages, Contacts, Categories, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks } from "../kit/primitives";
+import { WindowPicks, ProductPath, frame, frameProps, Skip, MissingHeading, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, SiteSearch, Pages, Contacts, Categories, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks } from "../kit/primitives";
 import { Icon } from "../kit/icons";
 import type { LayoutProps, RenderContext, SectionComponent, TemplateModule } from "../types";
 import s from "./studio.module.css";
 import ShopNav from "../commerce/ShopNav";
 import EnamadSeal from "../common/EnamadSeal";
-import { GalleryStrip } from "../common/GalleryStrip";
+import { ProductPhoto } from "../kit/ProductPhoto";
 
 function Layout({ ctx, children }: LayoutProps) {
   const delivery = ctx.data.pages.find((page) => page.type === "HOME")?.sections.find((section) => section.type === "golkhaneh.delivery");
@@ -16,12 +17,14 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}>{badge && <p className={s.delivery}>{badge}</p>}<div><Brand ctx={ctx} /><SiteSearch ctx={ctx} /><ShopNav ctx={ctx} /></div><Pages ctx={ctx} /></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
-    <footer className={s.footer}><div><Icon name="leaf" size={28} /><Brand ctx={ctx} /></div><Contacts ctx={ctx} /><Categories ctx={ctx} label="مناسبت‌ها در پاورقی" /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><div><Icon name="leaf" size={28} /><Brand ctx={ctx} /></div><Contacts ctx={ctx} /><Categories ctx={ctx} label="مناسبت‌ها در پاورقی" /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 
 const Hero: SectionComponent<"hero"> = ({ ctx, section }) => (
-  <section className={s.hero} data-structure="occasion-carousel"><div className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></div><div className={s.slider} tabIndex={0} role="region" aria-label="تصاویر گل‌ها"><figure><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></figure>{ctx.data.products.filter((p) => p.image).slice(0,2).map((p) => <figure key={p.id}><Art ctx={ctx} product={p} alt={p.name} /></figure>)}</div></section>
+  <section className={s.hero} data-structure="occasion-carousel"><div className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} />
+    <WindowPicks ctx={ctx} limit={1} className={s.window} label="انتخاب گل" />
+  </div><div className={s.slider} tabIndex={0} role="region" aria-label="تصاویر گل‌ها"><figure><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></figure>{ctx.data.products.filter((p) => p.image).slice(0,2).map((p) => <figure key={p.id}><Art ctx={ctx} product={p} alt={p.name} /></figure>)}</div></section>
 );
 
 function Cards({ ctx, items, heading: Title = "h3" }: { ctx: RenderContext; items: StorefrontProduct[]; heading?: "h2" | "h3" }) {
@@ -39,7 +42,8 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
 
   const related = relatedProducts(ctx, p, 6);
   return <>
-    <article className={s.detail} data-structure="gift-product"><figure><Art ctx={ctx} product={p} alt={p.name} priority /><GalleryStrip ctx={ctx} product={p} /></figure><div><h1>{p.name}</h1><p>{p.description}</p><fieldset><legend>مرور بر اساس مناسبت</legend><Categories ctx={ctx} label="مناسبت‌های دیگر" /></fieldset><details><summary>پیام همراه گل</summary><p>برای هماهنگی کارت پیام، متن دلخواه را هنگام تماس یا سفارش به فروشگاه بگویید.</p></details><div className={s.purchase}><Price product={p} /><Stock product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></div><Specs product={p} full /></div></article>
+    <ProductPath ctx={ctx} product={p} />
+    <article className={s.detail} data-structure="gift-product"><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><div><h1>{p.name}</h1><p>{p.description}</p><fieldset><legend>مرور بر اساس مناسبت</legend><Categories ctx={ctx} label="مناسبت‌های دیگر" /></fieldset><details><summary>پیام همراه گل</summary><p>برای هماهنگی کارت پیام، متن دلخواه را هنگام تماس یا سفارش به فروشگاه بگویید.</p></details><div className={s.purchase}><Price product={p} /><Stock product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></div><Specs product={p} full /></div></article>
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };

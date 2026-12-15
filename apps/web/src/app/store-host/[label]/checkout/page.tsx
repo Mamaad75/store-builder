@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import CheckoutForm from "@/components/shop/CheckoutForm";
-import { ShopPage, shopMetadata } from "../_shop";
+import { ShopPage, shopMetadata, productPhotos } from "../_shop";
 
 export const dynamic = "force-dynamic";
 export const metadata = shopMetadata("تکمیل خرید");
@@ -10,7 +10,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ label: stri
   const requestKey = randomBytes(18).toString("base64url");
   return (
     <ShopPage params={params}>
-      <CheckoutForm requestKey={requestKey} />
+      {(ctx) => <CheckoutForm requestKey={requestKey} photos={productPhotos(ctx)} />}
     </ShopPage>
   );
 }

@@ -1,13 +1,14 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { khanehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
-import { frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, Search, Pages, Contacts, Categories, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks } from "../kit/primitives";
+import { WindowPicks, ProductPath, frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, Search, Pages, Contacts, Categories, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks } from "../kit/primitives";
 import { Icon } from "../kit/icons";
 import type { LayoutProps, RenderContext, SectionComponent, TemplateModule } from "../types";
 import s from "./studio.module.css";
 import ShopNav from "../commerce/ShopNav";
 import EnamadSeal from "../common/EnamadSeal";
-import { GalleryStrip } from "../common/GalleryStrip";
+import { ProductPhoto } from "../kit/ProductPhoto";
 
 function Layout({ ctx, children }: LayoutProps) {
 
@@ -15,7 +16,7 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}><div><Brand ctx={ctx} /><Search ctx={ctx} /><ShopNav ctx={ctx} /></div><section aria-label="منوی فروشگاه"><details className={s.mega}><summary><Icon name="grid" /> دسته‌بندی‌ها</summary><Categories ctx={ctx} /></details><Pages ctx={ctx} /></section></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
-    <footer className={s.footer}><div><Brand ctx={ctx} /><p>{ctx.data.store.description}</p></div><Pages ctx={ctx} label="پیوندهای پایانی" /><Categories ctx={ctx} label="دسته‌ها در پاورقی" /><Contacts ctx={ctx} /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><div><Brand ctx={ctx} /><p>{ctx.data.store.description}</p></div><Pages ctx={ctx} label="پیوندهای پایانی" /><Categories ctx={ctx} label="دسته‌ها در پاورقی" /><Contacts ctx={ctx} /><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 
@@ -23,6 +24,7 @@ const Hero: SectionComponent<"hero"> = ({ ctx, section }) => (
   <section className={s.hero} data-structure="homeware-dual-promotion">
     <div className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></div>
     <figure><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /><figcaption><a href={ctx.href("/products")}>مرور کاتالوگ خانه</a></figcaption></figure>
+    <WindowPicks ctx={ctx} limit={3} className={s.window} label="خرید برای خانه" />
   </section>
 );
 
@@ -41,7 +43,8 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
 
   const related = relatedProducts(ctx, p, 6);
   return <>
-    <article className={s.detail} data-structure="homeware-trust"><header><h1>{p.name}</h1><div className={s.trust}><Icon name="shield" /><a href={ctx.href("/contact")}>شرایط گارانتی و ارسال</a></div></header><div><figure><Art ctx={ctx} product={p} alt={p.name} priority /><GalleryStrip ctx={ctx} product={p} /></figure><section><p>{p.description}</p><div className={s.purchase}><Price product={p} /><Stock product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></div><Specs product={p} full /></section></div></article>
+    <ProductPath ctx={ctx} product={p} />
+    <article className={s.detail} data-structure="homeware-trust"><header><h1>{p.name}</h1><div className={s.trust}><Icon name="shield" /><a href={ctx.href("/contact")}>شرایط گارانتی و ارسال</a></div></header><div><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><section><p>{p.description}</p><div className={s.purchase}><Price product={p} /><Stock product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></div><Specs product={p} full /></section></div></article>
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };

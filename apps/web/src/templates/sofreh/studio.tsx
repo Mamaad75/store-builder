@@ -1,13 +1,14 @@
+import { HomeDirectory } from "../HomeDirectory";
 import { sofrehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
-import { frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, SiteSearch, Pages, Contacts, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks, Rows } from "../kit/primitives";
+import { WindowPicks, ProductPath, frame, frameProps, Skip, MissingHeading, Tiles, Promos, Highlights, About, Story, Contact, Call, Empty, enter, Brand, SiteSearch, Pages, Contacts, HeroLink, Art, Stock, Price, Variants, Specs, productHref, ListingTitle, Sort, Pager, Filter, OrderLinks, Rows } from "../kit/primitives";
 import { Icon } from "../kit/icons";
 import type { LayoutProps, RenderContext, SectionComponent, TemplateModule } from "../types";
 import s from "./studio.module.css";
 import ShopNav from "../commerce/ShopNav";
 import EnamadSeal from "../common/EnamadSeal";
-import { GalleryStrip } from "../common/GalleryStrip";
+import { ProductPhoto } from "../kit/ProductPhoto";
 
 function Layout({ ctx, children }: LayoutProps) {
 
@@ -15,12 +16,14 @@ function Layout({ ctx, children }: LayoutProps) {
     <Skip />
     <header className={s.header}><div><Brand ctx={ctx} /><OrderLinks ctx={ctx} /><ShopNav ctx={ctx} /></div><nav aria-label="منوی کافه"><a href={ctx.href("/products")}>منو</a><a href={ctx.href("/contact")}>ساعت و نشانی</a><SiteSearch ctx={ctx} /></nav></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
-    <footer className={s.footer}><div><Icon name="pin" size={30} /><h2>نشانی و تماس</h2><Contacts ctx={ctx} /></div><div><Pages ctx={ctx} label="پیوندهای پایانی" /><OrderLinks ctx={ctx} /></div><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
+    <footer className={s.footer}><HomeDirectory ctx={ctx} /><div><Icon name="pin" size={30} /><h2>نشانی و تماس</h2><Contacts ctx={ctx} /></div><div><Pages ctx={ctx} label="پیوندهای پایانی" /><OrderLinks ctx={ctx} /></div><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
 }
 
 const Hero: SectionComponent<"hero"> = ({ ctx, section }) => (
-  <section className={s.hero} data-structure="short-cafe-strip"><div className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></div><div><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></div></section>
+  <section className={s.hero} data-structure="short-cafe-strip"><div className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></div><div><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></div>
+    <WindowPicks ctx={ctx} limit={3} className={s.window} label="سفارش از منو" />
+  </section>
 );
 
 function Cards({ ctx, items, heading: Title = "h3" }: { ctx: RenderContext; items: StorefrontProduct[]; heading?: "h2" | "h3" }) {
@@ -29,7 +32,7 @@ function Cards({ ctx, items, heading: Title = "h3" }: { ctx: RenderContext; item
 
 const Grid: SectionComponent<"productGrid"> = ({ ctx, section }) => {
   const result = listProducts(ctx);
-  return <section className={s.listing} data-structure="menu-catalog"><header><ListingTitle result={result} title={section.props.title} /></header>{result.items.length ? <Cards ctx={ctx} items={result.items} heading="h2" /> : <Empty />}<footer><Sort ctx={ctx} result={result} /><Pager ctx={ctx} result={result} /></footer></section>;
+  return <section className={s.listing} data-structure="menu-catalog"><header><ListingTitle result={result} title={section.props.title} /></header><Sort ctx={ctx} result={result} />{result.items.length ? <Cards ctx={ctx} items={result.items} heading="h2" /> : <Empty />}<footer><Pager ctx={ctx} result={result} /></footer></section>;
 };
 
 const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
@@ -38,7 +41,8 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
 
   const related = relatedProducts(ctx, p, 6);
   return <>
-    <article className={s.detail} data-structure="cafe-order-slip"><header><h1>{p.name}</h1><Stock product={p} /></header><figure><Art ctx={ctx} product={p} alt={p.name} priority /><GalleryStrip ctx={ctx} product={p} /></figure><p>{p.description}</p><Specs product={p} full /><footer><Price product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></footer></article>
+    <ProductPath ctx={ctx} product={p} />
+    <article className={s.detail} data-structure="cafe-order-slip"><header><h1>{p.name}</h1><Stock product={p} /></header><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><p>{p.description}</p><Specs product={p} full /><footer><Price product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></footer></article>
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };
