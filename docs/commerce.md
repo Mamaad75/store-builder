@@ -463,6 +463,36 @@ limit (by phone), product/category scope, first order only; **one code per order
 * **Error text.** A domain error rebuilt from an API answer carries only its class name; `domainErrorMessage` gives back the class's fixed
   Persian message, so shop and dashboard screens show it.
 
+## Seasonal campaigns: flash deals and the prize wheel (2026-12-16)
+
+Shared rules: `packages/shared/src/modules/campaigns/campaigns.ts`; API module `apps/api/src/modules/campaigns`; dashboard page
+`/dashboard/stores/<id>/campaigns` (`discounts.manage`: owner and manager). Migration `20261230090000_campaigns`.
+
+**Flash deals («پیشنهاد شگفت‌انگیز»).** A campaign has an occasion (Yalda, Black Friday, Nowruz, general: colours only), a start and an end
+(at most 60 days) and up to 100 products, each with a percent (1..90). While it runs (switched on, `startsAt <= now < endsAt`):
+* every buyer-facing price read goes through ONE function, `currentPrices` (publishing `public-read.ts`): the published snapshot, then
+  live linked prices, then running deals (`withDeals`). The storefront, the cart, the checkout summary, the placed order and the Torob feed
+  therefore always agree; nothing is written into snapshots or products;
+* the deal price is `dealPrice(price, percent)`: rounded DOWN to whole thousand toman from 10,000 (never more than the stated percent);
+  the struck price is the price before the deal (or the merchant's own higher "price before discount"); variants are discounted each;
+* overlapping campaigns: the highest percent wins, on a tie the one ending first;
+* campaign rows are cached per store for 30 s (whether one runs is decided per request, so deals start and end on the second); a
+  merchant's change clears the cache in that process;
+* the storefront shows a bar above every page (title, biggest percent, live countdown, link to `/deals`), a «شگفت‌انگیز» tag next to the
+  discount in every theme, and the `/deals` page with each product's own countdown.
+
+**Prize wheel («گردونهٔ شانس»).** One per store: 3..10 slices, each a prize (percent, fixed amount, free shipping or nothing) with a
+relative weight; optional dates, code validity (1..30 days), minimum order and a cap for percent prizes.
+* Only a signed-in customer of the store spins, once per ROUND (UNIQUE wheel+round+customer; the merchant starts a new round). The server
+  draws the slice with `crypto.randomInt` by the weights; the browser only animates to it. Shoppers never see the weights.
+* A prize is a discount code `WIN…` (`Discount.source = WHEEL`) created in the spin's transaction: single use, bound to the winner
+  (`Discount.customerId`; `evaluateDiscount` refuses anyone else with `not_yours`, guests included), valid for the chosen days. Wheel codes
+  are not in the merchant's code list or its 200-code cap; the wheel page lists the latest 50 spins with winner, code and use.
+* Limits: 10 spin attempts per network per store per hour. Known limitation: a shopper with many accounts (password sign-up does not
+  verify the phone) gets one spin per account; each code is still single-use and bound to its account.
+* The floating «گردونهٔ شانس» button is mounted on every page of a store's own host; routes `GET /api/shop/wheel`,
+  `POST /api/shop/wheel/spin` (allow-listed in the shop proxy and the OriginGuard).
+
 ## Menu badges and abandoned carts (2026-12-16)
 
 * **Badges.** `GET /api/stores/:id/attention` (`orders.view`) returns `newOrders` (PLACED, waiting for confirmation), `receiptsToReview`

@@ -3,7 +3,7 @@ import type { EditResultDto, PageEditorViewDto, PublishResultDto } from "@store-
 import type { ThemeRef } from "@store-builder/shared/modules/stores/theme-switch-types";
 import { enc, send } from "./http";
 import type { z } from "zod";
-import type { torobPayTestDto, variantDto, priceLinkDto, currentRatesDto, teamDto, auditEventDto, myInvitationDto, sharedStoreDto, storeAnalyticsDto, storeSetupDto, storeOverviewDto, merchantBankCardsDto, bankCardDto, discountDto, ticketDto, ticketDetailDto, storeReviewDto, blogPostDto, blogPostSummaryDto, storeBillingDto, walletDto, payResultDto, topupResultDto, platformPaymentReturnDto, platformPaymentDto, referralInfoDto, storeSmsSettingsViewDto, storeDomainStateDto, orderDto, orderListDto, paymentAttemptDto, paymentSettingsViewDto, receiptDto, shippingMethodDto, channelsDto } from "@store-builder/shared/api/schemas";
+import type { campaignDto, storeWheelDto, torobPayTestDto, variantDto, priceLinkDto, currentRatesDto, teamDto, auditEventDto, myInvitationDto, sharedStoreDto, storeAnalyticsDto, storeSetupDto, storeOverviewDto, merchantBankCardsDto, bankCardDto, discountDto, ticketDto, ticketDetailDto, storeReviewDto, blogPostDto, blogPostSummaryDto, storeBillingDto, walletDto, payResultDto, topupResultDto, platformPaymentReturnDto, platformPaymentDto, referralInfoDto, storeSmsSettingsViewDto, storeDomainStateDto, orderDto, orderListDto, paymentAttemptDto, paymentSettingsViewDto, receiptDto, shippingMethodDto, channelsDto } from "@store-builder/shared/api/schemas";
 import { GATEWAY_SECRETS, type Gateway } from "@store-builder/shared/modules/orders/orders";
 import type { AbandonedCartList, StoreAttention } from "@store-builder/shared/modules/orders/abandoned";
 
@@ -133,7 +133,18 @@ export const updateDiscount = (storeId: string, id: string, body: unknown) => se
 export const deleteDiscount = (storeId: string, id: string) => send("POST", `${store(storeId)}/discounts/${enc(id)}/delete`);
 /** For the discount's product picker: one page of products (search by name). */
 export const searchProducts = (storeId: string, q: string) =>
-  send<{ items: { id: string; name: string }[] }>("GET", `${store(storeId)}/products`, { query: { q: q || undefined, pageSize: "50" } });
+  send<{ items: { id: string; name: string; price?: number }[] }>("GET", `${store(storeId)}/products`, { query: { q: q || undefined, pageSize: "50" } });
+// seasonal campaigns: flash deals and the prize wheel
+export type CampaignDto = z.infer<typeof campaignDto>;
+export type StoreWheelDto = z.infer<typeof storeWheelDto>;
+export const getCampaigns = (storeId: string) => send<CampaignDto[]>("GET", `${store(storeId)}/campaigns`);
+export const createCampaign = (storeId: string, body: unknown) => send<CampaignDto>("POST", `${store(storeId)}/campaigns`, { body });
+export const updateCampaign = (storeId: string, id: string, body: unknown) => send<CampaignDto>("PUT", `${store(storeId)}/campaigns/${enc(id)}`, { body });
+export const deleteCampaign = (storeId: string, id: string) => send("POST", `${store(storeId)}/campaigns/${enc(id)}/delete`);
+export const getStoreWheel = (storeId: string) => send<StoreWheelDto>("GET", `${store(storeId)}/wheel`);
+export const saveStoreWheel = (storeId: string, body: unknown) => send<StoreWheelDto>("PUT", `${store(storeId)}/wheel`, { body });
+export const newWheelRound = (storeId: string) => send<StoreWheelDto>("POST", `${store(storeId)}/wheel/new-round`);
+export const deleteStoreWheel = (storeId: string) => send("POST", `${store(storeId)}/wheel/delete`);
 export const getCategories = (storeId: string) => send<{ id: string; name: string }[]>("GET", `${store(storeId)}/categories`);
 
 // phase 3.6: order SMS of the store

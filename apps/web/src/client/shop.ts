@@ -1,3 +1,4 @@
+import type { PublicWheel, SpinResult } from "@store-builder/shared/modules/campaigns/campaigns";
 import { ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { domainErrorMessage } from "@store-builder/shared/errors/registry";
 import { send } from "./http";
@@ -107,5 +108,8 @@ export const safeNext = (raw: string | null): string => (raw && /^\/(?!\/)[\w\-/
 // ---- product reviews (the customer writes, the merchant approves; only approved ones are listed)
 export type ShopReview = { id: string; authorName: string; rating: number; body: string; reply: string | null; createdAt: string };
 export type ShopReviews = { summary: { count: number; average: number | null }; reviews: ShopReview[] };
+/** Campaigns: the store's open prize wheel (null when there is none) and a signed-in customer's spin. */
+export const getWheel = () => send<{ wheel: PublicWheel | null }>("GET", "/api/shop/wheel");
+export const spinWheel = () => send<SpinResult>("POST", "/api/shop/wheel/spin");
 export const productReviews = (slug: string) => send<ShopReviews>("GET", "/api/shop/reviews", { query: { product: slug } });
 export const submitReview = (productSlug: string, rating: number, body: string) => send("POST", "/api/shop/reviews", { body: { productSlug, rating, body } });

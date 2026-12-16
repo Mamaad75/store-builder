@@ -13,6 +13,7 @@ import { PlatformAdminConflictError, StoreSuspensionConflictError, PlatformForbi
 import { OutOfStockError, ReservationLostError, VariantLimitError } from "../modules/inventory/errors.js";
 import { AddressLimitError, CartLimitError, CartRateLimitedError } from "../modules/checkout/errors.js";
 import { DiscountCodeTakenError, DiscountInvalidError, DiscountLimitError } from "../modules/discounts/errors.js";
+import { CampaignLimitError, WheelAlreadySpunError, WheelClosedError, WheelRateLimitedError } from "../modules/campaigns/errors.js";
 import { OrderAmountLimitError, OrderNotReadyError, OrdersPausedError, OrderRateLimitedError, OrderTransitionError, PaymentGatewayError, PaymentNotAllowedError, PaymentUnavailableError, ReceiptNotAllowedError } from "../modules/orders/errors.js";
 
 /**
@@ -36,6 +37,7 @@ export const DOMAIN_ERRORS: Record<string, ErrorClass> = {
   CustomerLoginError, CustomerExistsError, CustomerLoginRateLimitedError,
   PaymentUnavailableError, PaymentGatewayError, PaymentNotAllowedError, ReceiptNotAllowedError,
   DiscountInvalidError, DiscountCodeTakenError, DiscountLimitError,
+  CampaignLimitError, WheelClosedError, WheelAlreadySpunError, WheelRateLimitedError,
   ...publishingErrors,
 };
 
@@ -43,7 +45,7 @@ export const DOMAIN_ERRORS: Record<string, ErrorClass> = {
 const STATUS: Record<string, number> = {
   NotFoundError: 404, ValidationError: 400, ConflictError: 409, DraftBusyError: 409, PublishBusyError: 409, StoreAlreadyLiveError: 409, VersionAlreadyLiveError: 409,
   PermissionDeniedError: 403, StoreSuspendedError: 403, InvitationTargetError: 400, StaffLimitError: 409, PlanLimitError: 409, CustomDomainTakenError: 409, CustomDomainLimitError: 409, DomainCheckRateLimitedError: 429, DnsHostingUnavailableError: 503, SecretsUnavailableError: 503, SecretLimitError: 409,
-  OtpUnavailableError: 503, OtpRateLimitedError: 429, OtpInvalidError: 400, OtpDeliveryError: 502, PlatformAdminConflictError: 409, PlatformForbiddenError: 403, StoreSuspensionConflictError: 409, RecoveryRefusedError: 409, ReauthFailedError: 403, PlatformRateLimitedError: 429, OutOfStockError: 409, ReservationLostError: 409, VariantLimitError: 409, CartLimitError: 409, AddressLimitError: 409, CartRateLimitedError: 429, OrderNotReadyError: 422, OrderAmountLimitError: 422, OrdersPausedError: 503, PlatformStoreLimitError: 409, OrderTransitionError: 409, OrderRateLimitedError: 429, CustomerLoginError: 400, CustomerExistsError: 409, CustomerLoginRateLimitedError: 429, PaymentUnavailableError: 422, PaymentGatewayError: 502, PaymentNotAllowedError: 409, ReceiptNotAllowedError: 409, DiscountInvalidError: 422, DiscountCodeTakenError: 409, DiscountLimitError: 409,
+  OtpUnavailableError: 503, OtpRateLimitedError: 429, OtpInvalidError: 400, OtpDeliveryError: 502, PlatformAdminConflictError: 409, PlatformForbiddenError: 403, StoreSuspensionConflictError: 409, RecoveryRefusedError: 409, ReauthFailedError: 403, PlatformRateLimitedError: 429, OutOfStockError: 409, ReservationLostError: 409, VariantLimitError: 409, CartLimitError: 409, AddressLimitError: 409, CartRateLimitedError: 429, OrderNotReadyError: 422, OrderAmountLimitError: 422, OrdersPausedError: 503, PlatformStoreLimitError: 409, OrderTransitionError: 409, OrderRateLimitedError: 429, CustomerLoginError: 400, CustomerExistsError: 409, CustomerLoginRateLimitedError: 429, PaymentUnavailableError: 422, PaymentGatewayError: 502, PaymentNotAllowedError: 409, ReceiptNotAllowedError: 409, DiscountInvalidError: 422, DiscountCodeTakenError: 409, DiscountLimitError: 409, CampaignLimitError: 409, WheelClosedError: 409, WheelAlreadySpunError: 409, WheelRateLimitedError: 429,
   SubdomainTakenError: 409, SlugReservationConflictError: 409, MediaInUseError: 409, MediaRateLimitError: 429, PublishRateLimitedError: 429, MediaStorageError: 502, PublishTimedOutError: 503,
 };
 

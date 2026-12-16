@@ -1,5 +1,5 @@
 /** Why a discount code was refused, and the sentence for each. No dependencies: the storefront's browser code reaches it through the error registry. */
-export const DISCOUNT_REASONS = ["not_found", "changed", "inactive", "not_started", "expired", "min_order", "exhausted", "customer_limit", "first_order_only", "no_eligible_items", "no_shipping"] as const;
+export const DISCOUNT_REASONS = ["not_found", "changed", "inactive", "not_started", "expired", "min_order", "exhausted", "customer_limit", "first_order_only", "no_eligible_items", "no_shipping", "not_yours"] as const;
 export type DiscountReason = (typeof DISCOUNT_REASONS)[number];
 export const DISCOUNT_REASON_MESSAGES: Readonly<Record<DiscountReason, string>> = {
   not_found: "این کد تخفیف معتبر نیست.",
@@ -13,4 +13,5 @@ export const DISCOUNT_REASON_MESSAGES: Readonly<Record<DiscountReason, string>> 
   first_order_only: "این کد تخفیف فقط برای اولین خرید از این فروشگاه است.",
   no_eligible_items: "این کد تخفیف برای کالاهای سبد شما نیست.",
   no_shipping: "این کد ارسال رایگان است؛ ابتدا روش ارسال را انتخاب کنید.",
+  not_yours: "این کد جایزهٔ گردونهٔ حساب دیگری است؛ با همان حسابی که برنده شده‌اید وارد شوید.",
 };

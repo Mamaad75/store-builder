@@ -196,6 +196,10 @@ model Store {
   dailyVisitors    StoreDailyVisitor[]
   smsSetting       StoreSmsSetting?
   discounts        Discount[]
+  campaigns        Campaign[]
+  campaignItems    CampaignItem[]
+  spinWheel        SpinWheel?
+  wheelSpins       WheelSpin[]
   redemptions      DiscountRedemption[]
   smsMessages      SmsMessage[]
   receipts         TransferReceipt[]
@@ -289,17 +293,18 @@ model Product {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  store        Store              @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  category     ProductCategory?   @relation(fields: [storeId, categoryId], references: [storeId, id], onDelete: Restrict)
-  image        Media?             @relation(fields: [storeId, imageId], references: [storeId, id], onDelete: NoAction)
-  variants     ProductVariant[]
-  reservations StockReservation[]
-  priceLinks   PriceLink[]
-  livePrices   LivePrice[]
-  cartItems    CartItem[]
+  store         Store              @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category      ProductCategory?   @relation(fields: [storeId, categoryId], references: [storeId, id], onDelete: Restrict)
+  image         Media?             @relation(fields: [storeId, imageId], references: [storeId, id], onDelete: NoAction)
+  variants      ProductVariant[]
+  reservations  StockReservation[]
+  priceLinks    PriceLink[]
+  livePrices    LivePrice[]
+  cartItems     CartItem[]
+  campaignItems CampaignItem[]
   /// The extra images of the gallery (positions 1 to 5); the first image stays `image` (imageId).
-  gallery      ProductImage[]
-  reviews      ProductReview[]
+  gallery       ProductImage[]
+  reviews       ProductReview[]
 
   @@unique([storeId, slug])
   /// Phase 3.2: lets variants and reservations reference (storeId, id), so a row can never point at a product of another store.
@@ -522,6 +527,8 @@ model Customer {
   updatedAt       DateTime          @updatedAt
   store           Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
   carts           Cart[]
+  prizeCodes      Discount[]
+  wheelSpins      WheelSpin[]
   addresses       CustomerAddress[]
   reviews         ProductReview[]
 
@@ -1088,6 +1095,11 @@ enum DiscountType {
   FREE_SHIPPING
 }
 
+enum DiscountSource {
+  MANUAL
+  WHEEL
+}
+
 enum DiscountScope {
   ALL
   PRODUCTS
@@ -1096,10 +1108,10 @@ enum DiscountScope {
 
 /// Phase 5.1 (D51-1): a store's discount code. Codes are stored upper-case and unique per store.
 model Discount {
-  id               String        @id @default(cuid())
+  id               String         @id @default(cuid())
   storeId          String
-  code             String        @db.VarChar(32)
-  title            String        @default("") @db.VarChar(80)
+  code             String         @db.VarChar(32)
+  title            String         @default("") @db.VarChar(80)
   type             DiscountType
   /// PERCENT: 1..100; FIXED: toman; FREE_SHIPPING: 0.
   value            BigInt
@@ -1109,19 +1121,25 @@ model Discount {
   endsAt           DateTime?
   usageLimit       Int?
   perCustomerLimit Int?
-  firstOrderOnly   Boolean       @default(false)
-  scope            DiscountScope @default(ALL)
-  scopeIds         String[]      @default([])
-  active           Boolean       @default(true)
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  firstOrderOnly   Boolean        @default(false)
+  scope            DiscountScope  @default(ALL)
+  scopeIds         String[]       @default([])
+  active           Boolean        @default(true)
+  /// MANUAL = the merchant's code; WHEEL = a prize of the store's wheel (kept out of the merchant's list and the 200-code cap).
+  source           DiscountSource @default(MANUAL)
+  /// A wheel prize is usable only by the customer who won it (null = anyone).
+  customerId       String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
   store       Store                @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  customer    Customer?            @relation(fields: [storeId, customerId], references: [storeId, id], onDelete: Cascade)
   redemptions DiscountRedemption[]
 
   @@unique([storeId, code])
   @@unique([storeId, id])
   @@index([storeId, createdAt])
+  @@index([storeId, customerId])
 }
 
 /// Phase 5.1: one use of a discount by one order, written in the order's own transaction under the discount's row lock (usage limits are
@@ -1353,6 +1371,8 @@ model Plan {
 
   subscriptions StoreSubscription[]
   purchases     SubscriptionPurchase[]
+
+  @@index([tier])
 }
 
 /// The store's current subscription period (one row per store; each purchase moves it forward). Its plan's limits apply while it runs; without one the free limits apply.
@@ -1546,4 +1566,96 @@ model RateFetchStatus {
   applied     RateCode[] @default([])
   held        RateCode[] @default([])
   rejected    RateCode[] @default([])
+}
+
+/// Seasonal campaigns (2026-12-16). An occasion only styles the storefront banner and wheel.
+enum CampaignOccasion {
+  YALDA
+  BLACK_FRIDAY
+  NOWRUZ
+  GENERAL
+}
+
+/// "پیشنهاد شگفت‌انگیز": while it runs (active, startsAt <= now < endsAt) its products sell at the deal price everywhere (a per-request
+/// overlay of the published data; nothing in the snapshot changes).
+model Campaign {
+  id        String           @id @default(cuid())
+  storeId   String
+  title     String           @db.VarChar(60)
+  occasion  CampaignOccasion @default(GENERAL)
+  startsAt  DateTime
+  endsAt    DateTime
+  active    Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  store Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items CampaignItem[]
+
+  @@unique([storeId, id])
+  @@index([storeId, endsAt])
+}
+
+/// One product of a campaign and its discount percent (1..90, CHECK).
+model CampaignItem {
+  id         String @id @default(cuid())
+  storeId    String
+  campaignId String
+  productId  String
+  percent    Int
+
+  store    Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  campaign Campaign @relation(fields: [storeId, campaignId], references: [storeId, id], onDelete: Cascade)
+  product  Product  @relation(fields: [storeId, productId], references: [storeId, id], onDelete: Cascade)
+
+  @@unique([campaignId, productId])
+  @@index([storeId, productId])
+}
+
+/// "گردونهٔ شانس": at most one per store. `segments` = [{label, prize, value, weight}] validated by the application (3..10 slices).
+/// A new `round` lets every customer spin again.
+model SpinWheel {
+  id            String           @id @default(cuid())
+  storeId       String           @unique
+  title         String           @db.VarChar(60)
+  occasion      CampaignOccasion @default(GENERAL)
+  active        Boolean          @default(true)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  segments      Json
+  codeValidDays Int              @default(3)
+  minOrder      BigInt?
+  maxDiscount   BigInt?
+  round         Int              @default(1)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  store Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  spins WheelSpin[]
+
+  @@unique([storeId, id])
+}
+
+/// One spin of one signed-in customer in one round (UNIQUE: once per round). The prize is copied (the wheel may be edited later).
+model WheelSpin {
+  id         String    @id @default(cuid())
+  storeId    String
+  wheelId    String
+  round      Int
+  customerId String
+  segment    Int
+  label      String    @db.VarChar(24)
+  prize      String    @db.VarChar(16)
+  value      Int       @default(0)
+  /// The won discount code (null for an empty slice) and when it stops working.
+  code       String?   @db.VarChar(32)
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  store    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  wheel    SpinWheel @relation(fields: [storeId, wheelId], references: [storeId, id], onDelete: Cascade)
+  customer Customer  @relation(fields: [storeId, customerId], references: [storeId, id], onDelete: Cascade)
+
+  @@unique([wheelId, round, customerId])
+  @@index([storeId, createdAt])
 }

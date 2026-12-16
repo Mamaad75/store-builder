@@ -8,7 +8,7 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** Shopper routes a store's own origin may post to: sign-in and saved addresses (3.1), the cart and the checkout summary (3.3), and the page-view beacon. Nothing else. */
 /** Torob's product API (read-only, POST only because Torob sends its query as a body; authenticated by Torob's signed token, no cookie). */
 const TOROB_ROUTE = /^\/api\/public\/stores\/[a-z0-9-]+\/torob\/products$/;
-const CUSTOMER_ROUTE = /^\/api\/public\/stores\/[a-z0-9-]+\/(?:customer\/|cart(?:\/|$)|checkout\/|visit$|reviews$)/;
+const CUSTOMER_ROUTE = /^\/api\/public\/stores\/[a-z0-9-]+\/(?:customer\/|cart(?:\/|$)|checkout\/|visit$|reviews$|wheel\/spin$)/;
 
 /**
  * CSRF defence for the REST API (ADR 0001): Server Actions checked the Origin for us; here every state-changing request must carry an

@@ -12,7 +12,7 @@ const prismaCode = (e: unknown) => (typeof e === "object" && e !== null ? (e as 
 
 const ruleSelect = {
   id: true, code: true, title: true, type: true, value: true, maxDiscount: true, minOrder: true, startsAt: true, endsAt: true, usageLimit: true,
-  perCustomerLimit: true, firstOrderOnly: true, scope: true, scopeIds: true, active: true, createdAt: true,
+  perCustomerLimit: true, firstOrderOnly: true, scope: true, scopeIds: true, active: true, createdAt: true, customerId: true,
 } satisfies Prisma.DiscountSelect;
 type Row = Prisma.DiscountGetPayload<{ select: typeof ruleSelect }>;
 
@@ -20,7 +20,7 @@ const toRule = (r: Row): DiscountRule & { title: string; createdAt: string } => 
   id: r.id, code: r.code, title: r.title, type: r.type, value: Number(r.value), maxDiscount: r.maxDiscount === null ? null : Number(r.maxDiscount),
   minOrder: r.minOrder === null ? null : Number(r.minOrder), startsAt: r.startsAt?.toISOString() ?? null, endsAt: r.endsAt?.toISOString() ?? null,
   usageLimit: r.usageLimit, perCustomerLimit: r.perCustomerLimit, firstOrderOnly: r.firstOrderOnly, scope: r.scope, scopeIds: r.scopeIds, active: r.active,
-  createdAt: r.createdAt.toISOString(),
+  createdAt: r.createdAt.toISOString(), onlyCustomerId: r.customerId,
 });
 
 const data = (d: DiscountInput) => ({
@@ -51,7 +51,7 @@ async function usageOf(c: Client, storeId: string, discountId: string, who: { ph
         },
       })) > 0
     : null;
-  return { total, byCustomer: mine, hasPriorOrders: prior };
+  return { total, byCustomer: mine, hasPriorOrders: prior, customerId: who.customerId };
 }
 
 export class PrismaDiscountStore implements DiscountStore {
@@ -60,14 +60,15 @@ export class PrismaDiscountStore implements DiscountStore {
   }
 
   async list(storeId: string) {
-    const rows = await db.discount.findMany({ where: { storeId }, select: ruleSelect, orderBy: { createdAt: "desc" } });
+    // the merchant's own codes; wheel prizes are listed on the wheel page
+    const rows = await db.discount.findMany({ where: { storeId, source: "MANUAL" }, select: ruleSelect, orderBy: { createdAt: "desc" } });
     const used = await db.discountRedemption.groupBy({ by: ["discountId"], where: { storeId, released: false }, _count: { _all: true } });
     const by = new Map(used.map((u) => [u.discountId, u._count._all]));
     return rows.map((r) => ({ ...toRule(r), used: by.get(r.id) ?? 0 }));
   }
 
   async get(storeId: string, id: string) {
-    const r = await db.discount.findFirst({ where: { storeId, id }, select: ruleSelect });
+    const r = await db.discount.findFirst({ where: { storeId, id, source: "MANUAL" }, select: ruleSelect });
     return r ? this.view(storeId, r) : null;
   }
 
@@ -80,7 +81,7 @@ export class PrismaDiscountStore implements DiscountStore {
     try {
       const r = await db.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"discounts:" + storeId}))`;
-        if ((await tx.discount.count({ where: { storeId } })) >= max) return "limit" as const;
+        if ((await tx.discount.count({ where: { storeId, source: "MANUAL" } })) >= max) return "limit" as const;
         return tx.discount.create({ data: { storeId, ...data(d) }, select: ruleSelect });
       }, TX);
       return r === "limit" ? r : this.view(storeId, r);
@@ -92,7 +93,7 @@ export class PrismaDiscountStore implements DiscountStore {
 
   async update(storeId: string, id: string, d: DiscountInput) {
     try {
-      const n = await db.discount.updateMany({ where: { storeId, id }, data: data(d) });
+      const n = await db.discount.updateMany({ where: { storeId, id, source: "MANUAL" }, data: data(d) });
       return n.count ? this.get(storeId, id) : null;
     } catch (e) {
       if (prismaCode(e) === "P2002") return "taken" as const;
@@ -101,7 +102,7 @@ export class PrismaDiscountStore implements DiscountStore {
   }
 
   async remove(storeId: string, id: string) {
-    return (await db.discount.deleteMany({ where: { storeId, id } })).count > 0;
+    return (await db.discount.deleteMany({ where: { storeId, id, source: "MANUAL" } })).count > 0;
   }
 
   usage(storeId: string, discountId: string, who: { phone: string | null; customerId: string | null }) {
@@ -136,4 +137,25 @@ export async function redeemDiscountInTx(
 /** Phase 5.1: a cancelled or expired order gives its use of the code back (in the transaction that cancels or expires it). */
 export async function releaseDiscountInTx(scope: { tx: Prisma.TransactionClient }, storeId: string, orderId: string): Promise<void> {
   await scope.tx.discountRedemption.updateMany({ where: { storeId, orderId, released: false }, data: { released: true } });
+}
+
+/**
+ * Campaigns: a wheel prize, written in the SPIN's transaction: a single-use code of this store bound to the customer who won it (only they
+ * can use it, once), valid until `endsAt`. Not counted in the merchant's 200-code cap and not listed with the merchant's codes.
+ */
+export async function createPrizeCodeInTx(
+  scope: { tx: Prisma.TransactionClient },
+  p: { storeId: string; customerId: string; code: string; title: string; type: "PERCENT" | "FIXED" | "FREE_SHIPPING"; value: number; maxDiscount: number | null; minOrder: number | null; endsAt: Date },
+): Promise<void> {
+  await scope.tx.discount.create({
+    data: {
+      storeId: p.storeId, code: p.code, title: p.title.slice(0, 80), type: p.type, value: BigInt(p.value), maxDiscount: p.type === "PERCENT" && p.maxDiscount !== null ? BigInt(p.maxDiscount) : null,
+      minOrder: p.minOrder === null ? null : BigInt(p.minOrder), endsAt: p.endsAt, usageLimit: 1, perCustomerLimit: 1, source: "WHEEL", customerId: p.customerId,
+    },
+  });
+}
+
+/** Whether a code is already taken in the store (prize codes are random; a clash is retried with another). */
+export async function codeTakenInTx(scope: { tx: Prisma.TransactionClient }, storeId: string, code: string): Promise<boolean> {
+  return (await scope.tx.discount.count({ where: { storeId, code } })) > 0;
 }

@@ -72,6 +72,12 @@ export const AUDIT_ACTIONS: Readonly<Record<string, { group: AuditGroup; label: 
   "discount.created": A("orders", "کد تخفیف ساخته شد"),
   "discount.updated": A("orders", "کد تخفیف ویرایش شد"),
   "discount.deleted": A("orders", "کد تخفیف حذف شد"),
+  "campaign.created": A("orders", "پیشنهاد شگفت‌انگیز ساخته شد"),
+  "campaign.updated": A("orders", "پیشنهاد شگفت‌انگیز ویرایش شد"),
+  "campaign.deleted": A("orders", "پیشنهاد شگفت‌انگیز حذف شد"),
+  "wheel.saved": A("orders", "گردونهٔ شانس ذخیره شد"),
+  "wheel.new_round": A("orders", "دور تازهٔ گردونه شروع شد"),
+  "wheel.deleted": A("orders", "گردونهٔ شانس حذف شد"),
 
   "page.section_added": A("pages", "بخش به صفحه اضافه شد"),
   "page.section_updated": A("pages", "بخش صفحه ویرایش شد"),

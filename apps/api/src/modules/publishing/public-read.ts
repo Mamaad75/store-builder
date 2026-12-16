@@ -1,4 +1,5 @@
 import { db } from "../../lib/db.js";
+import { runningDeals, withDeals, type CampaignDeals } from "@store-builder/shared/modules/campaigns/campaigns";
 import { storefrontDataSchema, type StorefrontData } from "@store-builder/shared/templates/storefront-data";
 import { SNAPSHOT_CACHE_BYTES } from "./constants.js";
 import { ByteLru } from "./lru.js";
@@ -6,7 +7,8 @@ import { storeAvailability, type StoreAvailability } from "@store-builder/shared
 
 /**
  * Everything the PUBLIC side may read, in one place. It touches only Domain, Store (status and live pointer),
- * StoreVersion, StoreVersionProduct, PublishedSlug and LivePrice (the public projection of linked prices, phase 3.2b) - never a draft
+ * StoreVersion, StoreVersionProduct, PublishedSlug, LivePrice (the public projection of linked prices, phase 3.2b) and Campaign (flash
+ * deals: they only discount products that are already PUBLISHED, see withDeals) - never a draft
  * table (Page, Product, ProductCategory, Media).
  * An architecture test and a SQL-capture test enforce that.
  */
@@ -130,4 +132,40 @@ export function withLivePrices(data: StorefrontData, prices: Map<string, number>
     return { ...p, price: own };
   });
   return changed ? { ...data, products } : data;
+}
+
+/**
+ * Campaigns (2026-12-16): the store's switched-on campaigns that have not ended (with their items), cached per store for DEALS_TTL_MS.
+ * The rows are cached, not the result: whether a campaign runs is decided per request with the current time, so a deal starts and ends
+ * on the second. A merchant's change clears the store's entry (clearDealCache) in this process; other processes follow within the TTL.
+ */
+export const DEALS_TTL_MS = 30_000;
+const dealCache = new Map<string, { at: number; campaigns: CampaignDeals[] }>();
+
+export async function campaignsOf(storeId: string, now = Date.now()): Promise<CampaignDeals[]> {
+  const hit = dealCache.get(storeId);
+  if (hit && now - hit.at < DEALS_TTL_MS) return hit.campaigns;
+  const rows = await db.campaign.findMany({
+    where: { storeId, active: true, endsAt: { gt: new Date(now) } },
+    select: { title: true, occasion: true, startsAt: true, endsAt: true, active: true, items: { select: { productId: true, percent: true } } },
+    take: 100,
+  });
+  const campaigns = rows.map((r) => ({ ...r, startsAt: r.startsAt.toISOString(), endsAt: r.endsAt.toISOString() }));
+  if (dealCache.size >= LIVE_PRICE_CACHE_MAX) dealCache.delete(dealCache.keys().next().value!);
+  dealCache.set(storeId, { at: now, campaigns });
+  return campaigns;
+}
+
+export function clearDealCache(storeId?: string): void {
+  if (storeId) dealCache.delete(storeId);
+  else dealCache.clear();
+}
+
+/**
+ * THE price every buyer-facing read uses (storefront, cart, checkout, order, Torob feed): the published data with linked prices brought
+ * up to date, then the running flash deals applied on top. One function, so the shopper is never shown one price and charged another.
+ */
+export async function currentPrices(data: StorefrontData, storeId: string, now = new Date()): Promise<StorefrontData> {
+  const [prices, campaigns] = await Promise.all([livePricesOf(storeId, now.getTime()), campaignsOf(storeId, now.getTime())]);
+  return withDeals(withLivePrices(data, prices), runningDeals(campaigns, now));
 }

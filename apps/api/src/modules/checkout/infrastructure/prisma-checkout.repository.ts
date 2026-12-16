@@ -5,7 +5,7 @@ import { NotFoundError } from "@store-builder/shared/modules/stores/errors";
 import type { StorefrontProduct } from "@store-builder/shared/templates/storefront-data";
 import { db } from "../../../lib/db.js";
 import { log } from "../../../logging/json-logger.js";
-import { livePricesOf, loadPublishedSnapshot, resolveLiveStore, resolveStoreForOrders, withLivePrices } from "../../publishing/publishing.api.js";
+import { currentPrices, loadPublishedSnapshot, resolveLiveStore, resolveStoreForOrders } from "../../publishing/publishing.api.js";
 import type { AddressStore, CartRow, CartStore, CheckoutReads, SavedAddress, ShippingStore } from "../application/ports.js";
 import { stockKey, type CartLine, type StockFact } from "../domain/quote.js";
 
@@ -181,7 +181,7 @@ export class PrismaCheckoutReads implements CheckoutReads {
   async publishedProducts(storeId: string, versionId: string): Promise<StorefrontProduct[] | null> {
     const data = await loadPublishedSnapshot(versionId);
     if (!data) return null;
-    return withLivePrices(data, await livePricesOf(storeId)).products;
+    return (await currentPrices(data, storeId)).products; // linked prices and running flash deals: what the storefront shows
   }
 
   async stock(storeId: string, lines: readonly { productId: string; variantId: string | null }[]): Promise<Map<string, StockFact>> {

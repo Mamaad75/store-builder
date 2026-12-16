@@ -21,6 +21,7 @@ import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import SmsOutlined from '@mui/icons-material/SmsOutlined';
 import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined';
+import CelebrationOutlined from '@mui/icons-material/CelebrationOutlined';
 import type { Permission } from '@store-builder/shared/modules/access/permissions';
 import { badgeText } from '@store-builder/shared/modules/orders/abandoned';
 import { StoreAttentionProvider, ordersBadge, useStoreAttention } from './StoreAttention';
@@ -113,6 +114,7 @@ function buildNav(base: string): Group[] {
         item('محصولات', '/products', <Inventory2Outlined />),
         item('دسته‌بندی‌ها', '/categories', <CategoryOutlined />),
         item('کدهای تخفیف', '/discounts', <LocalOfferOutlined />),
+        item('کمپین‌ها و گردونه', '/campaigns', <CelebrationOutlined />),
         item('کانال‌های فروش', '/channels', <HubOutlined />),
       ],
     },
@@ -175,6 +177,7 @@ const NAV_PERMISSION: Record<string, Permission> = {
   'روش‌های ارسال': 'store.settings',
   'روش‌های پرداخت': 'store.settings',
   'کدهای تخفیف': 'discounts.manage',
+  'کمپین‌ها و گردونه': 'discounts.manage',
   'پیامک سفارش': 'store.settings',
   نظرات: 'content.manage',
   'اشتراک‌ها': 'billing.manage',

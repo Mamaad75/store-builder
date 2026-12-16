@@ -115,6 +115,17 @@ export const storefrontProductSchema = z
     // The extra gallery images after `image` (at most five). OPTIONAL WITHOUT a default and absent when there are none, so the data and
     // content hash of a product without a gallery are byte-for-byte what they were before.
     gallery: z.array(mediaRefSchema).max(5).optional(),
+    // A running flash deal (campaigns): NEVER in a snapshot; laid over the published data per request (modules/campaigns withDeals) with
+    // `price`/`compareAtPrice` already discounted. Optional without a default, so snapshots and their content hash are unchanged.
+    deal: z
+      .object({
+        percent: z.number().int().min(1).max(90),
+        endsAt: z.string().max(40),
+        title: z.string().max(60),
+        occasion: z.enum(["YALDA", "BLACK_FRIDAY", "NOWRUZ", "GENERAL"]),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

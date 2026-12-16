@@ -20,6 +20,7 @@ import { payPlanSchema, planInputSchema, purchaseInputSchema, redeemReferralSche
 import { accountListQuerySchema, platformActivityQuerySchema } from "../modules/platform/insights.js";
 import { storeSmsSettingsSchema } from "../modules/notifications/order-sms.js";
 import { discountInputSchema } from "../modules/discounts/discounts.js";
+import { campaignInputSchema, wheelInputSchema } from "../modules/campaigns/campaigns.js";
 import { replaceBankCardsSchema, reviewReceiptSchema } from "../modules/orders/card-transfer.js";
 import { RATE_CODES, priceLinkInputSchema } from "../modules/pricing/pricing.js";
 import { createStoreSchema, switchThemeSchema, updateBusinessCategorySchema, updateStoreSchema } from "../modules/stores/schemas.js";
@@ -239,6 +240,16 @@ export const ROUTES: readonly RouteSpec[] = [
   r("POST", st("/discounts"), "Create a discount code (applies at once)", { permission: "discounts.manage", status: 201, body: discountInputSchema, response: S.discountDto }),
   r("PUT", st("/discounts/:discountId"), "Change a discount code", { permission: "discounts.manage", body: discountInputSchema, response: S.discountDto }),
   r("POST", st("/discounts/:discountId/delete"), "Delete a discount code (orders keep their snapshot)", { permission: "discounts.manage", status: 204 }),
+  r("GET", st("/campaigns"), "Flash deals (پیشنهاد شگفت‌انگیز): the store's campaigns with their products and state", { permission: "discounts.manage", response: z.array(S.campaignDto) }),
+  r("POST", st("/campaigns"), "Create a campaign: products sell at the deal price between its start and end", { permission: "discounts.manage", body: campaignInputSchema, response: S.campaignDto }),
+  r("PUT", st("/campaigns/:campaignId"), "Change a campaign (its product list is replaced)", { permission: "discounts.manage", body: campaignInputSchema, response: S.campaignDto }),
+  r("POST", st("/campaigns/:campaignId/delete"), "Delete a campaign (prices go back at once)", { permission: "discounts.manage", status: 204 }),
+  r("GET", st("/wheel"), "The prize wheel: settings, whether it is open, spin counts and the 50 latest spins (winners' names and phones)", { permission: "discounts.manage", response: S.storeWheelDto }),
+  r("PUT", st("/wheel"), "Create or change the store's prize wheel", { permission: "discounts.manage", body: wheelInputSchema, response: S.storeWheelDto }),
+  r("POST", st("/wheel/new-round"), "Start a new round: every customer may spin again", { permission: "discounts.manage", status: 200, response: S.storeWheelDto }),
+  r("POST", st("/wheel/delete"), "Delete the wheel (won codes stay valid until they expire)", { permission: "discounts.manage", status: 204 }),
+  r("GET", "/api/public/stores/:label/wheel", "A live store's open wheel (slices only, no chances) and the signed-in customer's result of this round", { auth: "public", response: S.publicWheelDto }),
+  r("POST", "/api/public/stores/:label/wheel/spin", "A signed-in customer spins once per round; a prize is a single-use code bound to them", { auth: "public", status: 200, response: S.spinResultDto }),
   r("GET", st("/sms-settings"), "Order SMS of the store (phase 3.6): on/off, the merchant's mobile, this month's usage and the cap", { permission: "store.settings", response: S.storeSmsSettingsViewDto }),
   r("PUT", st("/sms-settings"), "Turn order SMS on or off and set the merchant's mobile", { permission: "store.settings", body: storeSmsSettingsSchema, response: S.storeSmsSettingsViewDto }),
   r("GET", st("/bank-cards"), "The store's bank cards for card-to-card payment (D35b-1); numbers masked unless the caller has payout.manage (D-22)", { permission: "store.view", response: S.merchantBankCardsDto }),

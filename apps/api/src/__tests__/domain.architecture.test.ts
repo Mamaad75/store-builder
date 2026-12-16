@@ -367,6 +367,11 @@ describe("architecture guard: the public (store host) path never reads draft dat
     }
   });
 
+  it("through Prisma, public-read.ts reads only the Campaign table (flash deals: prices of PUBLISHED products only, never a draft table)", () => {
+    const models = new Set([...publicSrc().matchAll(/\bdb\.([a-zA-Z]+)\./g)].map((m) => m[1]!).filter((m) => !m.startsWith("$")));
+    expect([...models]).toEqual(["campaign"]);
+  });
+
   it("the Store table is read for status and the live pointer only (no draft columns)", () => {
     const m = [...publicSrc().matchAll(/s\."(\w+)"/g)].map((x) => x[1]!);
     const draftColumns = ["name", "description", "draftRevision", "settings", "themeKey", "themeVersion"];

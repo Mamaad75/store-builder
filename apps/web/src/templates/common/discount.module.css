@@ -31,3 +31,16 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* a running flash deal: a small flame-red tag (white text: 6.5:1) */
+.deal {
+  display: inline-block;
+  margin-inline-start: 0.4em;
+  padding: 0.05em 0.6em;
+  border-radius: 999px;
+  background: #be123c;
+  color: #ffffff;
+  font-size: 0.75em;
+  font-weight: 800;
+  line-height: 1.7;
+  vertical-align: middle;
+}

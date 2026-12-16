@@ -22,5 +22,14 @@ export function Discount({ price, compareAt, className }: { price: number; compa
 /** The discount of a product card or page (with variants: that of the lowest-priced variant, the price shown). */
 export function ProductDiscount({ product, className }: { product: StorefrontProduct; className?: string }) {
   const shown = product.variants.length ? product.variants.reduce((a, b) => (b.price < a.price ? b : a)) : product;
-  return <Discount price={shown.price} compareAt={shown.compareAtPrice} className={className} />;
+  if (!product.deal) return <Discount price={shown.price} compareAt={shown.compareAtPrice} className={className} />;
+  // a running flash deal: the same struck price and percent, and a "شگفت‌انگیز" tag (the countdown is on the deals page and the top bar)
+  return (
+    <>
+      <Discount price={shown.price} compareAt={shown.compareAtPrice} className={className} />
+      <span className={s.deal} data-testid="deal-tag" title={product.deal.title}>
+        شگفت‌انگیز
+      </span>
+    </>
+  );
 }

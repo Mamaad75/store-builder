@@ -45,6 +45,8 @@ export interface DiscountRule {
   scope: DiscountScope;
   scopeIds: string[];
   active: boolean;
+  /** A prize code of the store's wheel: usable only by this signed-in customer (absent/null = anyone). */
+  onlyCustomerId?: string | null;
 }
 
 /** What the discount is computed on: the buyable lines (with their product's category) and the chosen shipping cost. */
@@ -59,6 +61,8 @@ export interface DiscountUsage {
   total: number;
   byCustomer: number | null;
   hasPriorOrders: boolean | null;
+  /** The signed-in customer the code is evaluated for (null = a guest); only a customer-bound code looks at it. */
+  customerId?: string | null;
 }
 
 import { DISCOUNT_REASONS, DISCOUNT_REASON_MESSAGES, type DiscountReason } from "./reasons.js";
@@ -70,6 +74,7 @@ export type DiscountResult =
 
 /** The discount of one code on one cart; no side effects. */
 export function evaluateDiscount(r: DiscountRule, cart: DiscountCart, usage: DiscountUsage, now: Date): DiscountResult {
+  if (r.onlyCustomerId && usage.customerId !== r.onlyCustomerId) return { ok: false, reason: "not_yours" };
   if (!r.active) return { ok: false, reason: "inactive" };
   if (r.startsAt && now < new Date(r.startsAt)) return { ok: false, reason: "not_started" };
   if (r.endsAt && now >= new Date(r.endsAt)) return { ok: false, reason: "expired" };

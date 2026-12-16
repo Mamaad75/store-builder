@@ -314,6 +314,66 @@ export const orderListDto = z.object({ items: z.array(orderDto), nextCursor: z.s
 // ---- M2: the store overview (rules in modules/orders/overview.ts; money in toman)
 const amountDto = z.object({ count: z.number().int(), total: z.number().int() });
 const periodSummaryDto = z.object({ orders: amountDto.describe("order value: PLACED…DELIVERED, every method"), paid: amountDto.describe("GROSS paid revenue: COD when DELIVERED; online and card-to-card from PLACED. Completed refunds are NOT deducted (no refund records exist yet); not net revenue") });
+// ---- seasonal campaigns: flash deals and the prize wheel
+const occasionEnum = z.enum(["YALDA", "BLACK_FRIDAY", "NOWRUZ", "GENERAL"]);
+const prizeEnum = z.enum(["PERCENT", "FIXED", "FREE_SHIPPING", "NONE"]);
+export const campaignDto = z.object({
+  id: z.string(),
+  title: z.string(),
+  occasion: occasionEnum,
+  startsAt: iso,
+  endsAt: iso,
+  active: z.boolean(),
+  createdAt: iso,
+  state: z.enum(["scheduled", "running", "ended", "off"]),
+  items: z.array(z.object({ productId: z.string(), percent: z.number().int(), name: z.string(), price: z.number().int().describe("the product's own price, before the deal"), onSale: z.boolean() })),
+});
+export const spinResultDto = z.object({
+  segment: z.number().int(),
+  label: z.string(),
+  prize: prizeEnum,
+  value: z.number().int(),
+  code: z.string().nullable().describe("the won discount code, usable once by the winner only; null for an empty slice"),
+  expiresAt: iso.nullable(),
+});
+export const storeWheelDto = z.object({
+  wheel: z
+    .object({
+      id: z.string(),
+      title: z.string(),
+      occasion: occasionEnum,
+      active: z.boolean(),
+      startsAt: iso.nullable(),
+      endsAt: iso.nullable(),
+      segments: z.array(z.object({ label: z.string(), prize: prizeEnum, value: z.number().int(), weight: z.number().int() })),
+      codeValidDays: z.number().int(),
+      minOrder: z.number().int().nullable(),
+      maxDiscount: z.number().int().nullable(),
+      round: z.number().int(),
+      updatedAt: iso,
+    })
+    .nullable(),
+  open: z.boolean(),
+  stats: z.object({ spins: z.number().int(), won: z.number().int(), used: z.number().int() }).nullable(),
+  recent: z.array(
+    z.object({ round: z.number().int(), label: z.string(), prize: prizeEnum, value: z.number().int(), code: z.string().nullable(), expiresAt: iso.nullable(), createdAt: iso, customer: z.object({ name: z.string().nullable(), phone: z.string() }), used: z.boolean() }),
+  ),
+});
+export const publicWheelDto = z.object({
+  wheel: z
+    .object({
+      title: z.string(),
+      occasion: occasionEnum,
+      segments: z.array(z.object({ label: z.string(), color: z.string() })),
+      codeValidDays: z.number().int(),
+      minOrder: z.number().int().nullable(),
+      mine: spinResultDto.nullable(),
+      signedIn: z.boolean(),
+    })
+    .nullable()
+    .describe("null when the store has no open wheel"),
+});
+
 /** The store menu's badges (refreshed by the dashboard every minute). */
 export const storeAttentionDto = z.object({
   newOrders: z.number().int().describe("PLACED orders waiting for confirmation"),
