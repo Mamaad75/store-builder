@@ -463,6 +463,20 @@ limit (by phone), product/category scope, first order only; **one code per order
 * **Error text.** A domain error rebuilt from an API answer carries only its class name; `domainErrorMessage` gives back the class's fixed
   Persian message, so shop and dashboard screens show it.
 
+## Menu badges and abandoned carts (2026-12-16)
+
+* **Badges.** `GET /api/stores/:id/attention` (`orders.view`) returns `newOrders` (PLACED, waiting for confirmation), `receiptsToReview`
+  and `abandonedCarts`. The store admin reads it when it opens, on every page change, when the tab comes back into view and every minute
+  while visible (`StoreAttentionProvider`); the "سفارش‌ها" menu item shows new orders + receipts as a red count, the phone menu button a dot.
+  A failed read keeps the last counts. Operators (no `orders.view`) do not poll.
+* **Abandoned cart** (`shared/modules/orders/abandoned.ts`): a cart with products whose last activity (the cart or any line) is at least
+  60 minutes and at most 7 days old. Placing an order empties the cart in its own transaction, so such a cart is never an order.
+  `GET /api/stores/:id/abandoned-carts` lists them (most recent first, at most 100; 1,000 recently touched carts are scanned) with the lines
+  at their CURRENT price and, for a signed-in shopper only, name and phone; a guest's cart carries no contact details. Nothing that opens
+  the cart (its token hash) leaves the API. Shown on the orders page under "سبدهای رها شده" with call / SMS-from-your-phone buttons.
+* **SMS to the merchant on a new order** already exists (D36-1, `MERCHANT_NEW_ORDER`): it is sent when the platform has a Kavenegar key
+  and an approved template for that kind, and the merchant has turned order SMS on and entered their mobile on the store's SMS page.
+
 ## 3.1 security review (2026-11-23) and what it leaves for later
 
 No path to super admin escalation was found. Fixed with tests: a global per-phone cap across stores (10/h, 20/day) and a platform-wide SMS

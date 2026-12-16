@@ -12,6 +12,7 @@ import { PaymentsService } from "../application/payments.service.js";
 import { TransfersService } from "../application/transfers.service.js";
 import { OverviewService } from "../application/overview.service.js";
 import { SetupService } from "../application/setup.service.js";
+import { AttentionService } from "../application/attention.service.js";
 
 /**
  * Placing and following orders on ONE published store (phase 3.4). Guests follow an order with the access token they got when placing it
@@ -378,5 +379,27 @@ export class StoreOverviewController {
   @RequirePermission("orders.view")
   overview(@StoreAccess() a: StoreAccessContext) {
     return this.overviews.overview(a);
+  }
+}
+
+/**
+ * The store menu's badges (new orders to confirm, receipts to review, abandoned carts) and the abandoned-cart list. Read-only;
+ * `orders.view` (owner and manager): the list carries signed-in shoppers' names and phones. Allowed while suspended (GET).
+ */
+@Controller("stores/:storeId")
+@UseGuards(SessionGuard, StoreAccessGuard)
+export class StoreAttentionController {
+  constructor(@Inject(AttentionService) private readonly svc: AttentionService) {}
+
+  @Get("attention")
+  @RequirePermission("orders.view")
+  attention(@StoreAccess() a: StoreAccessContext) {
+    return this.svc.attention(a);
+  }
+
+  @Get("abandoned-carts")
+  @RequirePermission("orders.view")
+  abandonedCarts(@StoreAccess() a: StoreAccessContext) {
+    return this.svc.abandonedCarts(a);
   }
 }

@@ -314,6 +314,29 @@ export const orderListDto = z.object({ items: z.array(orderDto), nextCursor: z.s
 // ---- M2: the store overview (rules in modules/orders/overview.ts; money in toman)
 const amountDto = z.object({ count: z.number().int(), total: z.number().int() });
 const periodSummaryDto = z.object({ orders: amountDto.describe("order value: PLACED…DELIVERED, every method"), paid: amountDto.describe("GROSS paid revenue: COD when DELIVERED; online and card-to-card from PLACED. Completed refunds are NOT deducted (no refund records exist yet); not net revenue") });
+/** The store menu's badges (refreshed by the dashboard every minute). */
+export const storeAttentionDto = z.object({
+  newOrders: z.number().int().describe("PLACED orders waiting for confirmation"),
+  receiptsToReview: z.number().int(),
+  abandonedCarts: z.number().int().describe("carts with products untouched for an hour, within the last 7 days"),
+});
+const abandonedCartDto = z.object({
+  id: z.string(),
+  customer: z.object({ id: z.string(), name: z.string().nullable(), phone: z.string() }).nullable().describe("null for a guest (no contact details)"),
+  lines: z.array(z.object({ productId: z.string(), name: z.string(), variant: z.string().nullable(), quantity: z.number().int(), unitPrice: z.number().int().describe("current price, toman"), imageKey: z.string().nullable(), available: z.boolean() })),
+  itemCount: z.number().int(),
+  subtotal: z.number().int(),
+  lastActivityAt: iso,
+  createdAt: iso,
+});
+export const abandonedCartListDto = z.object({
+  windowDays: z.number().int(),
+  afterMinutes: z.number().int(),
+  total: z.number().int(),
+  withContact: z.number().int(),
+  totalValue: z.number().int(),
+  carts: z.array(abandonedCartDto).describe("the most recent first, at most 100"),
+});
 export const storeOverviewDto = z.object({
   generatedAt: iso,
   periods: z.object({ today: periodSummaryDto, days7: periodSummaryDto, days30: periodSummaryDto }).describe("by order date, Tehran calendar days"),

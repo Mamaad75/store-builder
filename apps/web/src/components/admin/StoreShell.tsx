@@ -22,10 +22,13 @@ import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import SmsOutlined from '@mui/icons-material/SmsOutlined';
 import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined';
 import type { Permission } from '@store-builder/shared/modules/access/permissions';
+import { badgeText } from '@store-builder/shared/modules/orders/abandoned';
+import { StoreAttentionProvider, ordersBadge, useStoreAttention } from './StoreAttention';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import MenuRounded from '@mui/icons-material/MenuRounded';
+import MuiBadge from '@mui/material/Badge';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import RocketLaunchOutlined from '@mui/icons-material/RocketLaunchOutlined';
@@ -81,6 +84,8 @@ type Item = {
   icon: ReactNode;
   /** Active on this page (default: the path starts with href). */
   match?: (p: string) => boolean;
+  /** A count badge read from the store's attention counts. */
+  badge?: 'orders';
 };
 type Group = { id: string; label: string | null; items: Item[] };
 
@@ -97,7 +102,7 @@ function buildNav(base: string): Group[] {
       label: null,
       items: [
         item('داشبورد', '/dashboard', <DashboardOutlined />),
-        item('سفارش‌ها', '/orders', <ReceiptLongOutlined />),
+        { ...item('سفارش‌ها', '/orders', <ReceiptLongOutlined />), badge: 'orders' },
         item('مشتری‌ها', '/customers', <PeopleAltOutlined />),
       ],
     },
@@ -246,6 +251,7 @@ function Sidebar({
   onNavigate?: () => void;
 }) {
   const nav = visibleNav(buildNav(base), permissions);
+  const { attention } = useStoreAttention();
   return (
     <Box
       component='nav'
@@ -302,6 +308,7 @@ function Sidebar({
                       <ListItemButton component={Link} href={i.href} onClick={onNavigate} aria-current={active ? 'page' : undefined} sx={rowSx(active)}>
                         <IconTile active={active}>{i.icon}</IconTile>
                         <ListItemText primary={i.label} />
+                        {i.badge === 'orders' && <CountBadge n={ordersBadge(attention)} label='مورد تازه' />}
                       </ListItemButton>
                     </ListItem>
                   );
@@ -325,6 +332,28 @@ function Sidebar({
   );
 }
 
+const srOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const;
+
+/** A red count pill after a menu label (nothing when zero); screen readers hear "، ۳ مورد تازه". */
+function CountBadge({ n, label }: { n: number; label: string }) {
+  if (n <= 0) return null;
+  return (
+    <>
+      <Box
+        component='span'
+        aria-hidden
+        data-testid='nav-badge'
+        sx={{ minWidth: 22, height: 22, px: 0.75, borderRadius: `${radius.pill}px`, bgcolor: color.error, color: '#fff', fontSize: 12, fontWeight: 800, display: 'inline-grid', placeItems: 'center', lineHeight: 1, boxShadow: '0 0 0 2px rgba(185, 28, 28, 0.25)' }}
+      >
+        {badgeText(n)}
+      </Box>
+      <Box component='span' sx={srOnly}>
+        ، {n.toLocaleString('fa-IR')} {label}
+      </Box>
+    </>
+  );
+}
+
 /**
  * The store's admin area (`/dashboard/stores/<id>/…`): a dark sidebar with the store's sections, a top bar with product search and the
  * preview / live-store buttons, and the content on a soft background. On narrow screens the sidebar is a drawer behind the menu button.
@@ -340,7 +369,9 @@ export default function StoreShell({
   const base = `/dashboard/stores/${encodeURIComponent(store.id)}`;
   const [drawer, setDrawer] = useState(false);
   const status = STATUS[store.status];
+  const canSeeOrders = permissions === null || permissions.includes('orders.view');
   return (
+    <StoreAttentionProvider storeId={store.id} enabled={canSeeOrders} pathname={pathname}>
     <Box
       sx={{
         display: 'flex',
@@ -410,13 +441,7 @@ export default function StoreShell({
             gap: 1.5,
           }}
         >
-          <IconButton
-            aria-label='باز کردن منو'
-            onClick={() => setDrawer(true)}
-            sx={{ display: { md: 'none' } }}
-          >
-            <MenuRounded />
-          </IconButton>
+          <MenuButton onClick={() => setDrawer(true)} />
           <Box
             component='form'
             role='search'
@@ -514,5 +539,19 @@ export default function StoreShell({
         </Box>
       </Box>
     </Box>
+    </StoreAttentionProvider>
+  );
+}
+
+/** The phone menu button; a red dot when something waits in the orders (the count itself is in the menu). */
+function MenuButton({ onClick }: { onClick: () => void }) {
+  const { attention } = useStoreAttention();
+  const n = ordersBadge(attention);
+  return (
+    <IconButton aria-label={n > 0 ? `باز کردن منو، ${n.toLocaleString('fa-IR')} مورد تازه در سفارش‌ها` : 'باز کردن منو'} onClick={onClick} sx={{ display: { md: 'none' } }}>
+      <MuiBadge variant='dot' invisible={n === 0} sx={{ '& .MuiBadge-dot': { bgcolor: color.error } }}>
+        <MenuRounded />
+      </MuiBadge>
+    </IconButton>
   );
 }

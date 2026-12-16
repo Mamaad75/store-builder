@@ -5,6 +5,7 @@ import { enc, send } from "./http";
 import type { z } from "zod";
 import type { torobPayTestDto, variantDto, priceLinkDto, currentRatesDto, teamDto, auditEventDto, myInvitationDto, sharedStoreDto, storeAnalyticsDto, storeSetupDto, storeOverviewDto, merchantBankCardsDto, bankCardDto, discountDto, ticketDto, ticketDetailDto, storeReviewDto, blogPostDto, blogPostSummaryDto, storeBillingDto, walletDto, payResultDto, topupResultDto, platformPaymentReturnDto, platformPaymentDto, referralInfoDto, storeSmsSettingsViewDto, storeDomainStateDto, orderDto, orderListDto, paymentAttemptDto, paymentSettingsViewDto, receiptDto, shippingMethodDto, channelsDto } from "@store-builder/shared/api/schemas";
 import { GATEWAY_SECRETS, type Gateway } from "@store-builder/shared/modules/orders/orders";
+import type { AbandonedCartList, StoreAttention } from "@store-builder/shared/modules/orders/abandoned";
 
 /** Every write the dashboard can make, as browser calls (reads are rendered by the server components through `@/gateway`). */
 const store = (id: string) => `/api/stores/${enc(id)}`;
@@ -107,6 +108,9 @@ export const getAnalytics = (storeId: string, days: 7 | 30 | 90) => send<StoreAn
 export type StoreSetup = z.infer<typeof storeSetupDto>;
 export const getSetup = (storeId: string) => send<StoreSetup>("GET", `${store(storeId)}/setup`);
 export const getOverview = (storeId: string) => send<StoreOverview>("GET", `${store(storeId)}/overview`);
+/** The menu badges (new orders, receipts to review, abandoned carts) and the abandoned-cart list. */
+export const getAttention = (storeId: string) => send<StoreAttention>("GET", `${store(storeId)}/attention`);
+export const getAbandonedCarts = (storeId: string) => send<AbandonedCartList>("GET", `${store(storeId)}/abandoned-carts`);
 export const getOrder = (storeId: string, orderId: string) => send<OrderDto>("GET", `${store(storeId)}/orders/${enc(orderId)}`);
 // phase 3.5: online payment (the merchant id is a write-only store secret)
 export type PaymentSettingsView = z.infer<typeof paymentSettingsViewDto>;

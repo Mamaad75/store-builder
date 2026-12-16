@@ -10,14 +10,16 @@ import { TransfersService } from "./application/transfers.service.js";
 import { OverviewService } from "./application/overview.service.js";
 import { PrismaOverviewReader } from "./infrastructure/prisma-overview.reader.js";
 import { SetupService } from "./application/setup.service.js";
+import { AttentionService } from "./application/attention.service.js";
+import { PrismaAttentionReader } from "./infrastructure/prisma-attention.reader.js";
 import { PrismaSetupReader } from "./infrastructure/prisma-setup.reader.js";
 import type { PaymentGateway } from "./application/ports.js";
 import { StoreHosts } from "../domains/domains.api.js";
 import { createOrdersService, createPaymentsService, createTransfersService } from "./infrastructure/compose.js";
-import { CustomerOrdersController, StoreOverviewController, StoreSetupController, PaymentsController, PublicOrdersController, StoreBankCardsController, StorePaymentSettingsController, StoreOrdersController } from "./interface/orders.controllers.js";
+import { CustomerOrdersController, StoreOverviewController, StoreSetupController, StoreAttentionController, PaymentsController, PublicOrdersController, StoreBankCardsController, StorePaymentSettingsController, StoreOrdersController } from "./interface/orders.controllers.js";
 
 @Module({
-  controllers: [PublicOrdersController, CustomerOrdersController, StoreOrdersController, PaymentsController, StorePaymentSettingsController, StoreBankCardsController, StoreOverviewController, StoreSetupController],
+  controllers: [PublicOrdersController, CustomerOrdersController, StoreOrdersController, PaymentsController, StorePaymentSettingsController, StoreBankCardsController, StoreOverviewController, StoreSetupController, StoreAttentionController],
   providers: [
     {
       provide: PaymentsService,
@@ -36,6 +38,7 @@ import { CustomerOrdersController, StoreOverviewController, StoreSetupController
       inject: [CONFIG, RATE_LIMITER, PlatformSettingsService, SecretService, PAYMENT_GATEWAY, StoreHosts],
     },
     { provide: OverviewService, useFactory: () => new OverviewService(new PrismaOverviewReader()) },
+    { provide: AttentionService, useFactory: () => new AttentionService(new PrismaAttentionReader()) },
     { provide: SetupService, useFactory: (p: PaymentsService, t: TransfersService) => new SetupService(new PrismaSetupReader(), p, t), inject: [PaymentsService, TransfersService] },
     { provide: TransfersService, useFactory: (limiter: RateLimiter) => createTransfersService({ limiter }), inject: [RATE_LIMITER] },
     {

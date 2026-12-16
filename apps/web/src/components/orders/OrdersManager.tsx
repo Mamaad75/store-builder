@@ -68,7 +68,8 @@ export default function OrdersManager({ storeId, customerId, initialStatus, init
   const exportHref = `/api/stores/${encodeURIComponent(storeId)}/orders/export?${new URLSearchParams({ ...(status !== "ALL" ? { status } : {}), ...(search ? { q: search } : {}), ...(exportDays ? { days: exportDays } : {}) }).toString()}`;
   const shown = pages.rows?.length ?? 0;
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    // minmax(0, 1fr): the status tabs and the table scroll inside the column instead of widening the page on phones
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <AppTabs
         ariaLabel="وضعیت سفارش"
         value={status}
