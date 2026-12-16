@@ -18,10 +18,11 @@ test("gallery: add up to five extras, make one the main image, remove one; shopp
 
   await page.goto(`/dashboard/stores/${live.storeId}/products/${live.productId}`);
   const gallery = page.getByTestId("product-gallery");
-  await waitForHydration(page, '[data-testid="product-gallery"] form');
+  await waitForHydration(page, '[data-testid="product-gallery"] [data-testid=image-dropzone]');
   const add = async (w: number, r: number) => {
     await gallery.locator("input[type=file]").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: await png(w, 200, r) });
-    await gallery.getByRole("button", { name: "افزودن تصویر" }).click();
+    await page.getByTestId("image-editor").getByRole("button", { name: "ذخیرهٔ تصویر" }).click();
+    await expect(page.getByTestId("image-editor")).toHaveCount(0);
   };
   for (let i = 0; i < 5; i++) {
     await add(300 + i * 10, 20 + i * 30);

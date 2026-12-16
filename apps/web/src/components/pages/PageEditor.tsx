@@ -202,7 +202,8 @@ export default function PageEditor(p: PageEditorProps) {
                   {def.image && (
                     <ImageUploader
                       title="تصویر بخش"
-                      help="JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت. هر کسی که نشانی تصویر را داشته باشد می‌تواند آن را ببیند."
+                      aspects={["original", "16:9", "4:3", "1:1"]}
+                      help="هر کسی که نشانی تصویر را داشته باشد می‌تواند آن را ببیند."
                       testId={`section-image-${s.id}`}
                       hidden={{ ...hidden, sectionId: s.id }}
                       imageUrl={img?.url ?? null}

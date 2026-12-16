@@ -103,7 +103,8 @@ export default async function EditProductPage({
           <Divider />
           <ProductImageUploader
             title="تصویر محصول"
-            help="JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت. تصویر بهینه و به WebP تبدیل می‌شود و اطلاعات مکانی/دوربین آن حذف می‌شود. هر کسی که نشانی تصویر را داشته باشد می‌تواند آن را ببیند."
+            aspects={["original", "1:1", "4:3", "3:4"]}
+            help="تصویر بزرگ هنگام ذخیره کوچک می‌شود، بهینه و به WebP تبدیل می‌شود و اطلاعات مکانی/دوربین آن حذف می‌شود. هر کسی که نشانی تصویر را داشته باشد می‌تواند آن را ببیند."
             testId="product-image"
             hidden={{ storeId, productId: product.id }}
             imageUrl={product.image ? safeUrl(product.image.key) : null}

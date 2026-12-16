@@ -48,6 +48,19 @@ tens of kilobytes instead of the 2048 px original (measured: a product list of 1
 * **Backfill:** `pnpm media:backfill-variants` (idempotent, pages by id; exit code 2 when an image could not be done). Run it once after the
   migration `20261218090000_media_variants` is deployed, and again if it reports failures. Images whose object is missing are reported.
 
+## The image picker in the browser (`apps/web/src/components/media`)
+
+Every dashboard image (product image, gallery, store logo, section image) is chosen with one component, `ImagePicker`: drop a file,
+paste one (Ctrl+V) or choose it from the device, then crop (aspect presets per use), zoom and turn it in the editor
+(`react-easy-crop`) before anything is sent. Rules (`image-edit.ts`, unit-tested):
+
+* only JPEG, PNG and WebP; a source file may be up to 20 MB because the editor re-encodes it;
+* an untouched picture (whole frame, no turn, at most 5 MB) is sent byte for byte; otherwise the crop is drawn on a canvas, scaled to at
+  most 2048 px a side (the server's own output limit) and encoded as PNG (keeps a logo's transparency) or JPEG (flattened onto white);
+* this is a convenience only: the server pipeline above still checks and re-encodes every byte (E2E sends bad bytes straight to the API).
+
+The storefront's card-to-card receipt uses a lighter drop area with a preview (no MUI in the storefront bundle, no crop).
+
 ## Object keys and public URLs
 
 * Keys are generated only by `newMediaKey`: `stores/<storeId>/<128 random bits as hex>.webp` (CSPRNG). They cannot be guessed from a media id, product or time, and nothing user-controlled is part of a key. Every storage operation re-validates the key shape, and a CHECK constraint binds the key to its owning store.

@@ -104,7 +104,8 @@ export default async function StorePage({ params }: { params: Promise<{ storeId:
           <Paper variant="outlined" component="section" id="store-brand" aria-label="لوگوی فروشگاه" sx={card}>
             <StoreLogoUploader
               title="لوگوی فروشگاه"
-              help="JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت. لوگو در سربرگ فروشگاه نمایش داده می‌شود. هر کسی که نشانی تصویر را داشته باشد می‌تواند آن را ببیند؛ فایل خصوصی بارگذاری نکنید."
+              aspects={["original", "1:1"]}
+              help="برای لوگوی بدون پس‌زمینه از PNG استفاده کنید. لوگو در سربرگ فروشگاه نمایش داده می‌شود. هر کسی که نشانی تصویر را داشته باشد می‌تواند آن را ببیند؛ فایل خصوصی بارگذاری نکنید."
               testId="store-logo"
               hidden={{ storeId: store.id }}
               imageUrl={store.logo ? safeUrl(store.logo.key) : null}

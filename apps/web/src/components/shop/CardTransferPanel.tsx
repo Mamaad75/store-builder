@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RECEIPT_STATUS_LABELS, formatCardNumber } from "@store-builder/shared/modules/orders/card-transfer";
 import { ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { problemText, type ShopperOrder } from "@/client/shop";
@@ -32,6 +32,12 @@ export default function CardTransferPanel({
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [copied, setCopied] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+  // the preview of the chosen receipt; the object URL is released when the file changes
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+  }, [preview]);
 
   const copy = (text: string, key: string) => {
     void navigator.clipboard?.writeText(text).then(() => {
@@ -108,10 +114,29 @@ export default function CardTransferPanel({
         <form onSubmit={onSubmit} className={s.card} noValidate>
           <h3 className={s.lineName}>ارسال رسید</h3>
           {error && <p className={s.alert} role="alert">{error}</p>}
-          <label className={s.field}>
-            تصویر رسید (عکس یا اسکرین‌شات، حداکثر ۵ مگابایت)
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required />
-          </label>
+          <div className={s.field}>
+            <span id="receipt-label">تصویر رسید (عکس یا اسکرین‌شات، حداکثر ۵ مگابایت)</span>
+            <div
+              className={s.drop}
+              data-over={over}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setOver(true);
+              }}
+              onDragLeave={() => setOver(false)}
+              onDrop={() => setOver(false)}
+            >
+              {preview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview} alt="پیش‌نمایش رسید انتخاب‌شده" />
+              ) : (
+                <span aria-hidden className={s.dropTitle}>＋</span>
+              )}
+              <span className={s.dropTitle}>{file ? "برای تغییر، تصویر دیگری انتخاب کنید" : "تصویر رسید را اینجا رها کنید یا بزنید"}</span>
+              {file && <span className={s.muted} dir="auto">{file.name}</span>}
+              <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="تصویر رسید (عکس یا اسکرین‌شات، حداکثر ۵ مگابایت)" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required />
+            </div>
+          </div>
           <div className={s.grid}>
             <label className={s.field}>
               شماره‌ی پیگیری / ارجاع

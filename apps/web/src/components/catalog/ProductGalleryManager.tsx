@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { addGalleryImageAction, makeGalleryPrimaryAction, removeGalleryImageAction, type MediaFormState } from "@/app/dashboard/media-actions";
+import ImagePicker from "@/components/media/ImagePicker";
 import { MAX_GALLERY_EXTRAS } from "@store-builder/shared/modules/products/gallery";
 
 export interface GalleryTile {
@@ -76,14 +77,21 @@ export default function ProductGalleryManager({ storeId, productId, hasMain, til
       ) : full ? (
         <Typography variant="body2" color="text.secondary" data-testid="gallery-full">گالری پر است ({fa(MAX_GALLERY_EXTRAS)} تصویر). برای افزودن تصویر تازه، یکی را حذف کنید.</Typography>
       ) : (
-        <form action={act}>
-          <input type="hidden" name="intent" value="add" />
-          {hidden()}
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" } }}>
-            <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required aria-label="گالری: انتخاب فایل تصویر" />
-            <Button type="submit" variant="outlined" size="small" disabled={pending}>{pending ? "در حال ارسال…" : "افزودن تصویر"}</Button>
-          </Stack>
-        </form>
+        <ImagePicker
+          inputLabel="گالری: انتخاب فایل تصویر"
+          busy={pending}
+          dense
+          aspects={["original", "1:1", "4:3", "3:4"]}
+          prompt="تصویر تازهٔ گالری را اینجا رها کنید"
+          onFile={(file) => {
+            const fd = new FormData();
+            fd.set("intent", "add");
+            fd.set("storeId", storeId);
+            fd.set("productId", productId);
+            fd.set("file", file);
+            startTransition(() => act(fd));
+          }}
+        />
       )}
     </Stack>
   );

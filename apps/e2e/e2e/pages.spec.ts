@@ -191,9 +191,9 @@ test.describe("section images", () => {
     const hero = page.locator("[data-section-type=hero]");
     await hero.locator("button[aria-expanded]").first().click();
     const up = hero.locator("[data-testid^=section-image-]");
-    await expect(up.locator("input[type=file]")).toHaveValue("");
+    await expect(up.getByRole("button", { name: "انتخاب از دستگاه" })).toBeEnabled();
     await up.locator("input[type=file]").setInputFiles({ name: "h.png", mimeType: "image/png", buffer: await png() });
-    await up.locator("button[type=submit]").first().click();
+    await page.getByTestId("image-editor").getByRole("button", { name: "ذخیرهٔ تصویر" }).click();
     await success(page, "تصویر بخش ذخیره شد."); // the file's editor-action budget (was the 5 s default)
 
     const home = await sectionsOf(storeId, "HOME");

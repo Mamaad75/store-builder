@@ -448,3 +448,9 @@
   [data-template="khaneh"] .member .history li::before,[data-template="khaneh"] .member .history li::after { display:none; }
   [data-template="khaneh"] .member .history p { grid-column:1/-1; }
 }
+/* receipt picker: a drop area with a preview of the chosen image */
+.drop { position: relative; display: grid; place-items: center; gap: 6px; min-height: 140px; padding: 16px; border: 2px dashed color-mix(in srgb, currentColor 28%, transparent); border-radius: 14px; background: color-mix(in srgb, currentColor 4%, transparent); text-align: center; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.drop:hover, .drop:focus-within, .drop[data-over="true"] { border-color: var(--primary, #1f2937); background: color-mix(in srgb, var(--primary, #1f2937) 8%, transparent); }
+.drop input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.drop img { max-width: 100%; max-height: 220px; border-radius: 10px; object-fit: contain; }
+.dropTitle { font-weight: 800; }

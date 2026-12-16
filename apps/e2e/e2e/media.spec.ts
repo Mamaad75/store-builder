@@ -18,16 +18,26 @@ async function openProduct(page: Page, storeId: string, name: string) {
   await page.goto(`/dashboard/stores/${storeId}/products`);
   await productRow(page, name).getByRole("link").first().click();
   await page.waitForURL(/\/products\/[^/]+$/);
-  await waitForHydration(page, "[data-testid=product-image] form");
+  await waitForHydration(page, "[data-testid=product-image] [data-testid=image-dropzone]");
 }
 
+/** Pick a file in the image picker and save it from the editor unchanged (the original bytes are sent). */
 async function upload(page: Page, testId: string, f: ReturnType<typeof file>) {
-  const input = page.locator(`[data-testid=${testId}] input[type=file]`);
-  // React resets the (uncontrolled) form once an action completes; wait for that so the next file is not wiped.
-  await expect(input).toHaveValue("");
-  await expect(page.locator(`[data-testid=${testId}] form`).first().locator("button[type=submit]")).toBeEnabled();
-  await input.setInputFiles(f);
-  await page.locator(`[data-testid=${testId}] form`).first().locator("button[type=submit]").click();
+  const box = page.locator(`[data-testid=${testId}]`);
+  await expect(box.getByRole("button", { name: "انتخاب از دستگاه" })).toBeEnabled();
+  await box.locator("input[type=file]").setInputFiles(f);
+  const editor = page.getByTestId("image-editor");
+  await expect(editor.getByTestId("image-editor-size")).toBeVisible();
+  await editor.getByRole("button", { name: "ذخیرهٔ تصویر" }).click();
+  await expect(editor).toHaveCount(0);
+}
+
+/** The raw upload endpoint, as the picker calls it (same origin, the session cookie of `page`). */
+async function rawUpload(page: Page, storeId: string, productId: string, bytes: Buffer) {
+  const origin = new URL(test.info().project.use.baseURL ?? "http://localhost:3100").origin;
+  return page.request.fetch(`${origin}/api/stores/${storeId}/products/${productId}/image`, {
+    method: "POST", headers: { origin, "content-type": "application/octet-stream" }, data: bytes, failOnStatusCode: false,
+  });
 }
 
 const publicGet = (url: string) => fetch(url); // anonymous: no cookies, no credentials
@@ -89,28 +99,46 @@ test.describe("product images", () => {
     await expect(page.getByText("بدون تصویر")).toBeVisible();
   });
 
-  test("invalid files are rejected on the server with a clear message and leave nothing behind", async ({ page }) => {
+  test("the picker refuses what it cannot use, shrinks a big photo, and the server still rejects bad bytes sent directly", async ({ page }) => {
     await signUpAndIn(page);
     const storeId = await createStoreViaUi(page, "فروشگاه رد فایل", "فروشگاه عمومی");
     await createProductViaUi(page, storeId, { name: "محصول", price: "1000" });
     await openProduct(page, storeId, "محصول");
+    const input = page.locator("[data-testid=product-image] input[type=file]");
 
-    const cases: [string, ReturnType<typeof file>, string][] = [
-      ["SVG renamed to .png", file("evil.png", "image/png", Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>")), "فقط تصویر JPEG، PNG یا WebP مجاز است."],
-      ["text claiming to be an image", file("a.jpg", "image/jpeg", Buffer.from("not an image at all")), "فقط تصویر JPEG، PNG یا WebP مجاز است."],
-      ["GIF", file("a.gif", "image/gif", await sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).gif().toBuffer()), "فقط تصویر JPEG، PNG یا WebP مجاز است."],
-      ["image with a payload appended", file("p.png", "image/png", Buffer.concat([await png(), Buffer.from("<?php echo 1;")])), "فایل تصویر معتبر نیست یا آسیب دیده است."],
-      ["decompression bomb (30 MP)", file("big.png", "image/png", await sharp({ create: { width: 6000, height: 5000, channels: 3, background: "red" } }).png({ compressionLevel: 9 }).toBuffer()), "ابعاد تصویر بیش از حد بزرگ است"],
-      ["file over 5 MB", file("huge.png", "image/png", Buffer.concat([await png(), Buffer.alloc(5.5 * 1024 * 1024)])), "حجم فایل بیش از ۵ مگابایت است."],
+    // in the browser: a GIF and bytes that are not a picture never reach the server
+    await input.setInputFiles(file("a.gif", "image/gif", await sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).gif().toBuffer()));
+    await expect(page.getByRole("alert").filter({ hasText: "فقط تصویر JPEG، PNG یا WebP مجاز است." })).toBeVisible();
+    await input.setInputFiles(file("a.jpg", "image/jpeg", Buffer.from("not an image at all")));
+    await expect(page.getByRole("alert").filter({ hasText: "این فایل تصویر قابل خواندن نیست." })).toBeVisible();
+    await expect(page.getByTestId("image-editor")).toHaveCount(0);
+    expect(await db.media.count({ where: { storeId } })).toBe(0);
+
+    // a file over 5 MB is re-encoded by the editor and goes through
+    await upload(page, "product-image", file("huge.png", "image/png", Buffer.concat([await png(), Buffer.alloc(5.5 * 1024 * 1024)])));
+    await expect(page.getByText("تصویر محصول ذخیره شد.")).toBeVisible();
+    expect(await db.media.count({ where: { storeId } })).toBe(1);
+
+    // the server is the real check: raw bytes sent past the picker are refused and leave nothing behind
+    const product = await db.product.findFirstOrThrow({ where: { storeId } });
+    const cases: [string, Buffer, string][] = [
+      ["SVG renamed to .png", Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"), "unsupported_format"],
+      ["text claiming to be an image", Buffer.from("not an image at all"), "unsupported_format"],
+      ["image with a payload appended", Buffer.concat([await png(), Buffer.from("<?php echo 1;")]), "corrupt"],
+      ["decompression bomb (30 MP)", await sharp({ create: { width: 6000, height: 5000, channels: 3, background: "red" } }).png({ compressionLevel: 9 }).toBuffer(), "too_many_pixels"],
     ];
-    for (const [label, f, message] of cases) {
-      await upload(page, "product-image", f);
-      await expect(page.getByRole("alert").filter({ hasText: message }), label).toBeVisible();
-      expect(await db.media.count({ where: { storeId } }), label).toBe(0);
+    for (const [label, bytes, code] of cases) {
+      const res = await rawUpload(page, storeId, product.id, bytes);
+      expect(res.status(), label).toBeGreaterThanOrEqual(400);
+      expect(await res.text(), label).toContain(code);
+      expect(await db.media.count({ where: { storeId } }), label).toBe(1);
     }
+    const tooBig = await rawUpload(page, storeId, product.id, Buffer.concat([await png(), Buffer.alloc(5.5 * 1024 * 1024)]));
+    expect(tooBig.status()).toBeGreaterThanOrEqual(400);
+    expect(await db.media.count({ where: { storeId } })).toBe(1);
   });
 
-  test("a forged store id in the upload form cannot attach anything to another tenant's product", async ({ page, browser }) => {
+  test("a forged store id in the upload request cannot attach anything to another tenant's product", async ({ page, browser }) => {
     await signUpAndIn(page);
     const victimStore = await createStoreViaUi(page, "فروشگاه قربانی", "فروشگاه عمومی");
     await createProductViaUi(page, victimStore, { name: "محصول قربانی", price: "1000" });
@@ -120,17 +148,9 @@ test.describe("product images", () => {
     const ap = attacker.page;
     const attackerStore = await createStoreViaUi(ap, "فروشگاه مهاجم", "فروشگاه عمومی");
     await createProductViaUi(ap, attackerStore, { name: "محصول مهاجم", price: "1000" });
-    await openProduct(ap, attackerStore, "محصول مهاجم");
-    // forge BOTH hidden ids to point at the victim
-    await ap.evaluate(
-      ([s, p]) => {
-        (document.querySelector("[data-testid=product-image] input[name=storeId]") as HTMLInputElement).value = s!;
-        (document.querySelector("[data-testid=product-image] input[name=productId]") as HTMLInputElement).value = p!;
-      },
-      [victimStore, victimProduct.id],
-    );
-    await upload(ap, "product-image", file("x.png", "image/png", await png()));
-    await expect(ap.getByRole("heading", { name: "صفحه پیدا نشد" })).toBeVisible(); // same 404 as for a missing product
+    // the picker sends only to the store and product the server rendered; forge the request itself
+    const res = await rawUpload(ap, victimStore, victimProduct.id, await png());
+    expect(res.status()).toBe(404); // same 404 as for a missing product
     expect(await db.media.count({ where: { storeId: victimStore } })).toBe(0);
     expect((await db.product.findUniqueOrThrow({ where: { id: victimProduct.id } })).imageId).toBeNull();
     await attacker.context.close();
@@ -142,7 +162,7 @@ test.describe("store logo", () => {
     await signUpAndIn(page);
     const storeId = await createStoreViaUi(page, "فروشگاه لوگو", "فروشگاه عمومی");
     await page.goto(`/dashboard/stores/${storeId}`);
-    await waitForHydration(page, "[data-testid=store-logo] form");
+    await waitForHydration(page, "[data-testid=store-logo] [data-testid=image-dropzone]");
     await upload(page, "store-logo", file("logo.png", "image/png", await png(256, 256)));
     await expect(page.getByText("لوگوی فروشگاه ذخیره شد.")).toBeVisible();
     const store = await db.store.findUniqueOrThrow({ where: { id: storeId }, include: { logo: true } });
