@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_PRICE_TOMAN } from "../../lib/money.js";
 import { planLimitMessage } from "./errors.js";
+import { PLAN_FEATURE_KEYS, RECOMMENDED_PLANS, monthlyEquivalent, periodLabel } from "./billing.js";
 import { FREE_LIMITS, effectiveLimits, REFERRAL_ALPHABET, normalizeReferralCode, nextPeriod, percentOf, planInputSchema, quotePurchase, referralCodeFrom, subscriptionState, walletAdjustSchema } from "./billing.js";
 
 describe("quotePurchase", () => {
@@ -72,7 +73,7 @@ describe("referral codes", () => {
 
 describe("inputs", () => {
   it("plans: whole Toman, a real duration, Persian messages", () => {
-    expect(planInputSchema.parse({ name: " ماهانه ", priceToman: 100_000, durationDays: 30 })).toEqual({ name: "ماهانه", description: "", priceToman: 100_000, durationDays: 30, maxProducts: 500, maxStaff: 20, active: true });
+    expect(planInputSchema.parse({ name: " ماهانه ", priceToman: 100_000, durationDays: 30 })).toEqual({ name: "ماهانه", description: "", priceToman: 100_000, durationDays: 30, maxProducts: 500, maxStaff: 20, active: true, tier: "", tagline: "", features: [], compareAtToman: null, highlight: false, sortOrder: 0 });
     expect(planInputSchema.safeParse({ name: "x", priceToman: 1, durationDays: 30 }).success).toBe(false);
     expect(planInputSchema.safeParse({ name: "پلن", priceToman: -1, durationDays: 30 }).success).toBe(false);
     expect(planInputSchema.safeParse({ name: "پلن", priceToman: 1.5, durationDays: 30 }).success).toBe(false);
@@ -105,5 +106,28 @@ describe("plan limits", () => {
   it("the owner's sentence names the limit and whether a plan would raise it", () => {
     expect(planLimitMessage({ kind: "product", limit: 30, free: true })).toContain("بدون اشتراک فعال");
     expect(planLimitMessage({ kind: "staff", limit: 3, free: false })).toContain("پلن شما");
+  });
+});
+
+describe("plan tiers (sold as one offer in several periods)", () => {
+  const base = { name: "رشد", priceToman: 8_900_000, durationDays: 365 };
+  it("tier, tagline, features (catalog only, in catalog order), a real former price, the popular mark", () => {
+    expect(planInputSchema.parse({ ...base, tier: "growth", tagline: " برای رشد ", features: ["torob_pay", "all_themes", "torob_pay"], compareAtToman: 12_900_000, highlight: true, sortOrder: 20 }))
+      .toMatchObject({ tier: "growth", tagline: "برای رشد", features: ["all_themes", "torob_pay"], compareAtToman: 12_900_000, highlight: true, sortOrder: 20 });
+    for (const bad of [{ tier: "Growth" }, { tier: "g" }, { tier: "growth plan" }, { features: ["teleport"] }, { compareAtToman: 8_900_000 }, { compareAtToman: 1 }, { sortOrder: 1000 }])
+      expect(planInputSchema.safeParse({ ...base, ...bad }).success, JSON.stringify(bad)).toBe(false);
+  });
+  it("period names, the monthly equivalent, and the recommended set (3 tiers x 3 periods, off, cheaper per month when longer)", () => {
+    expect([periodLabel(90), periodLabel(365), periodLabel(45)]).toEqual(["۳ ماهه", "سالانه", "۴۵ روزه"]);
+    expect(monthlyEquivalent(8_900_000, 365)).toBe(732_000);
+    expect(RECOMMENDED_PLANS).toHaveLength(9);
+    for (const p of RECOMMENDED_PLANS) expect(planInputSchema.parse(p)).toEqual(p);
+    expect(RECOMMENDED_PLANS.every((p) => !p.active)).toBe(true);
+    expect(RECOMMENDED_PLANS.filter((p) => p.highlight).map((p) => p.tier)).toEqual(["growth", "growth", "growth"]);
+    for (const tier of ["starter", "growth", "pro"]) {
+      const monthly = RECOMMENDED_PLANS.filter((p) => p.tier === tier).map((p) => monthlyEquivalent(p.priceToman, p.durationDays));
+      expect([...monthly].sort((a, b) => b - a)).toEqual(monthly); // 3 months > 6 months > 12 months per month
+    }
+    expect(RECOMMENDED_PLANS.find((p) => p.tier === "pro")!.features).toEqual(PLAN_FEATURE_KEYS);
   });
 });

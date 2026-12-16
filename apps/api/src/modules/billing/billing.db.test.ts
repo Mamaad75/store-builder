@@ -67,6 +67,21 @@ describe("plans", () => {
     await expect.poll(() => prisma.auditEvent.count({ where: { action: { in: ["platform.plan_created", "platform.plan_updated"] } } })).toBe(3);
   });
 
+  it("tiers: the periods of a tier, its tagline, features, a real former price and the popular mark reach the store's billing page in order", async () => {
+    const s = await staff();
+    const m = await owner();
+    const growthYear = await mkPlan(s, { name: "رشد", priceToman: 8_900_000, durationDays: 365, tier: "growth", tagline: "برای رشد", features: ["torob_pay", "all_themes"], compareAtToman: 12_900_000, highlight: true, sortOrder: 20 });
+    expect(growthYear).toMatchObject({ tier: "growth", tagline: "برای رشد", features: ["all_themes", "torob_pay"], compareAtToman: 12_900_000, highlight: true, sortOrder: 20 });
+    await mkPlan(s, { name: "پایه", priceToman: 3_900_000, durationDays: 365, tier: "starter", sortOrder: 10 });
+    await mkPlan(s, { name: "رشد", priceToman: 2_890_000, durationDays: 90, tier: "growth", sortOrder: 20 });
+    const plans = (await call(m.cookie, "GET", `/stores/${m.storeId}/billing`)).json.plans;
+    expect(plans.map((x: any) => `${x.tier}:${x.durationDays}`)).toEqual(["starter:365", "growth:90", "growth:365"]);
+    // a former price below the price, an unknown feature or a malformed tier: refused
+    for (const bad of [{ compareAtToman: 1 }, { features: ["teleport"] }, { tier: "Growth Plan" }]) {
+      expect((await call(s.cookie, "POST", "/platform/plans", { name: "بد", priceToman: 100, durationDays: 30, ...bad })).status, JSON.stringify(bad)).toBe(400);
+    }
+  });
+
   it("stops at 20 plans, even when created simultaneously", async () => {
     const s = await staff();
     await prisma.plan.createMany({ data: Array.from({ length: 18 }, (_, i) => ({ name: `پلن ${i}`, priceToman: i, durationDays: 30 })) });

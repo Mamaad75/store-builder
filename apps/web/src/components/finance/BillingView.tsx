@@ -13,7 +13,12 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import DataTable, { type DataColumn } from "@/components/ui/DataTable";
 import { useLocalTable } from "@/components/ui/useLocalTable";
-import { quotePurchase } from "@store-builder/shared/modules/billing/billing";
+import { periodLabel, quotePurchase } from "@store-builder/shared/modules/billing/billing";
+import LinearProgress from "@mui/material/LinearProgress";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import PlanCard from "./PlanCard";
+import { color, gradient, radius, shadow } from "@/theme/tokens";
 import { getBilling, payPlan, type StoreBillingDto } from "@/client/api";
 import { goToGateway } from "@/client/shop";
 import { PAYMENT_STATUS_COLORS, PAYMENT_STATUS_LABELS, paymentTitle } from "./paymentLabels";
@@ -39,6 +44,22 @@ export default function BillingView({ storeId }: { storeId: string }) {
       live = false;
     };
   }, [storeId]);
+
+  const [periodChoice, setPeriod] = useState<number | null>(null);
+  const plans = b?.plans ?? [];
+  const periods = [...new Set(plans.map((p) => p.durationDays))].sort((x, y) => x - y);
+  // the period shown first: yearly when offered, else the longest
+  const period = periodChoice !== null && periods.includes(periodChoice) ? periodChoice : periods.includes(365) ? 365 : periods.at(-1) ?? 0;
+  const shown = plans
+    .filter((p) => p.durationDays === period)
+    .map((plan) => {
+      // cheaper per month than the same tier's shortest period
+      const shortest = plan.tier ? plans.filter((x) => x.tier === plan.tier).sort((x, y) => x.durationDays - y.durationDays)[0] : undefined;
+      const saving = shortest && shortest.durationDays < plan.durationDays && shortest.priceToman > 0
+        ? Math.round((1 - plan.priceToman / plan.durationDays / (shortest.priceToman / shortest.durationDays)) * 100) : 0;
+      return { plan, saving: saving >= 5 ? saving : 0 };
+    })
+    .sort((x, y) => x.plan.sortOrder - y.plan.sortOrder || x.plan.priceToman - y.plan.priceToman);
 
   async function pay() {
     if (!choice) return;
@@ -66,10 +87,10 @@ export default function BillingView({ storeId }: { storeId: string }) {
   if (!b) return <Skeleton variant="rounded" height={160} />;
   const s = b.state;
   return (
-    <Stack spacing={3}>
+    <Stack spacing={3.5}>
       <Box>
-        <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>اشتراک</Typography>
-        <Typography variant="body2" color="text.secondary">اشتراک فروشگاه شما و پلن‌های موجود. پلن را همین‌جا می‌خرید یا تمدید می‌کنید؛ اول از اعتبار کیف پول کم می‌شود و بقیه را در درگاه پرداخت می‌کنید.</Typography>
+        <Typography variant="h6" component="h2" sx={{ fontWeight: 800 }}>اشتراک</Typography>
+        <Typography variant="body2" color="text.secondary">اشتراک فروشگاه شما و پلن‌ها. پلن را همین‌جا می‌خرید یا تمدید می‌کنید؛ اول از اعتبار کیف پول کم می‌شود و بقیه را در درگاه پرداخت می‌کنید.</Typography>
       </Box>
 
       {notice && <Alert severity="success" role="status" data-testid="pay-notice" onClose={() => setNotice(null)}>{notice}</Alert>}
@@ -79,50 +100,96 @@ export default function BillingView({ storeId }: { storeId: string }) {
           <Button size="small" sx={{ marginInlineStart: 1 }} onClick={() => load()}>تازه‌سازی</Button>
         </Alert>
       )}
-      <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }} data-testid="subscription-card">
-        {s.kind === "none" && <Typography>هنوز اشتراکی برای این فروشگاه ثبت نشده است.</Typography>}
-        {b.subscription && s.kind !== "none" && (
-          <Stack spacing={1}>
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{b.subscription.planName}</Typography>
-              <Chip size="small" color={s.kind === "active" ? "success" : "default"} variant={s.kind === "active" ? "filled" : "outlined"} label={s.kind === "active" ? `فعال · ${fa(s.daysLeft)} روز مانده` : "منقضی شده"} />
-            </Stack>
-            <Typography variant="body2" color="text.secondary">از {day(b.subscription.startsAt)} تا {day(b.subscription.endsAt)}</Typography>
-          </Stack>
-        )}
-        {b.referralDiscountPercent > 0 && (
-          <Alert severity="success" sx={{ mt: 2 }} data-testid="invite-discount">
-            شما با کد معرف دعوت شده‌اید: اولین خرید اشتراک شما {fa(b.referralDiscountPercent)}٪ تخفیف دارد (خودکار اعمال می‌شود).
-          </Alert>
-        )}
-      </Paper>
 
-      <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }} data-testid="limits-card" component="section" aria-labelledby="limits-h">
-        <Typography id="limits-h" variant="subtitle1" component="h3" sx={{ fontWeight: 700, mb: 0.5 }}>سقف‌های فروشگاه شما</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          {b.free ? "اشتراک فعالی ندارید؛ سقف‌های رایگان اعمال می‌شود. کالاها و همکاران موجود حذف نمی‌شوند، فقط افزودن تازه از سقف می‌گذرد." : "سقف‌های پلن فعلی شما."}
-        </Typography>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 1, sm: 4 }}>
-          <Typography>محصولات: <strong>{fa(b.usage.products)}</strong> از {fa(b.limits.maxProducts)}</Typography>
-          <Typography>همکاران و دعوت‌ها: <strong>{fa(b.usage.staff)}</strong> از {fa(b.limits.maxStaff)}</Typography>
-        </Stack>
-      </Paper>
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1.25fr) minmax(0, 1fr)" } }}>
+        <Box
+          data-testid="subscription-card"
+          sx={{ position: "relative", overflow: "hidden", p: { xs: 2.5, md: 3 }, borderRadius: `${radius.lg}px`, background: s.kind === "active" ? gradient.brandDeep : color.surfaceInverse, color: color.textInverse, boxShadow: shadow.md }}
+        >
+          <Typography variant="body2" sx={{ color: color.textInverseMuted }}>اشتراک فعلی</Typography>
+          {s.kind === "none" || !b.subscription ? (
+            <>
+              <Typography sx={{ fontSize: 24, fontWeight: 900, my: 0.5 }}>نسخهٔ رایگان</Typography>
+              <Typography variant="body2" sx={{ color: color.textInverseMuted }}>هنوز اشتراکی برای این فروشگاه ثبت نشده است. با خرید یکی از پلن‌های زیر، سقف محصولات و همکاران بالا می‌رود.</Typography>
+            </>
+          ) : (
+            <>
+              <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", flexWrap: "wrap", my: 0.5 }}>
+                <Typography sx={{ fontSize: 24, fontWeight: 900 }}>{b.subscription.planName}</Typography>
+                <Chip size="small" label={s.kind === "active" ? `فعال · ${fa(s.daysLeft)} روز مانده` : "منقضی شده"} sx={{ bgcolor: s.kind === "active" ? color.successSoft : color.errorSoft, color: s.kind === "active" ? color.success : color.error, fontWeight: 700 }} />
+              </Stack>
+              <Typography variant="body2" sx={{ color: color.textInverseMuted }}>از {day(b.subscription.startsAt)} تا {day(b.subscription.endsAt)}</Typography>
+              {s.kind === "active" && (() => {
+                const total = Math.max(1, (new Date(b.subscription.endsAt).getTime() - new Date(b.subscription.startsAt).getTime()) / 86_400_000);
+                const left = Math.min(100, Math.max(0, (s.daysLeft / total) * 100));
+                return (
+                  <Box sx={{ mt: 2 }}>
+                    <LinearProgress variant="determinate" value={left} aria-label="زمان باقی‌ماندهٔ اشتراک" sx={{ height: 8, borderRadius: 4, bgcolor: "rgba(255,255,255,.2)", "& .MuiLinearProgress-bar": { bgcolor: color.onPrimary } }} />
+                    <Typography variant="caption" sx={{ color: color.textInverseMuted }}>{s.daysLeft <= 14 ? "کمتر از دو هفته مانده؛ برای بی‌وقفه ماندن فروشگاه تمدید کنید." : "اشتراک شما برقرار است."}</Typography>
+                  </Box>
+                );
+              })()}
+            </>
+          )}
+          {b.referralDiscountPercent > 0 && (
+            <Alert severity="success" sx={{ mt: 2 }} data-testid="invite-discount">
+              شما با کد معرف دعوت شده‌اید: اولین خرید اشتراک شما {fa(b.referralDiscountPercent)}٪ تخفیف دارد (خودکار اعمال می‌شود).
+            </Alert>
+          )}
+        </Box>
+
+        <Box data-testid="limits-card" component="section" aria-labelledby="limits-h" sx={{ p: { xs: 2.5, md: 3 }, borderRadius: `${radius.lg}px`, bgcolor: color.surface, border: `1px solid ${color.border}`, boxShadow: shadow.sm }}>
+          <Typography id="limits-h" component="h3" sx={{ fontWeight: 800, mb: 0.5 }}>سقف‌های فروشگاه شما</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {b.free ? "اشتراک فعالی ندارید؛ سقف‌های رایگان اعمال می‌شود. کالاها و همکاران موجود حذف نمی‌شوند، فقط افزودن تازه از سقف می‌گذرد." : "سقف‌های پلن فعلی شما."}
+          </Typography>
+          <Stack spacing={2}>
+            <Usage label="محصولات" used={b.usage.products} limit={b.limits.maxProducts} />
+            <Usage label="همکاران و دعوت‌ها" used={b.usage.staff} limit={b.limits.maxStaff} />
+          </Stack>
+        </Box>
+      </Box>
 
       <Box component="section" aria-labelledby="plans-h">
-        <Typography id="plans-h" variant="subtitle1" component="h3" sx={{ fontWeight: 700, mb: 1 }}>پلن‌های موجود</Typography>
+        <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ alignItems: { md: "flex-end" }, justifyContent: "space-between", mb: 2.5 }}>
+          <Box>
+            <Typography id="plans-h" component="h3" sx={{ fontWeight: 900, fontSize: { xs: 20, md: 24 } }}>پلن مناسب فروشگاهتان را انتخاب کنید</Typography>
+            <Typography variant="body2" color="text.secondary">هر وقت خواستید می‌توانید پلن را تمدید یا عوض کنید؛ دوره‌های بلندتر ماهانه ارزان‌ترند.</Typography>
+          </Box>
+          {periods.length > 1 && (
+            <ToggleButtonGroup exclusive value={period} onChange={(_e, v) => v && setPeriod(v)} aria-label="دورهٔ اشتراک" size="small" color="primary" sx={{ bgcolor: color.surface, borderRadius: `${radius.pill}px`, p: 0.5, boxShadow: shadow.sm, "& .MuiToggleButton-root": { border: 0, borderRadius: `${radius.pill}px !important`, px: 2, fontWeight: 700 } }}>
+              {periods.map((d) => <ToggleButton key={d} value={d}>{periodLabel(d)}</ToggleButton>)}
+            </ToggleButtonGroup>
+          )}
+        </Stack>
         {b.plans.length === 0 && <Typography color="text.secondary">فعلاً پلنی برای فروش تعریف نشده است.</Typography>}
-        <Box component="ul" aria-label="پلن‌ها" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "repeat(auto-fill, minmax(260px, 1fr))" } }}>
-          {b.plans.map((p) => (
-            <Paper key={p.id} component="li" variant="outlined" data-testid="plan-card" sx={{ p: 2 }}>
-              <Typography sx={{ fontWeight: 700 }}>{p.name}</Typography>
-              <Typography variant="h6" component="p">{p.priceToman === 0 ? "رایگان" : toman(p.priceToman)}</Typography>
-              <Typography variant="body2" color="text.secondary">برای {fa(p.durationDays)} روز · تا {fa(p.maxProducts)} محصول · {fa(p.maxStaff)} همکار</Typography>
-              {p.description && <Typography variant="body2" sx={{ mt: 1, overflowWrap: "anywhere" }}>{p.description}</Typography>}
-              <Button variant={choice?.planId === p.id ? "contained" : "outlined"} sx={{ mt: 1.5 }} onClick={() => { setChoice({ planId: p.id, useWallet: b.walletToman > 0 }); setPayError(null); setNotice(null); }} aria-label={`خرید پلن ${p.name}`} aria-pressed={choice?.planId === p.id}>
-                {s.kind === "active" ? "تمدید یا تغییر" : "خرید"}
-              </Button>
-            </Paper>
-          ))}
+        <Box component="ul" aria-label="پلن‌ها" sx={{ listStyle: "none", m: 0, p: 0, pt: 1, display: "grid", gap: 2.5, alignItems: "start", gridTemplateColumns: { xs: "1fr", md: `repeat(${Math.min(3, Math.max(1, shown.length))}, minmax(0, 1fr))` } }}>
+          {shown.map(({ plan: p, saving }, i) => {
+            // the next-cheaper card shown, when this plan has all of its features: list only what this one adds
+            const prev = i > 0 ? shown[i - 1]!.plan : null;
+            const includes = prev && prev.features.length >= 3 && prev.features.every((f) => p.features.includes(f)) ? { name: prev.name, features: prev.features } : undefined;
+            return (
+            <PlanCard
+              key={p.id}
+              plan={p}
+              includes={includes}
+              savingPercent={saving}
+              current={s.kind === "active" && b.subscription?.planName === p.name}
+              action={
+                <Button
+                  variant={p.highlight || choice?.planId === p.id ? "contained" : "outlined"}
+                  size="large"
+                  fullWidth
+                  onClick={() => { setChoice({ planId: p.id, useWallet: b.walletToman > 0 }); setPayError(null); setNotice(null); }}
+                  aria-label={`خرید پلن ${p.name}`}
+                  aria-pressed={choice?.planId === p.id}
+                >
+                  {s.kind === "active" ? (b.subscription?.planName === p.name ? "تمدید" : "تغییر به این پلن") : "خرید"}
+                </Button>
+              }
+            />
+            );
+          })}
         </Box>
         {choice && (() => {
           const plan = b.plans.find((x) => x.id === choice.planId);
@@ -130,13 +197,13 @@ export default function BillingView({ storeId }: { storeId: string }) {
           const q = quotePurchase({ price: plan.priceToman, invited: b.referralDiscountPercent > 0, walletBalance: b.walletToman, useWallet: choice.useWallet });
           const blocked = q.cash > 0 && !b.gatewayReady;
           return (
-            <Paper variant="outlined" sx={{ p: 2, mt: 1.5 }} component="section" aria-labelledby="checkout-h" data-testid="plan-checkout">
-              <Typography id="checkout-h" variant="subtitle1" component="h4" sx={{ fontWeight: 700, mb: 1 }}>پرداخت پلن «{plan.name}»</Typography>
-              <Stack spacing={0.5} sx={{ mb: 1 }}>
-                <Typography variant="body2">قیمت: {toman(q.price)}</Typography>
-                {q.discount > 0 && <Typography variant="body2">تخفیف دعوت ({fa(b.referralDiscountPercent)}٪): {toman(q.discount)}</Typography>}
-                {q.walletUsed > 0 && <Typography variant="body2">از کیف پول: {toman(q.walletUsed)}</Typography>}
-                <Typography sx={{ fontWeight: 700 }} data-testid="checkout-cash">{q.cash > 0 ? `پرداخت از درگاه: ${toman(q.cash)}` : "پرداخت کامل از کیف پول"}</Typography>
+            <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, mt: 2.5, borderRadius: `${radius.lg}px`, borderColor: color.primaryBorder, bgcolor: color.primarySoft }} component="section" aria-labelledby="checkout-h" data-testid="plan-checkout">
+              <Typography id="checkout-h" component="h4" sx={{ fontWeight: 800, mb: 1.5 }}>پرداخت پلن «{plan.name}» ({periodLabel(plan.durationDays)})</Typography>
+              <Stack spacing={0.75} sx={{ mb: 1.5, maxWidth: 420 }}>
+                <Row label="قیمت" value={toman(q.price)} />
+                {q.discount > 0 && <Row label={`تخفیف دعوت (${fa(b.referralDiscountPercent)}٪)`} value={`− ${toman(q.discount)}`} />}
+                {q.walletUsed > 0 && <Row label="از کیف پول" value={`− ${toman(q.walletUsed)}`} />}
+                <Typography sx={{ fontWeight: 800, pt: 0.75, borderTop: `1px dashed ${color.borderStrong}` }} data-testid="checkout-cash">{q.cash > 0 ? `پرداخت از درگاه: ${toman(q.cash)}` : "پرداخت کامل از کیف پول"}</Typography>
               </Stack>
               {b.walletToman > 0 && (
                 <FormControlLabel control={<Checkbox checked={choice.useWallet} onChange={(e) => setChoice({ ...choice, useWallet: e.target.checked })} />} label={`استفاده از اعتبار کیف پول (موجودی ${toman(b.walletToman)})`} />
@@ -144,13 +211,13 @@ export default function BillingView({ storeId }: { storeId: string }) {
               {blocked && <Alert severity="info" sx={{ my: 1 }}>پرداخت آنلاین فعلاً در دسترس نیست. با اعتبار کیف پول می‌توانید بخرید یا با پشتیبانی تماس بگیرید.</Alert>}
               {payError && <Alert severity="error" role="alert" sx={{ my: 1 }}>{payError}</Alert>}
               <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-                <Button variant="contained" onClick={pay} disabled={busy || blocked || !!b.openPayment}>{q.cash > 0 ? "رفتن به درگاه پرداخت" : "فعال‌سازی اشتراک"}</Button>
+                <Button variant="contained" size="large" onClick={pay} disabled={busy || blocked || !!b.openPayment}>{q.cash > 0 ? "رفتن به درگاه پرداخت" : "فعال‌سازی اشتراک"}</Button>
                 <Button onClick={() => setChoice(null)} disabled={busy}>انصراف</Button>
               </Stack>
             </Paper>
           );
         })()}
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
           برای شارژ کیف پول به صفحهٔ <TextLink href={`/dashboard/stores/${storeId}/wallet`} underline="always">کیف پول</TextLink> بروید. اگر در پرداخت مشکلی داشتید از <TextLink href={`/dashboard/stores/${storeId}/tickets`} underline="always">درخواست پشتیبانی</TextLink> کمک بگیرید.
         </Typography>
       </Box>
@@ -166,6 +233,29 @@ export default function BillingView({ storeId }: { storeId: string }) {
         <Typography id="purchases-h" variant="subtitle1" component="h3" sx={{ fontWeight: 700, mb: 1 }}>خریدهای ثبت‌شده</Typography>
         <PurchasesTable purchases={b.purchases} />
       </Box>
+    </Stack>
+  );
+}
+
+function Usage({ label, used, limit }: { label: string; used: number; limit: number }) {
+  const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 100;
+  const near = pct >= 85;
+  return (
+    <Box>
+      <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.5 }}>
+        <Typography variant="body2">{label}</Typography>
+        <Typography variant="body2"><strong>{fa(used)}</strong> از {fa(limit)}</Typography>
+      </Stack>
+      <LinearProgress variant="determinate" value={pct} color={near ? "warning" : "primary"} aria-label={`${label}: ${fa(used)} از ${fa(limit)}`} sx={{ height: 8, borderRadius: 4 }} />
+    </Box>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+      <Typography variant="body2">{label}</Typography>
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>{value}</Typography>
     </Stack>
   );
 }

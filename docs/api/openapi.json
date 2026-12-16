@@ -2521,6 +2521,58 @@
                           },
                           "active": {
                             "type": "boolean"
+                          },
+                          "tier": {
+                            "type": "string",
+                            "description": "plans with the same tier are one offer in several periods; empty = a plan of its own"
+                          },
+                          "tagline": {
+                            "type": "string"
+                          },
+                          "features": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "all_themes",
+                                "online_payment",
+                                "card_transfer",
+                                "discount_codes",
+                                "torob_channel",
+                                "excel_import",
+                                "custom_domain",
+                                "torob_pay",
+                                "order_sms",
+                                "customer_otp",
+                                "blog",
+                                "reviews",
+                                "linked_pricing",
+                                "priority_support"
+                              ]
+                            },
+                            "description": "keys of PLAN_FEATURES: what the plan's card lists"
+                          },
+                          "compareAtToman": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "a real former price, shown struck through"
+                          },
+                          "highlight": {
+                            "type": "boolean",
+                            "description": "shown as the most popular"
+                          },
+                          "sortOrder": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -2531,7 +2583,13 @@
                           "durationDays",
                           "maxProducts",
                           "maxStaff",
-                          "active"
+                          "active",
+                          "tier",
+                          "tagline",
+                          "features",
+                          "compareAtToman",
+                          "highlight",
+                          "sortOrder"
                         ],
                         "additionalProperties": false
                       }
@@ -29304,6 +29362,58 @@
                       },
                       "active": {
                         "type": "boolean"
+                      },
+                      "tier": {
+                        "type": "string",
+                        "description": "plans with the same tier are one offer in several periods; empty = a plan of its own"
+                      },
+                      "tagline": {
+                        "type": "string"
+                      },
+                      "features": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "all_themes",
+                            "online_payment",
+                            "card_transfer",
+                            "discount_codes",
+                            "torob_channel",
+                            "excel_import",
+                            "custom_domain",
+                            "torob_pay",
+                            "order_sms",
+                            "customer_otp",
+                            "blog",
+                            "reviews",
+                            "linked_pricing",
+                            "priority_support"
+                          ]
+                        },
+                        "description": "keys of PLAN_FEATURES: what the plan's card lists"
+                      },
+                      "compareAtToman": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "a real former price, shown struck through"
+                      },
+                      "highlight": {
+                        "type": "boolean",
+                        "description": "shown as the most popular"
+                      },
+                      "sortOrder": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
@@ -29314,7 +29424,13 @@
                       "durationDays",
                       "maxProducts",
                       "maxStaff",
-                      "active"
+                      "active",
+                      "tier",
+                      "tagline",
+                      "features",
+                      "compareAtToman",
+                      "highlight",
+                      "sortOrder"
                     ],
                     "additionalProperties": false
                   }
@@ -29454,6 +29570,60 @@
                   "active": {
                     "default": true,
                     "type": "boolean"
+                  },
+                  "tier": {
+                    "default": "",
+                    "type": "string"
+                  },
+                  "tagline": {
+                    "type": "string"
+                  },
+                  "features": {
+                    "default": [],
+                    "maxItems": 14,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "all_themes",
+                        "online_payment",
+                        "card_transfer",
+                        "discount_codes",
+                        "torob_channel",
+                        "excel_import",
+                        "custom_domain",
+                        "torob_pay",
+                        "order_sms",
+                        "customer_otp",
+                        "blog",
+                        "reviews",
+                        "linked_pricing",
+                        "priority_support"
+                      ]
+                    }
+                  },
+                  "compareAtToman": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "highlight": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "sortOrder": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 999
                   }
                 },
                 "required": [
@@ -29505,6 +29675,58 @@
                     },
                     "active": {
                       "type": "boolean"
+                    },
+                    "tier": {
+                      "type": "string",
+                      "description": "plans with the same tier are one offer in several periods; empty = a plan of its own"
+                    },
+                    "tagline": {
+                      "type": "string"
+                    },
+                    "features": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "all_themes",
+                          "online_payment",
+                          "card_transfer",
+                          "discount_codes",
+                          "torob_channel",
+                          "excel_import",
+                          "custom_domain",
+                          "torob_pay",
+                          "order_sms",
+                          "customer_otp",
+                          "blog",
+                          "reviews",
+                          "linked_pricing",
+                          "priority_support"
+                        ]
+                      },
+                      "description": "keys of PLAN_FEATURES: what the plan's card lists"
+                    },
+                    "compareAtToman": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "a real former price, shown struck through"
+                    },
+                    "highlight": {
+                      "type": "boolean",
+                      "description": "shown as the most popular"
+                    },
+                    "sortOrder": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -29515,7 +29737,13 @@
                     "durationDays",
                     "maxProducts",
                     "maxStaff",
-                    "active"
+                    "active",
+                    "tier",
+                    "tagline",
+                    "features",
+                    "compareAtToman",
+                    "highlight",
+                    "sortOrder"
                   ],
                   "additionalProperties": false
                 }
@@ -29666,6 +29894,60 @@
                   "active": {
                     "default": true,
                     "type": "boolean"
+                  },
+                  "tier": {
+                    "default": "",
+                    "type": "string"
+                  },
+                  "tagline": {
+                    "type": "string"
+                  },
+                  "features": {
+                    "default": [],
+                    "maxItems": 14,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "all_themes",
+                        "online_payment",
+                        "card_transfer",
+                        "discount_codes",
+                        "torob_channel",
+                        "excel_import",
+                        "custom_domain",
+                        "torob_pay",
+                        "order_sms",
+                        "customer_otp",
+                        "blog",
+                        "reviews",
+                        "linked_pricing",
+                        "priority_support"
+                      ]
+                    }
+                  },
+                  "compareAtToman": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "highlight": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "sortOrder": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 999
                   }
                 },
                 "required": [
@@ -29717,6 +29999,58 @@
                     },
                     "active": {
                       "type": "boolean"
+                    },
+                    "tier": {
+                      "type": "string",
+                      "description": "plans with the same tier are one offer in several periods; empty = a plan of its own"
+                    },
+                    "tagline": {
+                      "type": "string"
+                    },
+                    "features": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "all_themes",
+                          "online_payment",
+                          "card_transfer",
+                          "discount_codes",
+                          "torob_channel",
+                          "excel_import",
+                          "custom_domain",
+                          "torob_pay",
+                          "order_sms",
+                          "customer_otp",
+                          "blog",
+                          "reviews",
+                          "linked_pricing",
+                          "priority_support"
+                        ]
+                      },
+                      "description": "keys of PLAN_FEATURES: what the plan's card lists"
+                    },
+                    "compareAtToman": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "a real former price, shown struck through"
+                    },
+                    "highlight": {
+                      "type": "boolean",
+                      "description": "shown as the most popular"
+                    },
+                    "sortOrder": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -29727,7 +30061,13 @@
                     "durationDays",
                     "maxProducts",
                     "maxStaff",
-                    "active"
+                    "active",
+                    "tier",
+                    "tagline",
+                    "features",
+                    "compareAtToman",
+                    "highlight",
+                    "sortOrder"
                   ],
                   "additionalProperties": false
                 }
@@ -32626,6 +32966,58 @@
                           },
                           "active": {
                             "type": "boolean"
+                          },
+                          "tier": {
+                            "type": "string",
+                            "description": "plans with the same tier are one offer in several periods; empty = a plan of its own"
+                          },
+                          "tagline": {
+                            "type": "string"
+                          },
+                          "features": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "all_themes",
+                                "online_payment",
+                                "card_transfer",
+                                "discount_codes",
+                                "torob_channel",
+                                "excel_import",
+                                "custom_domain",
+                                "torob_pay",
+                                "order_sms",
+                                "customer_otp",
+                                "blog",
+                                "reviews",
+                                "linked_pricing",
+                                "priority_support"
+                              ]
+                            },
+                            "description": "keys of PLAN_FEATURES: what the plan's card lists"
+                          },
+                          "compareAtToman": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "a real former price, shown struck through"
+                          },
+                          "highlight": {
+                            "type": "boolean",
+                            "description": "shown as the most popular"
+                          },
+                          "sortOrder": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -32636,7 +33028,13 @@
                           "durationDays",
                           "maxProducts",
                           "maxStaff",
-                          "active"
+                          "active",
+                          "tier",
+                          "tagline",
+                          "features",
+                          "compareAtToman",
+                          "highlight",
+                          "sortOrder"
                         ],
                         "additionalProperties": false
                       }

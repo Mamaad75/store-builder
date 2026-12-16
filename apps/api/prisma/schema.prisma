@@ -1329,17 +1329,27 @@ model BlogPost {
 
 /// A subscription plan the platform sells (created by the super admin). Never deleted: `active = false` stops new purchases only.
 model Plan {
-  id           String   @id @default(cuid())
-  name         String   @db.VarChar(60)
-  description  String   @default("") @db.VarChar(300)
-  priceToman   Int
-  durationDays Int
+  id             String   @id @default(cuid())
+  name           String   @db.VarChar(60)
+  description    String   @default("") @db.VarChar(300)
+  priceToman     Int
+  durationDays   Int
   /// What the plan allows while its period runs: products in the store, and staff (members plus pending invitations).
-  maxProducts  Int      @default(500)
-  maxStaff     Int      @default(20)
-  active       Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  maxProducts    Int      @default(500)
+  maxStaff       Int      @default(20)
+  active         Boolean  @default(true)
+  /// Plans with the same tier are one offer in several periods (shown as one card with a period switch); "" = a plan of its own.
+  tier           String   @default("") @db.VarChar(30)
+  tagline        String   @default("") @db.VarChar(120)
+  /// Keys of PLAN_FEATURES (packages/shared billing.ts): what the plan's card lists.
+  features       String[] @default([])
+  /// A real former price, shown struck through (CHECK: above priceToman).
+  compareAtToman Int?
+  /// Shown as «محبوب‌ترین».
+  highlight      Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   subscriptions StoreSubscription[]
   purchases     SubscriptionPurchase[]

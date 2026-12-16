@@ -1,4 +1,4 @@
-import { MAX_PLANS, MAX_WALLET_TOMAN, nextPeriod, quotePurchase, type PlanInput, type WalletEntryKind } from "@store-builder/shared/modules/billing/billing";
+import { MAX_PLANS, MAX_WALLET_TOMAN, PLAN_FEATURES, nextPeriod, quotePurchase, type PlanFeature, type PlanInput, type WalletEntryKind } from "@store-builder/shared/modules/billing/billing";
 import { db } from "../../../lib/db.js";
 import { storeLimits } from "./limits.js";
 import type { RedeemRefusal } from "../domain/billing.js";
@@ -10,7 +10,10 @@ const TX = { timeout: 15_000, maxWait: 10_000 } as const;
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 const prismaCode = (e: unknown) => (typeof e === "object" && e !== null ? (e as { code?: unknown }).code : undefined);
 
-const plan = (p: { id: string; name: string; description: string; priceToman: number; durationDays: number; maxProducts: number; maxStaff: number; active: boolean; createdAt: Date }): PlanRow => ({ id: p.id, name: p.name, description: p.description, priceToman: p.priceToman, durationDays: p.durationDays, maxProducts: p.maxProducts, maxStaff: p.maxStaff, active: p.active, createdAt: p.createdAt });
+const plan = (p: { id: string; name: string; description: string; priceToman: number; durationDays: number; maxProducts: number; maxStaff: number; active: boolean; createdAt: Date; tier: string; tagline: string; features: string[]; compareAtToman: number | null; highlight: boolean; sortOrder: number }): PlanRow => ({
+  id: p.id, name: p.name, description: p.description, priceToman: p.priceToman, durationDays: p.durationDays, maxProducts: p.maxProducts, maxStaff: p.maxStaff, active: p.active, createdAt: p.createdAt,
+  tier: p.tier, tagline: p.tagline, features: p.features.filter((f): f is PlanFeature => f in PLAN_FEATURES), compareAtToman: p.compareAtToman, highlight: p.highlight, sortOrder: p.sortOrder,
+});
 const purchase = (p: PurchaseRow & Record<string, unknown>): PurchaseRow => ({ id: p.id, planName: p.planName, priceToman: p.priceToman, discountToman: p.discountToman, walletUsedToman: p.walletUsedToman, cashToman: p.cashToman, periodStart: p.periodStart, periodEnd: p.periodEnd, note: p.note, createdAt: p.createdAt });
 const referral = (r: { id: string; status: "PENDING" | "REWARDED"; rewardToman: number; createdAt: Date; rewardedAt: Date | null }): ReferralRow => ({ id: r.id, status: r.status, rewardToman: r.rewardToman, createdAt: r.createdAt, rewardedAt: r.rewardedAt });
 
@@ -89,7 +92,7 @@ export class PrismaBillingRepository implements BillingRepository {
   constructor(private readonly newCode: () => string) {}
 
   async plans(activeOnly: boolean) {
-    return (await db.plan.findMany({ where: activeOnly ? { active: true } : {}, orderBy: [{ priceToman: "asc" }, { createdAt: "asc" }] })).map(plan);
+    return (await db.plan.findMany({ where: activeOnly ? { active: true } : {}, orderBy: [{ sortOrder: "asc" }, { priceToman: "asc" }, { createdAt: "asc" }] })).map(plan);
   }
 
   createPlan(input: PlanInput, now: Date, a: PlatformAudit): Promise<PlanRow | "limit"> {

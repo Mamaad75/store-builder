@@ -8,6 +8,7 @@ import { aiSettingsSchema, paymentSettingsSchema, pilotSettingsSchema, ratesSett
 import type { StorefrontData } from "../templates/storefront-data.js";
 import { RATE_CODES, RATE_FETCH_FAILURES } from "../modules/pricing/pricing.js";
 import { TOROBPAY_TEST_RESULTS } from "../modules/orders/orders.js";
+import { PLAN_FEATURE_KEYS, type PlanFeature } from "../modules/billing/billing.js";
 
 /**
  * Response schemas of the API contract (phase 2.5). They DESCRIBE the JSON the API already returns: each one is pinned to its wire type
@@ -540,7 +541,15 @@ export const storeReviewDto = publicReviewDto.extend({ productId: z.string(), pr
 export const blogPostSummaryDto = z.object({ id: z.string(), title: z.string(), slug: z.string(), excerpt: z.string(), status: z.enum(["DRAFT", "PUBLISHED"]), publishedAt: iso.nullable(), createdAt: iso, updatedAt: iso });
 export const blogPostDto = blogPostSummaryDto.extend({ body: z.string() });
 
-export const planDto = z.object({ id: z.string(), name: z.string(), description: z.string(), priceToman: z.number().int(), durationDays: z.number().int(), maxProducts: z.number().int(), maxStaff: z.number().int(), active: z.boolean() });
+export const planDto = z.object({
+  id: z.string(), name: z.string(), description: z.string(), priceToman: z.number().int(), durationDays: z.number().int(), maxProducts: z.number().int(), maxStaff: z.number().int(), active: z.boolean(),
+  tier: z.string().describe("plans with the same tier are one offer in several periods; empty = a plan of its own"),
+  tagline: z.string(),
+  features: z.array(z.enum(PLAN_FEATURE_KEYS as [PlanFeature, ...PlanFeature[]])).describe("keys of PLAN_FEATURES: what the plan's card lists"),
+  compareAtToman: z.number().int().nullable().describe("a real former price, shown struck through"),
+  highlight: z.boolean().describe("shown as the most popular"),
+  sortOrder: z.number().int(),
+});
 export const subscriptionDto = z.object({ planName: z.string(), startsAt: iso, endsAt: iso });
 export const subscriptionStateDto = z.discriminatedUnion("kind", [z.object({ kind: z.literal("none") }), z.object({ kind: z.literal("active"), daysLeft: z.number().int() }), z.object({ kind: z.literal("expired") })]);
 export const subscriptionPurchaseDto = z.object({ id: z.string(), planName: z.string(), priceToman: z.number().int(), discountToman: z.number().int(), walletUsedToman: z.number().int(), cashToman: z.number().int(), periodStart: iso, periodEnd: iso, note: z.string(), createdAt: iso });

@@ -43,7 +43,7 @@ describe("StoreBillingService", () => {
 describe("StaffBillingService", () => {
   it("validates plans first and audits with the staff member", async () => {
     let audit: unknown;
-    const svc = new StaffBillingService(repo({ createPlan: async (_i, _n, a) => ((audit = a), { id: "p1", name: "ماهانه", description: "", priceToman: 1, durationDays: 30, maxProducts: 500, maxStaff: 20, active: true, createdAt: NOW }) }), () => NOW);
+    const svc = new StaffBillingService(repo({ createPlan: async (_i, _n, a) => ((audit = a), { id: "p1", name: "ماهانه", description: "", priceToman: 1, durationDays: 30, maxProducts: 500, maxStaff: 20, active: true, createdAt: NOW, tier: "", tagline: "", features: [], compareAtToman: null, highlight: false, sortOrder: 0 }) }), () => NOW);
     await expect(svc.createPlan("staff1", { name: "x", priceToman: 1, durationDays: 30 })).rejects.toBeInstanceOf(ValidationError);
     expect(audit).toBeUndefined();
     await svc.createPlan("staff1", { name: "ماهانه", priceToman: 100_000, durationDays: 30 });

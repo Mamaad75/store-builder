@@ -1,4 +1,4 @@
-import type { PlanInput, PurchaseQuote, WalletEntryKind } from "@store-builder/shared/modules/billing/billing";
+import type { PlanFeature, PlanInput, PurchaseQuote, WalletEntryKind } from "@store-builder/shared/modules/billing/billing";
 import type { RedeemRefusal } from "../domain/billing.js";
 
 export interface PlanRow {
@@ -11,6 +11,12 @@ export interface PlanRow {
   maxStaff: number;
   active: boolean;
   createdAt: Date;
+  tier: string;
+  tagline: string;
+  features: PlanFeature[];
+  compareAtToman: number | null;
+  highlight: boolean;
+  sortOrder: number;
 }
 export interface SubscriptionRow {
   planId: string;
