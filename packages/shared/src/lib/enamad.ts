@@ -35,6 +35,25 @@ export function parseEnamad(input: string): Enamad | null {
   return two ? enamadSchema.parse({ id: two[1], code: two[2] }) : null;
 }
 
+/**
+ * eNamad's domain-ownership check: eNamad shows a meta tag (<meta name="enamad" content="…">) to put on the site's home page. We keep only its
+ * content value and render the tag ourselves, so nothing the merchant types becomes markup.
+ */
+export const ENAMAD_VERIFY_RE = /^[A-Za-z0-9_-]{4,64}$/;
+export const enamadVerifySchema = z.string().regex(ENAMAD_VERIFY_RE, "کد تأیید اینماد باید ۴ تا ۶۴ حرف انگلیسی یا عدد باشد");
+
+/** What a merchant pasted (the whole meta tag, or just its value) -> the value, or null. A tag must be the enamad one. */
+export function parseEnamadVerify(input: string): string | null {
+  const text = ascii(input).trim();
+  if (!text) return null;
+  if (text.includes("<") || /content\s*=/i.test(text)) {
+    if (!/name\s*=\s*["']?enamad["']?/i.test(text)) return null;
+    const m = /content\s*=\s*["']?([A-Za-z0-9_-]{4,64})["']?/i.exec(text);
+    return m ? m[1]! : null;
+  }
+  return ENAMAD_VERIFY_RE.test(text) ? text : null;
+}
+
 /** The link (the seal's verification page) and the image address for a validated pair. */
 export function enamadLinks(e: Enamad): { href: string; src: string } {
   const q = `id=${e.id}&Code=${e.code}`;

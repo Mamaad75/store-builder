@@ -5,7 +5,7 @@ import { UNAVAILABLE_ERROR } from "@/app/actions-auth";
 import { ConflictError, DRAFT_BUSY_MESSAGE, DraftBusyError, NotFoundError, PlatformStoreLimitError, StoreLimitError, ValidationError } from "@store-builder/shared/modules/stores/errors";
 import { ThemeSwitchBlockedError } from "@store-builder/shared/modules/stores/theme-switch-types";
 import { appearanceUrl } from "@store-builder/shared/modules/pages/urls";
-import { parseEnamad } from "@store-builder/shared/lib/enamad";
+import { parseEnamad, parseEnamadVerify } from "@store-builder/shared/lib/enamad";
 
 /**
  * Browser-side form handlers of the store screens (ADR 0001: no Server Actions). Pattern for every handler: (1) identity is the session
@@ -60,6 +60,12 @@ export async function updateStoreAction(_prev: StoreFormState, fd: FormData): Pr
   if (enamadText !== "" && !enamad) {
     return { error: "لطفاً اطلاعات واردشده را بررسی کنید.", fieldErrors: { enamad: ["کد اینماد شناسایی نشد. کدی را که از پنل اینماد گرفته‌اید کامل بچسبانید، یا شناسه و کد را با یک فاصله بنویسید."] } };
   }
+  // eNamad's domain-ownership meta tag: only its content value is kept (empty removes it).
+  const verifyText = str(fd, "enamadVerify").trim();
+  const enamadVerify = verifyText === "" ? null : parseEnamadVerify(verifyText);
+  if (verifyText !== "" && !enamadVerify) {
+    return { error: "لطفاً اطلاعات واردشده را بررسی کنید.", fieldErrors: { enamadVerify: ["کد تأیید اینماد شناسایی نشد. متاتگ را از صفحهٔ «تأیید مالکیت دامنه» در پنل اینماد کامل کپی کنید."] } };
+  }
   try {
     await api.updateStore(storeId, {
       name: str(fd, "name"),
@@ -68,6 +74,7 @@ export async function updateStoreAction(_prev: StoreFormState, fd: FormData): Pr
       social: { instagram: str(fd, "instagram"), telegram: str(fd, "telegram"), whatsapp: str(fd, "whatsapp") },
       description: str(fd, "description"),
       enamad,
+      enamadVerify,
     });
   } catch (e) {
     return toState(e, storeId);

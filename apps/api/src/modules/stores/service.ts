@@ -171,6 +171,7 @@ export async function updateStore(ownerId: string, storeId: unknown, input: unkn
       typography: { ...settings.typography, ...stripUndefined(patch.typography) },
       ...(patch.description !== undefined && { description: patch.description }),
       ...(patch.enamad !== undefined && { enamad: patch.enamad }),
+      ...(patch.enamadVerify !== undefined && { enamadVerify: patch.enamadVerify }),
       ...(patch.infoPages !== undefined && { infoPages: mergeInfoPages(settings.infoPages, patch.infoPages) }),
       ...(patch.announcement !== undefined && { announcement: patch.announcement }),
     };

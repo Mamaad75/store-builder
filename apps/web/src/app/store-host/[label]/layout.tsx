@@ -12,9 +12,13 @@ import WheelLauncher from "@/components/shop/WheelLauncher";
 export async function generateMetadata({ params }: { params: Promise<{ label: string }> }): Promise<Metadata> {
   const { label } = await params;
   const store = await loadPublicStore(label).catch(() => null);
-  if (!store?.channels.includes("torob")) return {};
+  if (!store) return {};
+  const meta: Metadata = {};
+  // eNamad's domain-ownership check reads <meta name="enamad" content="…"> on the home page (the value was validated on save).
+  if (store.data.store.enamadVerify) meta.other = { enamad: store.data.store.enamadVerify };
+  if (!store.channels.includes("torob")) return meta;
   const root = getAppEnv().APP_ROOT_DOMAIN.replace(/:\d+$/, "");
-  return root ? { generator: root } : {};
+  return root ? { ...meta, generator: root } : meta;
 }
 
 /**

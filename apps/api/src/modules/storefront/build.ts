@@ -57,6 +57,7 @@ const FALLBACK_SETTINGS: TemplateSettings = {
   social: { instagram: "", telegram: "", whatsapp: "" },
   description: "",
   enamad: null,
+  enamadVerify: null,
   infoPages: {},
   announcement: null,
 };
@@ -110,7 +111,7 @@ export function buildStorefrontData(src: StorefrontSource): { data: StorefrontDa
   const candidate = {
     schemaVersion: STOREFRONT_SCHEMA_VERSION,
     template: { key: src.template.key, version: src.template.version },
-    store: { name: src.store.name, direction: resolved.direction, primaryColor: resolved.primaryColor, contact: resolved.contact, social: resolved.social, logo: toMediaRef(src.store.logo), typography: resolved.typography, ...(resolved.description ? { description: resolved.description } : {}), ...(resolved.enamad ? { enamad: resolved.enamad } : {}), ...(Object.keys(filledPages).length > 0 ? { infoPages: filledPages } : {}), ...(resolved.announcement ? { announcement: resolved.announcement } : {}) },
+    store: { name: src.store.name, direction: resolved.direction, primaryColor: resolved.primaryColor, contact: resolved.contact, social: resolved.social, logo: toMediaRef(src.store.logo), typography: resolved.typography, ...(resolved.description ? { description: resolved.description } : {}), ...(resolved.enamad ? { enamad: resolved.enamad } : {}), ...(resolved.enamadVerify ? { enamadVerify: resolved.enamadVerify } : {}), ...(Object.keys(filledPages).length > 0 ? { infoPages: filledPages } : {}), ...(resolved.announcement ? { announcement: resolved.announcement } : {}) },
     pages,
     categories: src.categories,
     products: src.products.map(({ image, gallery, specs, variants, compareAtPrice, ...p }) => {

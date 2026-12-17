@@ -80,4 +80,15 @@ describe("eNamad in store settings", () => {
     await call("PATCH", `/stores/${id}`, { enamad: OK });
     await expect.poll(() => prisma.auditEvent.count({ where: { storeId: id, action: "store.settings_updated" } })).toBeGreaterThanOrEqual(1);
   });
+
+  it("the domain-ownership code: kept as one plain value, in the draft data, removable; markup and other shapes refused", async () => {
+    const { id, call } = await setup();
+    expect((await call("PATCH", `/stores/${id}`, { enamadVerify: "58291734" })).json.settings.enamadVerify).toBe("58291734");
+    expect((await call("GET", `/stores/${id}/preview`)).json.data.store.enamadVerify).toBe("58291734");
+    for (const bad of ['"><script>', "a b c d", "abc", "x".repeat(65), 58291734, { content: "1234" }]) {
+      expect((await call("PATCH", `/stores/${id}`, { enamadVerify: bad })).status, JSON.stringify(bad)).toBe(400);
+    }
+    expect((await call("PATCH", `/stores/${id}`, { enamadVerify: null })).json.settings.enamadVerify).toBeNull();
+    expect("enamadVerify" in (await call("GET", `/stores/${id}/preview`)).json.data.store).toBe(false);
+  });
 });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { enamadSchema } from "../lib/enamad.js";
+import { enamadSchema, enamadVerifySchema } from "../lib/enamad.js";
 import { announcementSchema, infoPagesSchema } from "../modules/stores/info-pages.js";
 import { discountOf, formatToman, MAX_PRICE_TOMAN } from "../lib/money.js";
 import { MAX_SPEC_ROWS, specRowSchema } from "../lib/product-specs.js";
@@ -49,6 +49,8 @@ export const storefrontStoreSchema = z
     description: z.string().max(160).optional(),
     // The eNamad seal (phase: merchant trust). Absent when unset, for the same reason as `description`.
     enamad: enamadSchema.optional(),
+    // eNamad's domain-ownership code (the store host renders <meta name="enamad">). Absent when unset, as `enamad`.
+    enamadVerify: enamadVerifySchema.optional(),
     // The information pages (terms, shipping, returns, privacy, FAQ) and the announcement bar: absent when empty, for the same reason.
     infoPages: infoPagesSchema.optional(),
     announcement: announcementSchema.optional(),

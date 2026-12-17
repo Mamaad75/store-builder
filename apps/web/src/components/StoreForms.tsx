@@ -16,7 +16,7 @@ import Typography from "@mui/material/Typography";
 import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
 import OpenInNewRounded from "@mui/icons-material/OpenInNewRounded";
 import ColorField from "@/components/ColorField";
-import { parseEnamad } from "@store-builder/shared/lib/enamad";
+import { parseEnamad, parseEnamadVerify } from "@store-builder/shared/lib/enamad";
 import {
   createStoreAction,
   deleteStoreAction,
@@ -164,6 +164,8 @@ export interface StoreSettingsValues {
   description: string;
   /** The eNamad seal as saved, or null. */
   enamad: { id: string; code: string } | null;
+  /** eNamad's domain-ownership code (the meta tag's content), or null. */
+  enamadVerify: string | null;
 }
 
 export function StoreSettingsForm({ store }: { store: StoreSettingsValues }) {
@@ -171,6 +173,8 @@ export function StoreSettingsForm({ store }: { store: StoreSettingsValues }) {
   const ltr = { htmlInput: { dir: "ltr" as const } };
   const [enamadText, setEnamadText] = useState(store.enamad ? `${store.enamad.id} ${store.enamad.code}` : "");
   const enamadParsed = parseEnamad(enamadText);
+  const [verifyText, setVerifyText] = useState(store.enamadVerify ?? "");
+  const verifyParsed = parseEnamadVerify(verifyText);
   // The server's refusal belongs to what was submitted: once the merchant edits the box it is stale (a new submit brings a new `state`).
   const [editedAfter, setEditedAfter] = useState<unknown>(null);
   const serverEnamadError = editedAfter === state ? undefined : fe(state, "enamad");
@@ -201,6 +205,25 @@ export function StoreSettingsForm({ store }: { store: StoreSettingsValues }) {
         <TextField name="telegram" label="تلگرام (نام کاربری)" defaultValue={store.social.telegram} slotProps={ltr} />
         <TextField name="whatsapp" label="واتساپ (شماره)" defaultValue={store.social.whatsapp} slotProps={ltr} />
         <Typography id="settings-enamad" sx={{ fontWeight: 700, pt: 1, scrollMarginTop: 24 }}>نماد اعتماد الکترونیکی (اینماد)</Typography>
+        <TextField
+          name="enamadVerify"
+          label="کد تأیید مالکیت دامنه (متاتگ اینماد)"
+          value={verifyText}
+          onChange={(e) => {
+            setVerifyText(e.target.value);
+            setEditedAfter(state);
+          }}
+          error={(editedAfter !== state && !!fe(state, "enamadVerify")) || (verifyText.trim() !== "" && !verifyParsed)}
+          helperText={
+            (editedAfter !== state ? fe(state, "enamadVerify") : undefined) ??
+            (verifyText.trim() === ""
+              ? "مرحلهٔ «تأیید مالکیت دامنه» در اینماد: متاتگی را که اینماد می‌دهد (<meta name=\"enamad\" …>) کامل اینجا بچسبانید، ذخیره و فروشگاه را منتشر کنید؛ بعد در اینماد «تأیید» را بزنید."
+              : verifyParsed
+                ? `شناسایی شد: ${verifyParsed} — بعد از ذخیره، فروشگاه را منتشر کنید.`
+                : "متاتگ اینماد شناسایی نشد؛ آن را کامل بچسبانید.")
+          }
+          slotProps={{ htmlInput: { dir: "ltr", "data-testid": "enamad-verify-input" } }}
+        />
         <TextField
           name="enamad"
           label="کد نماد اینماد (اختیاری)"

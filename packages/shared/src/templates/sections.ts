@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { enamadSchema } from "../lib/enamad.js";
+import { enamadSchema, enamadVerifySchema } from "../lib/enamad.js";
 import { announcementSchema, infoPagesSchema } from "../modules/stores/info-pages.js";
 
 /** Whitelisted section types. Each type has a strict props schema in `sectionPropsSchemas` below. */
@@ -89,6 +89,8 @@ export const templateSettingsSchema = z.object({
   description: z.string().max(160).default(""),
   // The eNamad trust seal (id and code only; the addresses are built from them). Stores that never set one parse with null.
   enamad: enamadSchema.nullable().default(null),
+  // eNamad's domain-ownership code (the content of <meta name="enamad">), or null.
+  enamadVerify: enamadVerifySchema.nullable().default(null),
   // The information pages and the announcement bar. Stores that never set them parse with empty / null.
   infoPages: infoPagesSchema.default({}),
   announcement: announcementSchema.nullable().default(null),

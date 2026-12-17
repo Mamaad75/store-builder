@@ -96,7 +96,7 @@ export default async function StorePage({ params }: { params: Promise<{ storeId:
         <SettingsNav sections={sections} related={related} />
         <Stack spacing={3} sx={{ minWidth: 0 }}>
           <Paper variant="outlined" component="section" id="settings-general" aria-label="اطلاعات فروشگاه" sx={card}>
-            <StoreSettingsForm store={{ id: store.id, name: store.name, primaryColor: settings.primaryColor, contact: settings.contact, social: settings.social, description: settings.description, enamad: settings.enamad }} />
+            <StoreSettingsForm store={{ id: store.id, name: store.name, primaryColor: settings.primaryColor, contact: settings.contact, social: settings.social, description: settings.description, enamad: settings.enamad, enamadVerify: settings.enamadVerify ?? null }} />
           </Paper>
           <Paper variant="outlined" component="section" id="settings-business" aria-label="نوع کسب‌وکار" sx={card}>
             <BusinessCategoryForm storeId={store.id} current={store.businessCategory} categories={BUSINESS_CATEGORIES.map((c) => ({ key: c.key, name: c.name }))} />
