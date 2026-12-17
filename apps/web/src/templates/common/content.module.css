@@ -26,7 +26,7 @@
  .infoLinks { width: min(100%, 960px); max-width: 960px; margin-inline: auto; margin-block: 32px 16px; padding: 16px 16px 0; border-top: 1px solid var(--line, var(--border, rgba(128, 128, 128, .35))); }
  .infoLinks.scope ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; justify-content: center; }
  .infoLinks.scope a { color: inherit; text-decoration: underline; display: inline-block; padding-block: 8px; min-height: 24px; }
- .scope /* reviews */
+/* reviews */
 .reviews { width: min(100%, 960px); max-width: 960px; margin-inline: auto; margin-block: 32px; padding-inline: 16px; }
  .reviews.scope h2 { font-family: var(--display, inherit); margin: 0 0 4px; }
  .reviews.scope h3 { font-family: var(--display, inherit); margin: 0; }
@@ -42,6 +42,15 @@
   border: 1px solid var(--line, var(--border, rgba(128, 128, 128, .45))); border-radius: var(--radius-btn, var(--radius, 8px));
 }
  .scope .rating[data-on="true"] { font-weight: 700; border-color: var(--primary, currentColor); box-shadow: 0 0 0 1px var(--primary, currentColor); }
+/* the star rating of the review form: five radio inputs, each drawn as a star */
+ .scope .starInput { display: inline-flex; flex-direction: row; gap: 2px; }
+ .scope .starInput label { cursor: pointer; display: inline-grid; place-items: center; width: 44px; height: 44px; font-size: 32px; line-height: 1; color: var(--line, var(--border, #d9d4cc)); transition: color .12s, transform .12s; }
+ .scope .starInput label[data-lit="true"] { color: #f5a524; }
+ .scope .starInput label:hover { transform: scale(1.12); }
+ .scope .starInput input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+ .scope .starInput label:has(input:focus-visible) { outline: 3px solid var(--accent, var(--primary, currentColor)); outline-offset: 1px; border-radius: 8px; }
+ .scope .starHint { min-height: 1.5em; margin: 2px 0 0; font-size: .9em; color: var(--muted, inherit); }
+ .scope .stars { color: #f5a524; }
  .scope .field { display: grid; gap: 6px; }
  .scope .textarea {
   font: inherit; color: var(--ink, var(--text, inherit)); background: var(--bg, transparent); width: 100%; box-sizing: border-box; padding: 10px;
@@ -54,7 +63,7 @@
 }
  .scope .submit:disabled { opacity: .6; cursor: not-allowed; }
  .scope .alert { margin: 0; font-weight: 700; }
- .scope /* the gallery under a product's main image */
+/* the gallery under a product's main image */
 .gallery { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 12px 0 0; padding: 0; }
  .gallery.scope li { margin: 0; }
  .scope .thumb {

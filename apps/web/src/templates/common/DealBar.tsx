@@ -11,7 +11,7 @@ export default function DealBar({ ctx }: { ctx: Pick<RenderContext, "data" | "hr
   if (!d) return null;
   const o = OCCASION_INFO[d.occasion];
   return (
-    <div role="region" aria-label="پیشنهاد شگفت‌انگیز" data-deal-bar="" dir="rtl" style={{ background: o.bg, color: o.fg, padding: "8px 16px", fontSize: 14, lineHeight: 1.6, fontFamily: "inherit" }}>
+    <div role="region" aria-label="پیشنهاد شگفت‌انگیز" data-deal-bar="" dir="rtl" style={{ background: o.bg, color: o.fg, padding: "8px 16px", fontSize: 14, lineHeight: 1.6, fontFamily: '"Vazirmatn Variable", Vazirmatn, Tahoma, sans-serif' }}>
       <a href={ctx.href("/deals")} style={{ color: "inherit", textDecoration: "none", display: "flex", flexWrap: "wrap", gap: "4px 14px", alignItems: "center", justifyContent: "center", minHeight: 28 }}>
         <strong style={{ color: o.accent }}>{d.title}</strong>
         <span>تا {d.maxPercent.toLocaleString("fa-IR")}٪ تخفیف روی {d.count.toLocaleString("fa-IR")} محصول</span>

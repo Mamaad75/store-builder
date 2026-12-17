@@ -1,4 +1,6 @@
-/* Seasonal campaigns on the storefront: the deals page and the prize wheel. Theme-neutral (works on every theme). */
+/* Seasonal campaigns on the storefront: the deals page and the prize wheel. Theme-neutral (works on every theme). The wheel lives outside
+   the theme's frame (it is mounted once for the whole store host), so it names the storefront font itself. */
+.launcher, .backdrop { font-family: "Vazirmatn Variable", Vazirmatn, Tahoma, sans-serif; }
 
 /* ---------- deals page */
 .deals { display: grid; gap: 20px; padding: 8px 0 32px; }

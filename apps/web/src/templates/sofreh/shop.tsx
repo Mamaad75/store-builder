@@ -11,7 +11,9 @@ import { Icon } from "../kit/icons";
 import type { ExtraSectionComponent, LayoutProps, RenderContext, SectionComponent, TemplateModule } from "../types";
 import ShopNav from "../commerce/ShopNav";
 import EnamadSeal from "../common/EnamadSeal";
-import { GalleryStrip } from "../common/GalleryStrip";
+import { ProductGallery } from "../common/ProductGallery";
+import AutoTrack from "../common/AutoTrack";
+import DropdownCloser from "../common/DropdownCloser";
 import s from "./shop.module.css";
 
 /**
@@ -108,22 +110,59 @@ function ShopSearch({ ctx }: { ctx: RenderContext }) {
   );
 }
 
+/** The categories with their product counts (the dropdown and the mobile menu). */
+function CategoryLinks({ ctx, className }: { ctx: RenderContext; className?: string }) {
+  return (
+    <ul className={className}>
+      <li><a href={ctx.href("/products")} aria-current={ctx.page.type === "PRODUCTS" && !ctx.query.category ? "page" : undefined}><Icon name="grid" size={16} />همهٔ محصولات<small>{formatNumberFa(ctx.data.products.length)}</small></a></li>
+      {ctx.data.categories.map((c) => (
+        <li key={c.id}><a href={listUrl(ctx, { category: c.slug })} aria-current={ctx.query.category === c.slug ? "page" : undefined}>{c.name}<small>{formatNumberFa(ctx.data.products.filter((p) => p.categoryId === c.id).length)}</small></a></li>
+      ))}
+    </ul>
+  );
+}
+
 function Layout({ ctx, children }: LayoutProps) {
   const { store } = ctx.data;
   const pages = navItems(ctx);
+  const home = pages.find((p) => p.type === "HOME");
+  const rest = pages.filter((p) => p.type !== "HOME" && p.type !== "PRODUCTS");
+  const shopping = ctx.page.type === "PRODUCTS" || ctx.page.type === "PRODUCT_DETAIL";
   return (
     <div {...frameProps(ctx)} className={`${frame} ${s.root}`} data-storefront-layout="sofreh-shop">
       <Skip />
+      <DropdownCloser />
       <header className={s.header}>
         <div className={s.bar}>
+          {/* phones: the whole menu behind one button */}
+          <details className={s.mobileMenu} data-dropdown="">
+            <summary aria-label="منو"><Icon name="menu" size={22} /></summary>
+            <nav className={s.drawer} aria-label="منوی فروشگاه">
+              <ul className={s.drawerPages}>
+                {home && <li><a href={ctx.href(home.path)} aria-current={home.current ? "page" : undefined}><Icon name="home" size={18} />{home.title}</a></li>}
+                {rest.map((p) => <li key={p.type}><a href={ctx.href(p.path)} aria-current={p.current ? "page" : undefined}>{p.title}</a></li>)}
+              </ul>
+              <p className={s.drawerTitle}>دسته‌بندی‌ها</p>
+              <CategoryLinks ctx={ctx} className={s.drawerCats} />
+            </nav>
+          </details>
           <Brand ctx={ctx} />
           <ShopSearch ctx={ctx} />
           <ShopNav ctx={ctx} />
         </div>
-        <nav className={s.catNav} aria-label="دسته‌بندی کالاها">
-          <a href={ctx.href("/products")} aria-current={ctx.page.type === "PRODUCTS" && !ctx.query.category ? "page" : undefined}><Icon name="grid" size={16} />همهٔ محصولات</a>
-          {ctx.data.categories.map((c) => <a key={c.id} href={listUrl(ctx, { category: c.slug })} aria-current={ctx.query.category === c.slug ? "page" : undefined}>{c.name}</a>)}
-          <span className={s.pageLinks}>{pages.filter((p) => p.type !== "PRODUCTS").map((p) => <a key={p.type} href={ctx.href(p.path)} aria-current={p.current ? "page" : undefined}>{p.title}</a>)}</span>
+        <nav className={s.mainNav} aria-label="منوی اصلی">
+          <ul>
+            {home && <li><a href={ctx.href(home.path)} aria-current={home.current ? "page" : undefined}>{home.title}</a></li>}
+            <li>
+              <details className={s.dropdown} data-dropdown="">
+                <summary aria-current={shopping ? "page" : undefined}><Icon name="grid" size={16} />دسته‌بندی‌ها<Icon name="chevron" size={14} /></summary>
+                <div className={s.mega}>
+                  <CategoryLinks ctx={ctx} className={s.megaList} />
+                </div>
+              </details>
+            </li>
+            {rest.map((p) => <li key={p.type}><a href={ctx.href(p.path)} aria-current={p.current ? "page" : undefined}>{p.title}</a></li>)}
+          </ul>
         </nav>
       </header>
       <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
@@ -205,9 +244,9 @@ const Shelf: ExtraSectionComponent = ({ section, ctx }) => {
   return (
     <section className={s.block} data-structure="coffee-shelf" aria-labelledby={`${section.id}-heading`}>
       <Head id={`${section.id}-heading`} title={String(section.props.title)} more={{ href: listUrl(ctx, { category: category?.slug, sort: section.props.availability === 1 ? "available" : undefined }), text: "مشاهدهٔ همه" }} />
-      <ul className={s.track} tabIndex={0} aria-label={String(section.props.title)}>
+      <AutoTrack className={s.track} label={String(section.props.title)}>
         {items.map((p) => <li key={p.id}><Card ctx={ctx} product={p} /></li>)}
-      </ul>
+      </AutoTrack>
     </section>
   );
 };
@@ -335,7 +374,7 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
         <span aria-current="page">{p.name}</span>
       </nav>
       <article className={s.detail} data-structure="coffee-product">
-        <figure className={s.gallery}><Art ctx={ctx} product={p} alt={p.name} priority /><GalleryStrip ctx={ctx} product={p} /></figure>
+        <div className={s.gallery}>{p.image ? <ProductGallery ctx={ctx} product={p} /> : <Art ctx={ctx} product={p} alt={p.name} priority />}</div>
         <div className={s.panel}>
           <header>{category && <span className={s.eyebrow}>{category.name}</span>}<Stock product={p} /></header>
           <h1>{p.name}</h1>

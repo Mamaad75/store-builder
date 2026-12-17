@@ -23,10 +23,13 @@ function Stars({ rating }: { rating: number }) {
  * (a new review waits for the merchant's approval). Fetched in the browser from this store's own host, so it is always current and never part
  * of the published snapshot. Any failure hides the section: it must never break the product page. Drawn with the theme's own tokens (content.module.css).
  */
+const STAR_WORDS = ["خیلی بد", "بد", "معمولی", "خوب", "عالی"];
+
 export default function ProductReviews({ slug }: { slug: string }) {
   const [data, setData] = useState<ShopReviews | null | "failed">(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,14 +101,16 @@ export default function ProductReviews({ slug }: { slug: string }) {
           <h3>نظر شما</h3>
           <fieldset className={c.fieldset}>
             <legend className={c.legend}>امتیاز</legend>
-            <div className={c.ratings}>
+            {/* five stars (radio inputs underneath: arrow keys move between them, screen readers hear "۴ ستاره") */}
+            <div className={c.starInput} onPointerLeave={() => setHover(0)}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <label key={n} className={c.rating} data-on={rating === n}>
-                  <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} />
-                  {fa(n)}
+                <label key={n} data-lit={n <= (hover || rating)} onPointerEnter={() => setHover(n)} title={STAR_WORDS[n - 1]}>
+                  <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} aria-label={`${fa(n)} ستاره، ${STAR_WORDS[n - 1]}`} />
+                  <span aria-hidden="true">★</span>
                 </label>
               ))}
             </div>
+            <p className={c.starHint} aria-live="polite">{(hover || rating) ? `${fa(hover || rating)} از ${fa(5)}: ${STAR_WORDS[(hover || rating) - 1]}` : "روی ستاره‌ها بزنید"}</p>
           </fieldset>
           <div className={c.field}>
             <label htmlFor="review-body">متن نظر</label>

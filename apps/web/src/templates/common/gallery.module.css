@@ -1,0 +1,23 @@
+/* A product's image gallery: the main image and one horizontal row of thumbnails. Colours come from the theme's variables. */
+.gallery { display: grid; gap: .7rem; min-width: 0; }
+.stage { position: relative; aspect-ratio: 1; border-radius: var(--gallery-radius, 1.2rem); overflow: hidden; background: var(--art, #f3f0ea); border: 1px solid var(--line, rgba(0, 0, 0, .1)); touch-action: pan-y; }
+.stage:focus-visible { outline: 3px solid var(--focus, #1f2937); outline-offset: 3px; }
+.main { width: 100%; height: 100%; object-fit: contain; display: block; animation: fade .25s ease-out; }
+@keyframes fade { from { opacity: .35; } to { opacity: 1; } }
+.arrow { position: absolute; top: 50%; translate: 0 -50%; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: rgba(255, 255, 255, .92); color: var(--ink, #1f2937); font: 700 1.6rem/1 inherit; cursor: pointer; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45); opacity: .9; }
+.arrow:hover { opacity: 1; }
+.arrow:focus-visible { outline: 3px solid var(--focus, #1f2937); outline-offset: 2px; }
+/* right-to-left: "previous" sits on the right, "next" on the left */
+.prev { inset-inline-start: .6rem; }
+.next { inset-inline-end: .6rem; }
+.count { position: absolute; inset-block-end: .6rem; inset-inline-start: 50%; translate: 50% 0; padding: .1rem .6rem; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: .8em; font-variant-numeric: tabular-nums; }
+.thumbs { list-style: none; margin: 0; padding: .15rem; display: flex; gap: .5rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.thumbs li { flex: none; scroll-snap-align: start; }
+.thumb { display: block; width: 4.6rem; height: 4.6rem; padding: 0; border-radius: .8rem; overflow: hidden; cursor: pointer; background: var(--art, #f3f0ea);
+  border: 2px solid transparent; outline: 1px solid var(--line, rgba(0, 0, 0, .12)); transition: border-color .15s, opacity .15s; opacity: .75; }
+.thumb:hover { opacity: 1; }
+.thumb[aria-current="true"] { border-color: var(--caramel-ink, var(--primary, #1f2937)); opacity: 1; }
+.thumb:focus-visible { outline: 3px solid var(--focus, #1f2937); outline-offset: 2px; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (prefers-reduced-motion: reduce) { .main { animation: none; } }
