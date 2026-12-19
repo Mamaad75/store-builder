@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import EnvironmentBanner from "@/components/EnvironmentBanner";
-import "@fontsource-variable/vazirmatn";
+// Vazirmatn via next/font (preloaded Persian subset; family "Vazirmatn Variable" as before): see ./fonts.ts
+import "./fonts";
 // Display faces of the storefront themes, self-hosted (all OFL; checked for Persian letters, Persian digits and ZWNJ rendering).
 // @font-face rules only: a file is downloaded when a page actually uses the face.
 import "@fontsource-variable/estedad";

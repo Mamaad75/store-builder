@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LINE_PROBLEM_MESSAGES } from "@store-builder/shared/modules/checkout/checkout";
+import { LINE_PROBLEM_MESSAGES } from "@store-builder/shared/modules/checkout/line-problems";
 import { getCart, problemText, setCartLine, type CartView } from "@/client/shop";
 import { CART_EVENT } from "./cart-events";
 import s from "./commerce.module.css";

@@ -60,6 +60,9 @@
 /* ---------- main ---------- */
 .main { width: min(100%, 86rem); margin-inline: auto; padding: 1.2rem var(--gutter) 3.5rem; display: grid; gap: clamp(2rem, 5vw, 3.6rem); min-height: 55vh; align-content: start; }
 .main > * { min-width: 0; }
+/* Performance (Lighthouse on a live store, 2026-12-19): the sections below the first screen and the footer skip style, layout and paint
+   until they come near the viewport; "auto" remembers their real height once rendered, so the scrollbar settles. */
+.main > :nth-child(n+3) { content-visibility: auto; contain-intrinsic-size: auto 36rem; }
 .block { display: grid; gap: 1.1rem; }
 .head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .head h2 { color: var(--espresso); }
@@ -213,7 +216,7 @@
 .about p { white-space: pre-line; color: #4b3729; }
 
 /* ---------- footer ---------- */
-.footer { color: #ead6c0; --focus: #ffd59a; padding: clamp(2rem, 5vw, 3.4rem) var(--gutter) 1.2rem;
+.footer { content-visibility: auto; contain-intrinsic-size: auto 30rem; color: #ead6c0; --focus: #ffd59a; padding: clamp(2rem, 5vw, 3.4rem) var(--gutter) 1.2rem;
   background: radial-gradient(ellipse 7px 10px at 50% 50%, rgba(255, 225, 190, .05) 60%, transparent 62%) 0 0 / 40px 46px, linear-gradient(180deg, #3a2318, var(--espresso)); }
 .footGrid { width: min(100%, 86rem); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 1.6rem; }
 .footBrand { display: grid; gap: .7rem; align-content: start; }

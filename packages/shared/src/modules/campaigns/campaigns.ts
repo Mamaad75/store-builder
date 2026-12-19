@@ -16,14 +16,8 @@ import type { StorefrontData, StorefrontProduct } from "../../templates/storefro
 
 // ---------------------------------------------------------------- occasions
 
-export const OCCASIONS = ["YALDA", "BLACK_FRIDAY", "NOWRUZ", "GENERAL"] as const;
-export type Occasion = (typeof OCCASIONS)[number];
-export const OCCASION_INFO: Readonly<Record<Occasion, { label: string; title: string; bg: string; fg: string; accent: string }>> = {
-  YALDA: { label: "شب یلدا", title: "پیشنهاد شگفت‌انگیز یلدا", bg: "#7f1d1d", fg: "#ffffff", accent: "#fca5a5" },
-  BLACK_FRIDAY: { label: "بلک فرایدی", title: "حراج بلک فرایدی", bg: "#111111", fg: "#ffffff", accent: "#facc15" },
-  NOWRUZ: { label: "عید نوروز", title: "پیشنهاد ویژهٔ نوروز", bg: "#14532d", fg: "#ffffff", accent: "#86efac" },
-  GENERAL: { label: "عمومی", title: "پیشنهاد شگفت‌انگیز", bg: "#be123c", fg: "#ffffff", accent: "#fecdd3" },
-};
+export { OCCASIONS, OCCASION_INFO, type Occasion } from "./display.js";
+import { OCCASIONS, type Occasion } from "./display.js";
 
 // ---------------------------------------------------------------- flash deals
 
@@ -156,8 +150,8 @@ export function headlineDeal(data: StorefrontData): { title: string; occasion: O
 
 // ---------------------------------------------------------------- wheel
 
-export const WHEEL_PRIZES = ["PERCENT", "FIXED", "FREE_SHIPPING", "NONE"] as const;
-export type WheelPrize = (typeof WHEEL_PRIZES)[number];
+export { WHEEL_PRIZES, type WheelPrize, prizeText } from "./display.js";
+import { WHEEL_PRIZES, type WheelPrize } from "./display.js";
 export const WHEEL_PRIZE_LABELS: Readonly<Record<WheelPrize, string>> = { PERCENT: "تخفیف درصدی", FIXED: "تخفیف مبلغی", FREE_SHIPPING: "ارسال رایگان", NONE: "پوچ (بدون جایزه)" };
 export const MIN_SEGMENTS = 3;
 export const MAX_SEGMENTS = 10;
@@ -264,9 +258,3 @@ export interface SpinResult {
   expiresAt: string | null;
 }
 
-export function prizeText(prize: WheelPrize, value: number): string {
-  if (prize === "PERCENT") return `${value.toLocaleString("fa-IR")}٪ تخفیف`;
-  if (prize === "FIXED") return `${value.toLocaleString("fa-IR")} تومان تخفیف`;
-  if (prize === "FREE_SHIPPING") return "ارسال رایگان";
-  return "این بار پوچ";
-}

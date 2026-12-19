@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { OCCASION_INFO, prizeText, type PublicWheel, type SpinResult } from "@store-builder/shared/modules/campaigns/campaigns";
+import { OCCASION_INFO, prizeText } from "@store-builder/shared/modules/campaigns/display";
+import type { PublicWheel, SpinResult } from "@store-builder/shared/modules/campaigns/campaigns";
 import { getWheel, problemText, spinWheel } from "@/client/shop";
 import s from "./campaigns.module.css";
 import WheelSvg from "./WheelSvg";
