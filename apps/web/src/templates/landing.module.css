@@ -604,3 +604,51 @@
 .edition[data-landing-theme="sofreh"] .campaignCopy { outline:1px dashed currentColor; outline-offset:-.65rem; }
 .edition[data-landing-theme="dookht"] .spotlightGrid { gap:1.35rem; }
 .edition[data-landing-theme="khaneh"] .campaignArt { outline:1px solid #fff9; outline-offset:-1rem; }
+
+/* Campaign image switcher. Only the selected product is painted. */
+.edition .campaignArt:has(.frames) { position:relative; isolation:isolate; min-height:clamp(17rem,34vw,33rem); }
+.frames { display:flex; justify-content:center; gap:.4rem; flex-wrap:wrap; padding:1rem; }
+.edition .campaignArt .frames { align-items:end; height:100%; width:100%; box-sizing:border-box; }
+.frames label { display:grid; place-items:center; width:44px; height:44px; cursor:pointer; }
+.frames input,.frames label > :is(svg,strong) { grid-area:1/1; position:relative; z-index:2; }
+.frames label > :is(svg,strong) { color:#272432; pointer-events:none; }
+.frames input[type="radio"] { appearance:none; border:1px solid #fff; background:#fff; margin:0; width:44px; height:44px; cursor:pointer; border-radius:50%; box-shadow:0 3px 20px #0002; }
+.frames input[type="radio"]:checked { background:#231c2f; }
+.frames input:checked + * { color:white; }
+.edition .frames input:focus-visible { outline:3px solid white; box-shadow:0 0 0 7px #242434; }
+.frames label span { display:none; position:absolute; inset:0; z-index:1; background:var(--wash); }
+.frames label:has(:checked) span { display:block; }
+.edition .frames label img { object-fit:contain; }
+.edition[data-landing-theme="bazaar"] .marketFeature { min-height:clamp(21rem,36vw,36rem); grid-template-columns:1fr 1.2fr; }
+.edition .marketFeature > div { z-index:1; gap:1.35rem; padding:clamp(1.3rem,4vw,4rem); }
+.edition .marketFeature h1,.edition .techLead h1 { font-size:clamp(2rem,4.6vw,4.9rem); line-height:1.25; text-wrap:balance; }
+.edition .marketFeature figure img { mask-image:linear-gradient(to right,#000 76%,transparent); }
+.edition .marketFeature p,.edition .techCopy p { line-height:1.95; font-size:clamp(1rem,1.3vw,1.28rem); }
+.edition .techLead { box-shadow:0 24px 48px -36px #083a89; }
+.edition .techLead > figure { min-height:clamp(16rem,32vw,30rem); }
+.edition .shelfHead { margin-bottom:1.15rem; }
+.edition .shelfTrack { gap:clamp(.65rem,1.4vw,1.5rem); }
+.edition .productCopy { padding:clamp(.75rem,1.3vw,1.3rem); gap:.5rem; }
+.edition .productCopy h3 { font-size:clamp(1rem,1.4vw,1.22rem); }
+.edition .productCopy strong { font-size:1rem; }
+.edition[data-landing-theme="sormeh"] .shelfTrack { grid-auto-columns:minmax(12rem,27%); }
+.edition[data-landing-theme="dookht"] .shelfTrack { grid-auto-columns:minmax(13rem,29%); }
+.edition[data-landing-theme="arcade"] .shelfTrack { grid-auto-columns:minmax(14rem,31%); }
+.edition[data-landing-theme="golkhaneh"] .shelfTrack { grid-auto-columns:minmax(12rem,27%); }
+.edition[data-landing-theme="khaneh"] .shelfTrack { grid-auto-columns:minmax(12rem,25%); }
+@media(max-width:680px) {
+  .edition[data-landing-theme="bazaar"] .marketFeature { grid-template-columns:1fr; min-height:0; }
+  .edition .marketFeature figure { grid-row:1; min-height:0; height:clamp(13rem,62vw,18rem); }
+  .edition .marketFeature figure img { mask-image:linear-gradient(black 80%,transparent); object-position:center 55%; }
+  .edition .marketFeature > div { gap:.7rem; }
+  .edition .marketFeature p { font-size:.94rem; }
+  .edition .techLead > figure { min-height:14rem; }
+  .edition .campaign:has(.frames) .campaignArt { min-height:17rem; }
+  .edition .frames { position:absolute; inset:0; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .frames input:checked ~ span { animation:frameIn .55s cubic-bezier(.16,1,.3,1); }
+  .edition .product { transition:box-shadow .45s,translate .45s; }
+  @media(hover:hover) { .edition .product:hover { translate:0 -5px; box-shadow:0 12px 24px -16px #211d3245; } }
+}
+@keyframes frameIn { from { opacity:.4; transform:scale(1.06); } }

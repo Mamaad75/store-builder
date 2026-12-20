@@ -1,3 +1,4 @@
+import { Compare } from "../Showroom";
 import { HomeDirectory } from "../HomeDirectory";
 import { khanehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
@@ -45,6 +46,7 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
   return <>
     <ProductPath ctx={ctx} product={p} />
     <article className={s.detail} data-structure="homeware-trust"><header><h1>{p.name}</h1><div className={s.trust}><Icon name="shield" /><a href={ctx.href("/contact")}>شرایط گارانتی و ارسال</a></div></header><div><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><section><p>{p.description}</p><div className={s.purchase}><Price product={p} /><Stock product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></div><Specs product={p} full /></section></div></article>
+    {ctx.data.template.version === 4 && <Compare ctx={ctx} />}
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };

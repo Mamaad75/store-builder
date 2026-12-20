@@ -1,3 +1,4 @@
+import { Compare } from "../Showroom";
 import { HomeDirectory } from "../HomeDirectory";
 import { sormehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
@@ -42,6 +43,7 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
   return <>
     <ProductPath ctx={ctx} product={p} />
     <article className={s.detail} data-structure="beauty-column"><h1>{p.name}</h1><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><div className={s.purchase}><Price product={p} /><Stock product={p} /></div><p>{p.description}</p><Variants product={p} /><OrderLinks ctx={ctx} product={p} /><Specs product={p} full /></article>
+    {ctx.data.template.version === 4 && <Compare ctx={ctx} />}
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };

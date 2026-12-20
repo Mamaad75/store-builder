@@ -1,3 +1,4 @@
+import { Compare } from "../Showroom";
 import { formatNumberFa } from "@store-builder/shared/lib/money";
 import { categoryOf, featuredProducts, imgSet, listProducts, listUrl, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import { buildContactLinks } from "@store-builder/shared/templates/engine/links";
@@ -126,6 +127,7 @@ export const ProductDetail: SectionComponent<"productDetail"> = ({ ctx, section 
       </div>
     </section>
     <ProductSpecs specs={product.specs} classes={{ wrap: s.panel, title: undefined, list: s.detailSpecs, row: s.specRow, term: undefined, def: undefined }} />
+    {ctx.data.template.version === 4 && <Compare ctx={ctx} />}
     {related.length > 0 && <section className={s.panel} aria-label="کالاهای مشابه"><h2>کالاهای مشابه</h2><Cards ctx={ctx} products={related} rail label="کالاهای مشابه" /></section>}
   </>;
 };

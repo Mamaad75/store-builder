@@ -1,3 +1,5 @@
+import { StoryPage, SupportPage, Compare } from "../Showroom";
+import stage from "../showroom.module.css";
 import { formatNumberFa } from "@store-builder/shared/lib/money";
 import { featuredProducts, formTarget, listProducts, listUrl, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
 import { parseLabelLines } from "@store-builder/shared/templates/engine/lines";
@@ -61,6 +63,11 @@ function categoryName(ctx: RenderContext, p: StorefrontProduct) {
   return ctx.data.categories.find((c) => c.id === p.categoryId)?.name ?? null;
 }
 
+function PackSize({ product }: { product: StorefrontProduct }) {
+  const size = product.specs.find(spec => /^(وزن|وزن خالص|وزن بسته|حجم|تعداد در بسته)$/.test(spec.label.trim()));
+  return size ? <span className={s.pack}><Icon name="bag" size={16} />{size.label} · {size.value}</span> : null;
+}
+
 function Card({ ctx, product, heading: Title = "h3" }: { ctx: RenderContext; product: StorefrontProduct; heading?: "h2" | "h3" }) {
   const category = categoryName(ctx, product);
   const sold = product.stockQuantity <= 0;
@@ -73,6 +80,7 @@ function Card({ ctx, product, heading: Title = "h3" }: { ctx: RenderContext; pro
       </a>
       <div className={s.cardBody}>
         <Title><a href={productHref(ctx, product)}>{product.name}</a></Title>
+        <PackSize product={product} />
         <Notes product={product} />
         <Roast product={product} />
         {!notesOf(product).length && !roastOf(product) && <Specs product={product} />}
@@ -86,7 +94,7 @@ function Card({ ctx, product, heading: Title = "h3" }: { ctx: RenderContext; pro
 }
 
 function Grid({ ctx, items, heading }: { ctx: RenderContext; items: StorefrontProduct[]; heading?: "h2" | "h3" }) {
-  return <ul className={s.grid}>{items.map((p) => <li key={p.id}><Card ctx={ctx} product={p} heading={heading} /></li>)}</ul>;
+  return <ul className={s.grid} data-food-grid="">{items.map((p) => <li key={p.id}><Card ctx={ctx} product={p} heading={heading} /></li>)}</ul>;
 }
 
 function Head({ id, eyebrow, title, more }: { id: string; eyebrow?: string; title: string; more?: { href: string; text: string } }) {
@@ -104,7 +112,7 @@ function ShopSearch({ ctx }: { ctx: RenderContext }) {
     <form role="search" action={target.action} className={s.search}>
       {target.hidden.map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       <Icon name="search" size={19} />
-      <input name="q" type="search" aria-label="جستجو در محصولات" placeholder="جستجوی قهوه، دستگاه یا ابزار…" maxLength={SEARCH_MAX} defaultValue={ctx.query.q} />
+      <input name="q" type="search" aria-label="جستجو در محصولات" placeholder="جستجو در محصولات فروشگاه…" maxLength={SEARCH_MAX} defaultValue={ctx.query.q} />
       <button>جستجو</button>
     </form>
   );
@@ -129,15 +137,15 @@ function Layout({ ctx, children }: LayoutProps) {
   const rest = pages.filter((p) => p.type !== "HOME" && p.type !== "PRODUCTS");
   const shopping = ctx.page.type === "PRODUCTS" || ctx.page.type === "PRODUCT_DETAIL";
   return (
-    <div {...frameProps(ctx)} className={`${frame} ${s.root}`} data-storefront-layout="sofreh-shop">
+    <div {...frameProps(ctx)} className={`${frame} ${s.root} ${stage.stage}`} data-landing-theme="sofreh" data-page={ctx.page.type} data-storefront-layout="sofreh-shop">
       <Skip />
       <DropdownCloser />
       <header className={s.header}>
         <div className={s.bar}>
           {/* phones: the whole menu behind one button */}
           <details className={s.mobileMenu} data-dropdown="">
-            <summary aria-label="منو"><Icon name="menu" size={22} /></summary>
-            <nav className={s.drawer} aria-label="منوی فروشگاه">
+            <summary aria-label="دسته‌ها و صفحات"><Icon name="menu" size={22} /></summary>
+            <nav className={s.drawer} aria-label="صفحات فروشگاه">
               <ul className={s.drawerPages}>
                 {home && <li><a href={ctx.href(home.path)} aria-current={home.current ? "page" : undefined}><Icon name="home" size={18} />{home.title}</a></li>}
                 {rest.map((p) => <li key={p.type}><a href={ctx.href(p.path)} aria-current={p.current ? "page" : undefined}>{p.title}</a></li>)}
@@ -150,7 +158,7 @@ function Layout({ ctx, children }: LayoutProps) {
           <ShopSearch ctx={ctx} />
           <ShopNav ctx={ctx} />
         </div>
-        <nav className={s.mainNav} aria-label="منوی اصلی">
+        <nav className={s.mainNav} aria-label="ناوبری اصلی">
           <ul>
             {home && <li><a href={ctx.href(home.path)} aria-current={home.current ? "page" : undefined}>{home.title}</a></li>}
             <li>
@@ -170,7 +178,7 @@ function Layout({ ctx, children }: LayoutProps) {
         <div className={s.footGrid}>
           <div className={s.footBrand}>
             <Brand ctx={ctx} />
-            <p>{store.description ?? "فروشگاه تخصصی قهوه و تجهیزات دم‌آوری؛ از دانهٔ تازه‌برشته تا ابزار حرفه‌ای."}</p>
+            <p>{store.description ?? "فروشگاه آنلاین خوراکی و نوشیدنی"}</p>
           </div>
           <nav aria-label="صفحه‌های فروشگاه"><h2>فروشگاه</h2><ul>{pages.map((p) => <li key={p.type}><a href={ctx.href(p.path)}>{p.title}</a></li>)}</ul></nav>
           {ctx.data.categories.length > 0 && (
@@ -378,6 +386,7 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
         <div className={s.panel}>
           <header>{category && <span className={s.eyebrow}>{category.name}</span>}<Stock product={p} /></header>
           <h1>{p.name}</h1>
+          <PackSize product={p} />
           <Notes product={p} />
           <Roast product={p} />
           <div className={s.buy}>
@@ -396,6 +405,7 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
         <p>{p.description}</p>
         {p.specs.length > 0 && <Specs product={p} full />}
       </section>
+      <Compare ctx={ctx} />
       {related.length > 0 && (
         <section className={s.block} aria-labelledby="product-related">
           <Head id="product-related" title="محصولات مشابه" />
@@ -438,7 +448,7 @@ export const sofrehTemplateV5: TemplateModule = {
   sections: {
     hero: Hero, productGrid: Listing, productDetail: Detail, featuredProducts: Featured,
     categoryFilter: ({ ctx }) => <div className={s.filters}><Filter ctx={ctx} /></div>,
-    richText: About, imageText: Story, contactInfo: Contact, callToAction: Call,
+    richText: props => props.ctx.page.type === "ABOUT" ? <StoryPage {...props} /> : <About {...props} />, imageText: Story, contactInfo: props => props.ctx.page.type === "CONTACT" ? <SupportPage {...props} /> : <Contact {...props} />, callToAction: Call,
   },
   extraSections: {
     "sofreh.categories": Discovery, "sofreh.discovery": Discovery, "sofreh.promos": Promos, "sofreh.highlights": Highlights,

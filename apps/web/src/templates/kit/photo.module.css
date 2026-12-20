@@ -1,4 +1,4 @@
-.zoom,.viewer button {
+.zoom,.viewer > button {
   border:1px solid #ffffff80;
   background:#161925df;
   color:white;
@@ -26,9 +26,9 @@
   border-radius:1rem;
 }
 .viewer::backdrop { background:#090b15db; }
-.viewer button { position:absolute; top:.75rem; inset-inline-end:.75rem; padding:.35rem 1rem; }
-.viewer[id] img { display:block; object-fit:contain; height:80svh; width:100%; max-height:none; }
-.zoom:focus-visible,.viewer button:focus-visible { outline:3px solid white; box-shadow:0 0 0 6px #161925; }
+.viewer > button { position:absolute; z-index:5; top:.75rem; inset-inline-end:.75rem; padding:.35rem 1rem; }
+.viewer[id] > img { display:block; object-fit:contain; height:80svh; width:100%; max-height:none; }
+.zoom:focus-visible,.viewer > button:focus-visible { outline:3px solid white; box-shadow:0 0 0 6px #161925; }
 @supports not selector(:popover-open) {
   .viewer,.zoom { display:none; }
 }

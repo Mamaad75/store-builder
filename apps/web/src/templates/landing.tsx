@@ -1,3 +1,5 @@
+import { StoryPage, SupportPage, VisualFilters } from "./Showroom";
+import styles from "./showroom.module.css";
 import { formatNumberFa } from "@store-builder/shared/lib/money";
 import { listUrl, sectionImage } from "@store-builder/shared/templates/engine/listing";
 import { KIT_THEMES_V4 } from "@store-builder/shared/templates/kit/themes";
@@ -64,7 +66,17 @@ const Campaign: ExtraSectionComponent = ({ section, ctx }) => {
           </ul>
         )}
       </div>
-      {(image || product) && <figure className={s.campaignArt}><Art ctx={ctx} imageId={image ? String(imageId) : null} product={image ? undefined : product} /></figure>}
+      {(image || product) && <figure className={s.campaignArt}>
+        <Art ctx={ctx} imageId={image ? String(imageId) : null} product={image ? undefined : product} />
+        {suggestions.length > 0 && <div className={s.frames} role="group" aria-label="تصاویر مجموعه">
+          <label><input type="radio" name={section.id + "-frame"} defaultChecked aria-label="تصویر مجموعه" /><Icon name="grid" /></label>
+          {suggestions.map((item, index) => <label key={item.id}>
+            <input type="radio" name={section.id + "-frame"} aria-label={item.name} />
+            <strong>{formatNumberFa(index+1)}</strong>
+            <span><Art ctx={ctx} product={item} /></span>
+          </label>)}
+        </div>}
+      </figure>}
     </section>
   );
 };
@@ -270,8 +282,13 @@ export function editorialLanding(base: TemplateModule): TemplateModule {
   const hero = base.key === "bazaar" ? MarketplaceHero : base.key === "circuit" ? TechHero : base.sections.hero;
   return {
     ...base, version: definition.version, definition, editor: definition.editor,
-    Layout: ({ ctx, children }) => <div id={ctx.page.type === "HOME" ? "store-top" : undefined} className={s.edition} data-landing-theme={base.key} data-landing-version="4" data-page={ctx.page.type}><base.Layout ctx={ctx}>{children}</base.Layout></div>,
-    sections: { ...base.sections, hero },
+    Layout: ({ ctx, children }) => <div id={ctx.page.type === "HOME" ? "store-top" : undefined} className={`${s.edition} ${styles.stage}`} data-landing-theme={base.key} data-landing-version="4" data-page={ctx.page.type}><base.Layout ctx={ctx}>{children}</base.Layout></div>,
+    sections: {
+      ...base.sections, hero,
+      richText: props => props.ctx.page.type === "ABOUT" ? <StoryPage {...props} /> : <base.sections.richText {...props} />,
+      contactInfo: props => props.ctx.page.type === "CONTACT" ? <SupportPage {...props} /> : <base.sections.contactInfo {...props} />,
+      categoryFilter: base.key === "khaneh" ? base.sections.categoryFilter : VisualFilters,
+    },
     extraSections: {
       ...base.extraSections,
       [`${base.key}.categoryRows`]: CategoryShelves,

@@ -1,3 +1,4 @@
+import { HelpPage } from "../Showroom";
 import { parsePostBody, type PostBlock } from "@store-builder/shared/modules/blog/blog";
 import type { RenderContext } from "../types";
 import c from "./content.module.css";
@@ -31,6 +32,7 @@ export default function InfoView({ ctx }: { ctx: RenderContext }) {
   const info = ctx.info;
   if (!info) return null;
   const blocks = parsePostBody(info.body);
+  if (info.key === "faq" && (ctx.data.template.version === 4 || (ctx.data.template.key === "sofreh" && ctx.data.template.version === 5))) return <HelpPage ctx={ctx}><Faq blocks={blocks} /></HelpPage>;
   return (
     <article className={`${c.wrap} ${c.scope}`} data-info={info.key}>
       <nav aria-label="مسیر"><a href={ctx.href("/")} className={c.back}>← صفحهٔ اصلی</a></nav>

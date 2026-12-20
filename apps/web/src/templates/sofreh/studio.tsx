@@ -1,3 +1,4 @@
+import { Compare } from "../Showroom";
 import { HomeDirectory } from "../HomeDirectory";
 import { sofrehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
@@ -14,7 +15,7 @@ function Layout({ ctx, children }: LayoutProps) {
 
   return <div {...frameProps(ctx)} className={`${frame} ${s.root}`} data-storefront-layout="sofreh">
     <Skip />
-    <header className={s.header}><div><Brand ctx={ctx} /><OrderLinks ctx={ctx} /><ShopNav ctx={ctx} /></div><nav aria-label="منوی کافه"><a href={ctx.href("/products")}>منو</a><a href={ctx.href("/contact")}>ساعت و نشانی</a><SiteSearch ctx={ctx} /></nav></header>
+    <header className={s.header}><div><Brand ctx={ctx} /><OrderLinks ctx={ctx} /><ShopNav ctx={ctx} /></div><nav aria-label="ناوبری فروشگاه"><a href={ctx.href("/products")}>فروشگاه</a><a href={ctx.href("/contact")}>تماس با ما</a><SiteSearch ctx={ctx} /></nav></header>
     <main id="main" tabIndex={-1} className={s.main}><MissingHeading ctx={ctx} />{children}</main>
     <footer className={s.footer}><HomeDirectory ctx={ctx} /><div><Icon name="pin" size={30} /><h2>نشانی و تماس</h2><Contacts ctx={ctx} /></div><div><Pages ctx={ctx} label="پیوندهای پایانی" /><OrderLinks ctx={ctx} /></div><EnamadSeal enamad={ctx.data.store.enamad} /></footer>
   </div>;
@@ -22,7 +23,7 @@ function Layout({ ctx, children }: LayoutProps) {
 
 const Hero: SectionComponent<"hero"> = ({ ctx, section }) => (
   <section className={s.hero} data-structure="short-cafe-strip"><div className={enter}><h1>{section.props.title}</h1><p>{section.props.subtitle}</p><HeroLink ctx={ctx} text={section.props.buttonText} path={section.props.buttonLink} /></div><div><Art ctx={ctx} imageId={section.props.imageId} priority fallbackProduct /></div>
-    <WindowPicks ctx={ctx} limit={3} className={s.window} label="سفارش از منو" />
+    <WindowPicks ctx={ctx} limit={3} className={s.window} label="خرید محصولات" />
   </section>
 );
 
@@ -43,6 +44,7 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
   return <>
     <ProductPath ctx={ctx} product={p} />
     <article className={s.detail} data-structure="cafe-order-slip"><header><h1>{p.name}</h1><Stock product={p} /></header><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><p>{p.description}</p><Specs product={p} full /><footer><Price product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></footer></article>
+    {ctx.data.template.version === 4 && <Compare ctx={ctx} />}
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };

@@ -1,3 +1,4 @@
+import { Compare } from "../Showroom";
 import { HomeDirectory } from "../HomeDirectory";
 import { golkhanehStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts, listUrl } from "@store-builder/shared/templates/engine/listing";
@@ -44,6 +45,7 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
   return <>
     <ProductPath ctx={ctx} product={p} />
     <article className={s.detail} data-structure="gift-product"><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><div><h1>{p.name}</h1><p>{p.description}</p><fieldset><legend>مرور بر اساس مناسبت</legend><Categories ctx={ctx} label="مناسبت‌های دیگر" /></fieldset><details><summary>پیام همراه گل</summary><p>برای هماهنگی کارت پیام، متن دلخواه را هنگام تماس یا سفارش به فروشگاه بگویید.</p></details><div className={s.purchase}><Price product={p} /><Stock product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></div><Specs product={p} full /></div></article>
+    {ctx.data.template.version === 4 && <Compare ctx={ctx} />}
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };
