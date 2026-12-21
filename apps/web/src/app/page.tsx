@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   icons: PLATFORM_ICONS,
   description: "فروشگاه اینترنتی خود را بدون نیاز به برنامه‌نویسی بسازید: قالب فارسی، پرداخت آنلاین و کارت‌به‌کارت، ارسال و مدیریت سفارش در یک داشبورد.",
   robots: { index: true, follow: true },
+  // eNamad domain-ownership check for onyshop.ir itself (owner request 2026-12-21, "افزودن متاتگ در صفحه اصلی"): the code is public by design.
+  other: { enamad: "7628648" },
 };
 
 /**
