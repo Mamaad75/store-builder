@@ -274,3 +274,19 @@
 
 .pack { display:inline-flex; align-items:center; gap:.35rem; background:#f6ead8; color:#4c2b19; padding:.3rem .7rem; border-radius:2rem; font-size:.88rem; width:fit-content; }
 .footer address a { background:#312117; color:#fff4e5; border-radius:.45rem; padding:.25rem .5rem; }
+
+.root[data-page="HOME"] :is(.picks a,.guide li,.tileArt,.card) { border-radius:2rem .9rem; }
+.root[data-page="HOME"] .guide li { background:linear-gradient(135deg,#fffaf3,#f4e4cd); }
+.root[data-page="HOME"] .picks figure { border-radius:50%; }
+@media (max-width:640px) {
+  .root[data-page="HOME"] .campaign figure { grid-row:1; aspect-ratio:1.25; border-radius:6rem 6rem 1rem 1rem; }
+  .root[data-page="HOME"] .guide { display:flex; overflow:auto; scroll-snap-type:x mandatory; scrollbar-width:thin; }
+  .root[data-page="HOME"] .guide li { flex:0 0 82%; scroll-snap-align:start; }
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) {
+  .root[data-page="HOME"] :is(.picks a,.guide li,.tileArt img,.campaign img) { transition:translate .4s ease,scale .65s ease; }
+  .root[data-page="HOME"] :is(.picks a,.guide li):hover { translate:0 -.3rem; }
+  .root[data-page="HOME"] :is(.bento a:hover .tileArt,.campaign:hover) img { scale:1.055; }
+}
+
+.guide:focus-visible { outline:3px solid var(--espresso); outline-offset:3px; }

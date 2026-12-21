@@ -76,7 +76,7 @@ describe("createStore", () => {
         }),
       })));
       const rows = await prisma.media.findMany({ where: { storeId: id } });
-      expect(rows).toHaveLength(draft.data.products.length + 1); // one per product photo + the hero
+      expect(rows).toHaveLength(draft.data.products.length + 3); // product photos plus hero, campaign and story
       expect(rows.every((row) => row.uploadedById === owner.id && row.status === "READY" && row.sizeBytes > 0)).toBe(true);
     }
     const { id } = await createStore(owner.id, { name: "خالی", templateKey: "bazaar", withSampleContent: false });

@@ -1,3 +1,4 @@
+import { ActionArt } from "./ActionArt";
 import { storyImage } from "./story-image";
 import type { ReactNode } from "react";
 import { formatNumberFa, formatToman } from "@store-builder/shared/lib/money";
@@ -174,6 +175,7 @@ export const Contact: SectionComponent<"contactInfo"> = ({ ctx, section }) => {
   return <section className={s.copy}><Title>{section.props.title}</Title><p>{section.props.body}</p><Contacts ctx={ctx} /></section>;
 };
 export const Call: SectionComponent<"callToAction"> = ({ ctx, section }) => <section data-home-block={ctx.data.template.version === 4 && ctx.page.type === "HOME" ? "action" : undefined} className={s.copy}>
+  <ActionArt ctx={ctx} />
   <h2>{section.props.title}</h2><a className={s.action} href={ctx.href(section.props.buttonLink)}>{section.props.buttonText}</a>
 </section>;
 

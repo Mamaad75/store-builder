@@ -21,6 +21,9 @@ describe.each(LANDING_KEYS)("%s storefront", key => {
     expect(demo.mediaUrl(cover.key)).toBe("/theme-demos/" + key + "-hero.webp");
     const home = render(key, []);
     expect(home).toContain('src="/theme-demos/' + key + '-hero.webp"');
+    for (const slot of ["campaign", "story", "action"]) {
+      expect(home).toContain('src="/theme-demos/' + key + '-' + slot + '.webp"');
+    }
     expect(home).toContain('data-related="false"');
     expect(render(key, ["products"])).toContain("available=1");
     const suggestions = render(key, ["products", "product-1"]).split('data-related="true"')[1]?.split("</section>")[0];

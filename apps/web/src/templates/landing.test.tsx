@@ -45,8 +45,8 @@ describe.each(LANDING_KEYS)("%s landing edition", (key) => {
     const campaignStart = html.indexOf('data-landing-section="campaign"');
     expect(campaignStart).toBeGreaterThan(-1);
     const campaign = html.slice(campaignStart, html.indexOf("</section>", campaignStart));
-    expect(campaign).toContain('src="/theme-demos/' + key + '-product-2.webp"');
-    expect(html).toContain('src="/theme-demos/' + key + '-product-3.webp"');
+    expect(campaign).toContain('src="/theme-demos/' + key + '-campaign.webp"');
+    expect(html).toContain('src="/theme-demos/' + key + '-story.webp"');
   });
 });
 

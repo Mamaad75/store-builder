@@ -1,3 +1,4 @@
+import { ActionArt } from "../kit/ActionArt";
 import { storyImage } from "../kit/story-image";
 import { sectionImage, listUrl } from "@store-builder/shared/templates/engine/listing";
 import { parseLabelLines } from "@store-builder/shared/templates/engine/lines";
@@ -95,6 +96,7 @@ export const ContactInfo: SectionComponent<"contactInfo"> = ({ ctx, section }) =
 
 export const CallToAction: SectionComponent<"callToAction"> = ({ ctx, section }) => (
   <section data-home-block={ctx.data.template.version === 4 && ctx.page.type === "HOME" ? "action" : undefined} className={`${s.panel} ${s.sectionHead}`} aria-labelledby={section.id}>
+    <ActionArt ctx={ctx} />
     <h2 id={section.id}>{section.props.title}</h2>
     <a className={s.button} href={ctx.href(section.props.buttonLink)}>{section.props.buttonText}</a>
   </section>

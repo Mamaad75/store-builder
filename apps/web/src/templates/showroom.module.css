@@ -353,3 +353,40 @@
 }
 @keyframes resolvePhoto { from { scale:1.055; } to { scale:1; } }
 @keyframes riseIn { from { translate:0 18px; opacity:.75; } to { translate:0 0; opacity:1; } }
+
+/* Below the fold: keep the CTA copy and photograph on independent surfaces. */
+.stage[data-page="HOME"][data-landing-theme] main :is([data-home-block],[data-landing-section],[data-structure="brew-banner"]) {
+  border-radius:var(--curve);
+}
+.stage[data-page="HOME"][data-landing-theme] main [data-home-block="action"]:has(img) {
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:center;
+  padding:clamp(.8rem,2vw,1.5rem); gap:1rem; text-align:center; overflow:hidden;
+}
+.stage[data-page="HOME"] main [data-home-block="action"] img {
+  width:100%; height:auto; aspect-ratio:2; object-fit:cover; border-radius:var(--curve); margin:0;
+}
+.stage[data-page="HOME"] main [data-home-block="action"] a { border-radius:3rem; margin:0; }
+.stage[data-page="HOME"][data-landing-theme] main [data-home-block="story"] {
+  background-image:radial-gradient(ellipse at top right,color-mix(in srgb,var(--accent-v4) 9%,transparent),transparent 65%);
+}
+.stage[data-page="HOME"] main [data-home-block="story"] img { border-radius:var(--curve); }
+.stage[data-page="HOME"] main [data-home-block] h2 { text-wrap:balance; }
+@media (min-width:800px) {
+  .stage[data-page="HOME"][data-landing-theme] main [data-home-block="action"]:has(img) {
+    grid-template-columns:minmax(0,32%) minmax(0,1fr) auto; text-align:start; gap:clamp(1rem,3vw,3rem);
+  }
+  .stage[data-page="HOME"] main [data-home-block="action"] img { max-height:12rem; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .stage[data-page="HOME"] main [data-home-block] img { transition:scale .8s var(--ease); }
+  @media (hover:hover) {
+    .stage[data-page="HOME"] main [data-home-block]:hover img { scale:1.025; }
+  }
+  @supports (animation-timeline:view()) {
+    .stage[data-page="HOME"] main :is([data-home-block],[data-landing-section="guide"],[data-landing-section="spotlight"],[data-structure="brew-guide"],[data-structure="starter-picks"],[data-structure="brew-banner"]) {
+      animation:surfaceIn 1s linear backwards;
+      animation-timeline:view(); animation-range:entry 0% entry 30%;
+    }
+  }
+}
+@keyframes surfaceIn { from { translate:0 1.5rem; scale:.975; } to { translate:0; scale:1; } }

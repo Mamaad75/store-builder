@@ -1,3 +1,4 @@
+import { ActionArt } from "../kit/ActionArt";
 import { Collection, StoryPage, SupportPage, Compare } from "../Showroom";
 import stage from "../showroom.module.css";
 import { formatNumberFa } from "@store-builder/shared/lib/money";
@@ -291,7 +292,7 @@ const Guide: ExtraSectionComponent = ({ section }) => {
   return (
     <section className={s.block} data-structure="brew-guide" aria-labelledby={`${section.id}-heading`}>
       <Head id={`${section.id}-heading`} eyebrow="راهنما" title={String(section.props.title)} />
-      <ol className={s.guide}>{items.map((item, i) => <li key={i}><span aria-hidden="true">{formatNumberFa(i + 1)}</span><h3>{item.title}</h3><p>{item.body}</p></li>)}</ol>
+      <ol className={s.guide} tabIndex={0} aria-labelledby={`${section.id}-heading`}>{items.map((item, i) => <li key={i}><span aria-hidden="true">{formatNumberFa(i + 1)}</span><h3>{item.title}</h3><p>{item.body}</p></li>)}</ol>
     </section>
   );
 };
@@ -425,7 +426,7 @@ const About: SectionComponent<"richText"> = ({ ctx, section }) => {
 const Story: SectionComponent<"imageText"> = ({ ctx, section }) => {
   const image = storyImage({ ctx, section });
   return (
-    <section className={s.story}>
+    <section data-home-block="story" className={s.story}>
       <div><span className={s.eyebrow}>داستان ما</span><h2>{section.props.title}</h2><p>{section.props.body}</p></div>
       {image && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -441,7 +442,11 @@ const Contact: SectionComponent<"contactInfo"> = ({ ctx, section }) => {
 };
 
 const Call: SectionComponent<"callToAction"> = ({ ctx, section }) => (
-  <section className={s.call}><h2>{section.props.title}</h2><a className={s.primary} href={ctx.href(section.props.buttonLink)}>{section.props.buttonText}<Icon name="chevron" size={17} /></a></section>
+  <section data-home-block="action" className={s.call}>
+    <ActionArt ctx={ctx} />
+    <h2>{section.props.title}</h2>
+    <a className={s.primary} href={ctx.href(section.props.buttonLink)}>{section.props.buttonText}<Icon name="chevron" size={17} /></a>
+  </section>
 );
 
 export const sofrehTemplateV5: TemplateModule = {

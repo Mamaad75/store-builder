@@ -242,12 +242,16 @@ export function loadThemeDemo(key: string, version?: number) {
     description,
     specs: (shop ? SOFREH_SHOP.products[i]!.specs : extraSpecs[demoKey]?.[i] ?? []).map(([label, value]) => ({ label, value })),
   }));
-  // Use a dedicated section reference even when the photo is also used by a sample product.
+  // Reserve distinct demo keys so starter media stays independent of the product catalog.
+  const campaign = { key: `stores/demo/${"a".repeat(32)}.webp`, width: 306, height: 306 };
+  const story = { key: `stores/demo/${"b".repeat(32)}.webp`, width: 306, height: 306 };
+  const action = { key: `stores/demo/${"c".repeat(32)}.webp`, width: 490, height: 242 };
   const images = {
     "hero-art": image,
     ...(definition.version >= 4 && {
-      "campaign-art": productImages[1]!,
-      "story-art": productImages[2]!,
+      "campaign-art": campaign,
+      "story-art": story,
+      "action-art": action,
     }),
   };
   const pages = definition.pages.map((page, position) => ({
@@ -283,6 +287,9 @@ export function loadThemeDemo(key: string, version?: number) {
     }),
     mediaUrl: (mediaKey: string) => {
       if (mediaKey === image.key) return `/theme-demos/${banner.file}`;
+      if (mediaKey === campaign.key) return `/theme-demos/${key}-campaign.webp`;
+      if (mediaKey === story.key) return `/theme-demos/${key}-story.webp`;
+      if (mediaKey === action.key) return `/theme-demos/${key}-action.webp`;
       const productIndex = productImages.findIndex((item) => item.key === mediaKey);
       return productIndex >= 0 ? `/theme-demos/${filePrefix}-product-${productIndex + 1}.webp` : null;
     },
