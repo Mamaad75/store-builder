@@ -1,3 +1,4 @@
+import { Compare } from "../Showroom";
 import { HomeDirectory } from "../HomeDirectory";
 import { dookhtStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
@@ -43,6 +44,7 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
   return <>
     <ProductPath ctx={ctx} product={p} />
     <article className={s.detail} data-structure="fashion-vertical-gallery"><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><aside><h1>{p.name}</h1><Price product={p} /><Stock product={p} /><p>{p.description}</p><Variants product={p} /><OrderLinks ctx={ctx} product={p} />{guide && <SizeGuide section={guide} />}<Specs product={p} full /></aside></article>
+    {ctx.data.template.version === 4 && <Compare ctx={ctx} />}
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };

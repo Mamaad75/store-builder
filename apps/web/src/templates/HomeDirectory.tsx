@@ -6,7 +6,7 @@ import s from "./landing.module.css";
 
 const labels: Record<string, string> = {
   bazaar: "بازارگردی", circuit: "تجهیزات و دستگاه‌ها", arcade: "انتخاب پلتفرم",
-  sofreh: "از منوی کافه", golkhaneh: "بهانه‌ای برای هدیه", khaneh: "برای خانه",
+  sofreh: "خرید خوراکی", golkhaneh: "بهانه‌ای برای هدیه", khaneh: "برای خانه",
   dookht: "مرور مجموعه‌ها", sormeh: "ویترین زیبایی",
 };
 

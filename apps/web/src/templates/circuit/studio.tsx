@@ -1,3 +1,4 @@
+import { Compare } from "../Showroom";
 import { HomeDirectory } from "../HomeDirectory";
 import { circuitStudioTheme as definition } from "@store-builder/shared/templates/kit/themes";
 import { featuredProducts, listProducts, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
@@ -42,6 +43,7 @@ const Detail: SectionComponent<"productDetail"> = ({ ctx }) => {
   return <>
     <ProductPath ctx={ctx} product={p} />
     <article className={s.detail} data-structure="sticky-tech-gallery"><figure><ProductPhoto ctx={ctx} product={p}><Art ctx={ctx} product={p} alt={p.name} priority /></ProductPhoto></figure><div><h1>{p.name}</h1><div className={s.purchase}><Stock product={p} /><Price product={p} /><Variants product={p} /><OrderLinks ctx={ctx} product={p} /></div><details open><summary>مشخصات</summary><Specs product={p} full /></details><details open><summary>توضیحات</summary><p>{p.description || "توضیحی برای این محصول ثبت نشده است."}</p></details></div></article>
+    {ctx.data.template.version === 4 && <Compare ctx={ctx} />}
     {related.length > 0 && <section className={s.featured}><h2>کالاهای مشابه</h2><Cards ctx={ctx} items={related} /></section>}
   </>;
 };

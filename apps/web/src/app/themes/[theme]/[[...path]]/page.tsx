@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { assertPlatformHost } from "@/lib/host-guard";
 import StorefrontRenderer from "@/templates/engine/StorefrontRenderer";
 import { buildView } from "@/templates/engine/view";
-import { loadThemeDemo } from "../../demo";
+import { loadPublicDemo } from "../../demo";
 import s from "../../demo.module.css";
 
 export const metadata: Metadata = { title: "پیش‌نمایش قالب", robots: { index: false, follow: false } };
@@ -14,7 +14,7 @@ export default async function ThemeDemoPage({ params, searchParams }: {
 }) {
   await assertPlatformHost();
   const { theme, path = [] } = await params;
-  const demo = loadThemeDemo(theme);
+  const demo = loadPublicDemo(theme);
   if (!demo) notFound();
   const view = buildView(demo.data, {
     basePath: `/themes/${theme}`,

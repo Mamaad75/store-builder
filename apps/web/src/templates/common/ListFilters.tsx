@@ -1,3 +1,4 @@
+import { listUrl } from "@store-builder/shared/templates/engine/listing";
 import { formTarget } from "@store-builder/shared/templates/engine/listing";
 import type { RenderContext } from "../types";
 import c from "./content.module.css";
@@ -22,7 +23,21 @@ export default function ListFilters({ ctx }: { ctx: RenderContext }) {
   })();
   return (
     <div className={`${c.filters} ${c.scope}`} data-list-filters="">
-      <form method="get" action={action} role="search" aria-label="فیلتر قیمت و موجودی" className={c.filterBox}>
+      {(ctx.data.template.version === 4 || (ctx.data.template.key === "sofreh" && ctx.data.template.version === 5)) && (
+        <div data-catalog-tools="">
+          <a href={listUrl(ctx, { q, category, sort, available: available ? undefined : true })} aria-current={available ? "true" : undefined}>
+            {available ? "فقط موجودها ×" : "فقط موجودها"}
+          </a>
+          <label data-catalog-view="">
+            <input type="checkbox" /> تصاویر بزرگ
+          </label>
+          <label data-price-toggle="">
+            <input type="checkbox" defaultChecked={active} aria-controls="catalog-prices" />
+            قیمت و موجودی
+          </label>
+        </div>
+      )}
+      <form id="catalog-prices" method="get" action={action} role="search" aria-label="فیلتر قیمت و موجودی" className={c.filterBox}>
         {hidden.map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         {q && <input type="hidden" name="q" value={q} />}
         {category && <input type="hidden" name="category" value={category} />}
