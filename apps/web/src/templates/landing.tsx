@@ -1,4 +1,4 @@
-import { StoryPage, SupportPage, VisualFilters } from "./Showroom";
+import { Collection, StoryPage, SupportPage, VisualFilters } from "./Showroom";
 import styles from "./showroom.module.css";
 import { formatNumberFa } from "@store-builder/shared/lib/money";
 import { listUrl, sectionImage } from "@store-builder/shared/templates/engine/listing";
@@ -34,6 +34,7 @@ const Discovery: ExtraSectionComponent = ({ section, ctx }) => {
           </a>
         </li>
       ))}</ul>
+      <Collection ctx={ctx} />
     </section>
   );
 };
@@ -222,7 +223,7 @@ const MarketplaceHero: SectionComponent<"hero"> = ({ section, ctx }) => {
   const groups = ctx.data.categories.slice(0, 4);
   return (
     <section className={s.marketLead} aria-labelledby={`${section.id}-heading`}>
-      <div className={s.marketFeature}>
+      <div className={s.marketFeature} data-cover="market">
         <div>
           <h1 id={`${section.id}-heading`}>{title}</h1>
           <p>{subtitle}</p>
@@ -245,7 +246,7 @@ const TechHero: SectionComponent<"hero"> = ({ section, ctx }) => {
   const { title, subtitle, buttonText, buttonLink, imageId } = section.props;
   const picks = ctx.data.products.filter((item) => item.image && item.stockQuantity > 0).slice(0, 3);
   return (
-    <section className={s.techLead} aria-labelledby={`${section.id}-heading`}>
+    <section className={s.techLead} data-cover="tech" aria-labelledby={`${section.id}-heading`}>
       <div className={s.techCopy}>
         <h1 id={`${section.id}-heading`}>{title}</h1>
         <p>{subtitle}</p>

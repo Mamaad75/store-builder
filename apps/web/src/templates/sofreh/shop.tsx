@@ -1,4 +1,4 @@
-import { StoryPage, SupportPage, Compare } from "../Showroom";
+import { Collection, StoryPage, SupportPage, Compare } from "../Showroom";
 import stage from "../showroom.module.css";
 import { formatNumberFa } from "@store-builder/shared/lib/money";
 import { featuredProducts, formTarget, listProducts, listUrl, productsInCategory, relatedProducts } from "@store-builder/shared/templates/engine/listing";
@@ -235,6 +235,7 @@ const Discovery: ExtraSectionComponent = ({ section, ctx }) => {
           );
         })}
       </ul>
+      <Collection ctx={ctx} />
     </section>
   );
 };

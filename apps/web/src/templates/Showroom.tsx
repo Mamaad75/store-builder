@@ -86,13 +86,36 @@ export const VisualFilters: SectionComponent<"categoryFilter"> = ({ ctx }) => {
   </nav>;
 };
 
+export function Collection({ ctx, related = false }: { ctx: RenderContext; related?: boolean }) {
+  const current = related ? ctx.product : undefined;
+  const pool = ctx.data.products.filter(p => p.image && p.stockQuantity > 0 && p.id !== current?.id);
+  const items = current
+    ? [...pool.filter(p => p.categoryId === current.categoryId), ...pool.filter(p => p.categoryId !== current.categoryId)].slice(0, 3)
+    : pool.slice(-3);
+  if (!items.length) return null;
+  return <section className={s.collection} data-related={related} aria-label={related ? "پیشنهادهای دیگر" : "منتخب فروشگاه"}>
+    <h2>{related ? "پیشنهادهای دیگر" : collections[ctx.data.template.key]}</h2>
+    <div>{items.map(p =>
+      <a key={p.id} href={productHref(ctx,p)}>
+        <span><Art ctx={ctx} product={p} /></span>
+        <div>
+          {p.specs?.[0] && <small>{p.specs[0].label} · {p.specs[0].value}</small>}
+          <strong>{p.name}</strong>
+          <b>{productPriceLabel(p)} <Icon name="chevron" size={16} /></b>
+        </div>
+      </a>
+    )}</div>
+  </section>;
+}
+
 export function Compare({ ctx }: { ctx: RenderContext }) {
   const item = ctx.product;
   if (!item) return null;
   const others = ctx.data.products.filter(p => p.id !== item.id && p.categoryId === item.categoryId).slice(0, 3);
   const choices = others.length ? others : ctx.data.products.filter(p => p.id !== item.id).slice(0, 3);
   if (!choices.length) return null;
-  return <section className={s.compare} aria-label="مقایسه محصولات">
+  return <>
+  <section className={s.compare} aria-label="مقایسه محصولات">
     <details>
       <summary>
         <span className={s.samples} aria-hidden="true">
@@ -112,5 +135,7 @@ export function Compare({ ctx }: { ctx: RenderContext }) {
         </article>)}
       </div>
     </details>
-  </section>;
+  </section>
+  <Collection ctx={ctx} related />
+  </>;
 }

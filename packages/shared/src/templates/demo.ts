@@ -220,7 +220,9 @@ export function loadThemeDemo(key: string, version?: number) {
 
   const shop = demoKey === "sofreh" && definition.version >= 5;
   const filePrefix = shop ? "sofreh-shop" : key;
-  const banner = demoKey === "dookht" ? { file: "dookht-cover.webp", width: 1440, height: 960 } : shop ? { file: "sofreh-shop.webp", width: 960, height: 960 } : { file: `${key}.webp`, width: 440, height: 440 };
+  const banner = (shop || (definition.version === 4 && demoKey !== "sofreh"))
+    ? { file: `${key}-hero.webp`, width: 620, height: 305 }
+    : demoKey === "dookht" ? { file: "dookht-cover.webp", width: 1440, height: 960 } : { file: `${key}.webp`, width: 440, height: 440 };
   const image = { key: `stores/demo/${"0".repeat(32)}.webp`, width: banner.width, height: banner.height };
   const entries = shop
     ? SOFREH_SHOP.products

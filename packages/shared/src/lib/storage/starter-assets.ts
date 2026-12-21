@@ -66,6 +66,14 @@ export const STARTER_ASSETS = [
   ["sofreh-shop-product-6.webp", 2574],
   ["sofreh-shop-product-7.webp", 3700],
   ["sofreh-shop-product-8.webp", 2830],
+  ["bazaar-hero.webp", 28536],
+  ["circuit-hero.webp", 14414],
+  ["sormeh-hero.webp", 33440],
+  ["dookht-hero.webp", 22772],
+  ["arcade-hero.webp", 22504],
+  ["sofreh-hero.webp", 31350],
+  ["golkhaneh-hero.webp", 33176],
+  ["khaneh-hero.webp", 51466],
 ] as const;
 
 const DIRECTORY = "/theme-demos/";

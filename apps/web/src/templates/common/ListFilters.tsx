@@ -1,3 +1,4 @@
+import { listUrl } from "@store-builder/shared/templates/engine/listing";
 import { formTarget } from "@store-builder/shared/templates/engine/listing";
 import type { RenderContext } from "../types";
 import c from "./content.module.css";
@@ -24,6 +25,9 @@ export default function ListFilters({ ctx }: { ctx: RenderContext }) {
     <div className={`${c.filters} ${c.scope}`} data-list-filters="">
       {(ctx.data.template.version === 4 || (ctx.data.template.key === "sofreh" && ctx.data.template.version === 5)) && (
         <div data-catalog-tools="">
+          <a href={listUrl(ctx, { q, category, sort, available: available ? undefined : true })} aria-current={available ? "true" : undefined}>
+            {available ? "فقط موجودها ×" : "فقط موجودها"}
+          </a>
           <label data-catalog-view="">
             <input type="checkbox" /> تصاویر بزرگ
           </label>

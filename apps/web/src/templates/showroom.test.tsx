@@ -15,6 +15,19 @@ function render(key: string, segments: string[]) {
 }
 
 describe.each(LANDING_KEYS)("%s storefront", key => {
+  it("uses the starter cover and links to available alternatives", () => {
+    const demo = loadThemeDemo(key)!;
+    const cover = demo.data.images["hero-art"]!;
+    expect(demo.mediaUrl(cover.key)).toBe("/theme-demos/" + key + "-hero.webp");
+    const home = render(key, []);
+    expect(home).toContain('src="/theme-demos/' + key + '-hero.webp"');
+    expect(home).toContain('data-related="false"');
+    expect(render(key, ["products"])).toContain("available=1");
+    const suggestions = render(key, ["products", "product-1"]).split('data-related="true"')[1]?.split("</section>")[0];
+    expect(suggestions).toContain("/sample/products/");
+    expect(suggestions).not.toContain('/sample/products/product-1"');
+  });
+
   it("uses the demo help route without adding support data to a merchant seed", () => {
     expect(render(key, ["about"])).toContain('href="/sample/contact"');
     expect(render(key, ["contact"])).toContain('href="/sample/info/faq"');
