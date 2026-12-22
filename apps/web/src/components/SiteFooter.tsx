@@ -4,6 +4,10 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { TextLink } from "@/components/NextLinks";
 import { BRAND, BrandLogo } from "@/components/brand/BrandLogo";
+import EnamadSeal from "@/templates/common/EnamadSeal";
+
+/** The platform's own eNamad trust seal (onyshop.ir, owner request 2026-12-22). Public by design: eNamad publishes it on the seal page. */
+const PLATFORM_ENAMAD = { id: "9409566", code: "ahELtWQ23erIc85cvc8n07BxzA4kggn4" };
 
 export default function SiteFooter() {
   return (
@@ -18,6 +22,7 @@ export default function SiteFooter() {
             <TextLink href="/terms">شرایط استفاده</TextLink>
             <TextLink href="/privacy">حریم خصوصی</TextLink>
           </Stack>
+          <EnamadSeal enamad={PLATFORM_ENAMAD} />
         </Stack>
       </Container>
     </Box>
