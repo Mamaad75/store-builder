@@ -5,8 +5,8 @@ import { LANDING_KEYS } from "@store-builder/shared/templates/landing-content";
 import StorefrontRenderer from "./engine/StorefrontRenderer";
 import { buildView } from "./engine/view";
 
-/** Bazaar left the shared v4 layer in version 5 (stall.test.tsx); its published version 4 must keep every behaviour below. */
-const versionOf = (key: string) => (key === "bazaar" ? 4 : undefined);
+/** Themes that left the shared v4 layer in version 5 (own-skeletons.test.tsx); their published version 4 must keep every behaviour below. */
+const versionOf = (key: string) => (["bazaar", "circuit"].includes(key) ? 4 : undefined);
 
 function render(key: string, segments: string[]) {
   const demo = loadPublicDemo(key, versionOf(key))!;

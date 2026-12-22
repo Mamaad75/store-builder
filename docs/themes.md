@@ -143,7 +143,7 @@ first of the eight; the other themes follow one by one.
 * **Demo / sample content** (`BAZAAR_STALL`): 8 products in 5 departments, three of them with a price before discount. `sample-content.ts`
   now copies `compareAtPrice` into new stores. `bazaar-product-7/8.webp` are APPENDED to `STARTER_ASSETS`.
 * **Any brand colour:** the awning, band and buttons use the store's primary colour with its computed text colour (checked with yellow).
-* **Tests:** `stall.test.tsx` checks the promised structure and an empty store. `skeletons.test.tsx` renders all eight current themes with
+* **Tests:** `own-skeletons.test.tsx` checks the promised structure and an empty store. `skeletons.test.tsx` renders all eight current themes with
   the SAME shop and compares the bare element tree of the header, main part and footer, so colour, font or wording cannot pass as a layout.
 * **Accessibility:** axe (WCAG 2.2 AA) is clean on five pages at 1440 and 390 px; no horizontal overflow at 320, 360, 768 and 1024 px.
 * **Screenshots:** [desktop home](storefront-refresh/bazaar/home-1440.webp), [mobile home](storefront-refresh/bazaar/home-390.webp),
@@ -152,6 +152,43 @@ first of the eight; the other themes follow one by one.
 * **Speed:** a snapping row with inline padding needs the same `scroll-padding-inline`. Without it the row moves before the first paint and
   Chrome records no LCP for the page.
 * **Rollout:** deploy web and API together, then run `pnpm db:seed` so new stores are offered version 5.
+
+### Circuit v5: the data sheet (2026-12-22)
+
+The second theme with a skeleton of its own. The idea is a technical data sheet: numbers first, ruled lines, almost no decoration.
+
+* **Same sections and data as v4.** `circuitSheetTheme` reuses v4's section definitions; no schema change and no migration. v1-v4 stay
+  registered, their tests are pinned to version 4.
+* **Code:** `apps/web/src/templates/circuit/sheet.tsx` + `sheet.module.css`, no client JavaScript of its own.
+* **Skeleton:**
+
+| Part | v4 | v5 |
+| --- | --- | --- |
+| Header | shared layer | one sticky navy bar; on phones the menu and the search open from their own buttons (`<details>`) |
+| Top of home | hero with side content | full-width navy hero whose board traces run into the specs of a real product (the first featured one) |
+| Products | shared cards | wide rows: photo, name and stock, a ruled spec column, price |
+| Comparison | on the product page | on the home page: one table for the department whose products share the most spec labels; rows that differ are bold. Hidden when nothing can be compared |
+| All products on home | shared shelf | a price-list table |
+| Listing | shared cards | title and count, filters, department tabs, sort links, then the spec rows |
+| Product page | shared | sticky gallery, up to four specs as large numbers, buy panel, then "specs / description" tabs (two radio buttons, no script) |
+| Footer | shared | a single row; other pages than home also show the home page's service points |
+
+* **Tabs:** a product with up to four specs opens on its description, because those specs already stand above; with more it opens on the specs.
+* **Demo / sample content** (`CIRCUIT_SHEET`): 8 products in 4 departments with four specs each. `circuit-product-7/8.webp` are APPENDED to
+  `STARTER_ASSETS`.
+* **Any brand colour:** the navy comes from the hero photo and stays; traces, tabs, focus and buttons use the store's colour.
+* **Tests:** `own-skeletons.test.tsx` (structure, comparison, tabs, footer, empty store) and `skeletons.test.tsx`.
+* **Accessibility:** axe (WCAG 2.2 AA) is clean on five pages at 1440 and 390 px, also with a yellow brand colour; no horizontal overflow
+  at 320, 360, 768 and 1024 px.
+* **Screenshots:** [desktop home](storefront-refresh/circuit/home-1440.webp), [mobile home](storefront-refresh/circuit/home-390.webp),
+  [desktop listing](storefront-refresh/circuit/products-1440.webp), [mobile listing](storefront-refresh/circuit/products-390.webp),
+  [desktop product](storefront-refresh/circuit/detail-1440.webp), [mobile product](storefront-refresh/circuit/detail-390.webp).
+
+### Entry animations never fade text (2026-12-22)
+
+Scroll-driven entry animations of the older versions started at 20-75% opacity. A reader who stops while a block is half way in sees text
+below 4.5:1, and the axe checks in CI failed on it. They now move only; the resting look is unchanged. `a11y.architecture.test.ts` keeps it
+that way for every theme stylesheet.
 
 ### Sofreh v5: online coffee shop (2026-12-12)
 

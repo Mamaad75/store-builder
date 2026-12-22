@@ -734,11 +734,11 @@ describe("template-aware editing", () => {
 describe("v4 landing blocks", () => {
   it("edits, reorders and attaches a campaign image independently", async () => {
     const owner = await makeUser();
-    const { id } = await createStore(owner.id, { name: "فروشگاه مدار", templateKey: "circuit" });
+    const { id } = await createStore(owner.id, { name: "فروشگاه خانه", templateKey: "khaneh" });
     const home = await getPageEditor(owner.id, id, "HOME");
     expect(home.issues).toEqual([]);
-    expect(home.sections.filter((section) => section.type === "circuit.shelf")).toHaveLength(2);
-    const campaign = home.sections.find((section) => section.type === "circuit.campaign")!;
+    expect(home.sections.filter((section) => section.type === "khaneh.shelf")).toHaveLength(2);
+    const campaign = home.sections.find((section) => section.type === "khaneh.campaign")!;
     const media = await makeMedia(id, owner.id);
     await setSectionImage(owner.id, id, "HOME", campaign.id, media.id, home.revision);
     const next = await getPageEditor(owner.id, id, "HOME");

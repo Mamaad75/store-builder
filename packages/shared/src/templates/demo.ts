@@ -228,6 +228,24 @@ const BAZAAR_STALL: Shop = {
   ],
 };
 
+/** Circuit v5: every product carries four specs with the same labels inside a department, so rows and the comparison table read well. */
+const CIRCUIT_SHEET: Shop = {
+  name: "مدار دیجیتال",
+  products: [
+    { category: "لپ‌تاپ", name: "لپ‌تاپ ۱۴ اینچی", price: 38900000, compareAt: 41500000, stock: 6, description: "لپ‌تاپ سبک با بدنهٔ آلومینیومی برای کار و مطالعه.", specs: [["نمایشگر", "۱۴ اینچ"], ["رم", "۱۶ گیگابایت"], ["حافظه", "۵۱۲ گیگابایت"], ["وزن", "۱٫۳ کیلوگرم"]] },
+    { category: "صوتی", name: "ایرباد بی‌سیم", price: 2850000, stock: 14, description: "ایرباد سبک با کیس شارژ جمع‌وجور.", specs: [["پخش موسیقی", "۶ ساعت"], ["با کیس", "۲۴ ساعت"], ["اتصال", "بلوتوث ۵٫۳"], ["شارژ", "USB-C"]] },
+    { category: "لوازم جانبی", name: "هاب USB-C", price: 1590000, stock: 0, description: "هاب چنددرگاهی برای اتصال نمایشگر، ماوس و حافظه.", specs: [["درگاه", "۵ عدد"], ["خروجی تصویر", "HDMI"], ["اتصال", "USB-C"], ["بدنه", "آلومینیوم"]] },
+    { category: "موبایل", name: "گوشی هوشمند آبی", price: 16800000, compareAt: 17900000, stock: 5, description: "گوشی با بدنهٔ مات و نمایشگر بزرگ.", specs: [["نمایشگر", "۶٫۱ اینچ"], ["حافظه", "۱۲۸ گیگابایت"], ["رم", "۶ گیگابایت"], ["دوربین", "۴۸ مگاپیکسل"]] },
+    { category: "لوازم جانبی", name: "کیبورد مکانیکی", price: 3200000, stock: 9, description: "کیبورد مکانیکی برای تایپ و بازی.", specs: [["چیدمان", "۷۵ درصد"], ["کلید", "۸۴ عدد"], ["اتصال", "USB-C"], ["بدنه", "پلاستیک"]] },
+    { category: "لوازم جانبی", name: "ماوس گیمینگ سبک", price: 1420000, stock: 11, description: "ماوس خوش‌دست با حسگر دقیق.", specs: [["وزن", "۶۳ گرم"], ["کلید", "۵ عدد"], ["اتصال", "بی‌سیم"], ["بدنه", "پلاستیک"]] },
+    { category: "لپ‌تاپ", name: "لپ‌تاپ ۱۶ اینچی", price: 52400000, stock: 3, description: "صفحهٔ بزرگ‌تر و حافظهٔ بیشتر برای طراحی و تدوین.", specs: [["نمایشگر", "۱۶ اینچ"], ["رم", "۱۶ گیگابایت"], ["حافظه", "۱۰۲۴ گیگابایت"], ["وزن", "۱٫۹ کیلوگرم"]] },
+    { category: "موبایل", name: "گوشی هوشمند سبز", price: 21300000, stock: 7, description: "همان بدنهٔ مات با حافظهٔ دو برابر.", specs: [["نمایشگر", "۶٫۱ اینچ"], ["حافظه", "۲۵۶ گیگابایت"], ["رم", "۸ گیگابایت"], ["دوربین", "۴۸ مگاپیکسل"]] },
+  ],
+};
+
+/** The shops of the version 5 themes: several products per department, instead of one department per product. */
+const V5_SHOPS: Partial<Record<string, Shop>> = { sofreh: SOFREH_SHOP, bazaar: BAZAAR_STALL, circuit: CIRCUIT_SHEET };
+
 export function loadThemeDemo(key: string, version?: number) {
   if (!Object.hasOwn(DEMOS, key)) return null;
   const demoKey = key as keyof typeof DEMOS;
@@ -235,8 +253,7 @@ export function loadThemeDemo(key: string, version?: number) {
   const definition = TEMPLATE_DEFINITIONS.findLast((item) => item.key === key && (version === undefined || item.version === version));
   if (!definition) return null;
 
-  // The version 5 themes bring their own shop: several products per category, instead of one category per product.
-  const shop = definition.version < 5 ? null : demoKey === "sofreh" ? SOFREH_SHOP : demoKey === "bazaar" ? BAZAAR_STALL : null;
+  const shop = definition.version < 5 ? null : V5_SHOPS[demoKey] ?? null;
   const filePrefix = shop === SOFREH_SHOP ? "sofreh-shop" : key;
   const banner = (shop || (definition.version === 4 && demoKey !== "sofreh"))
     ? { file: `${key}-hero.webp`, width: 620, height: 305 }

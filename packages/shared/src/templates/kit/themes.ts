@@ -154,4 +154,11 @@ export const bazaarStallTheme: ThemeDefinition = {
   meta: { name: "بازار", description: "بازار پرکالا: جست‌وجوی بزرگ، ردیف دسته‌ها زیر سایبان، بنر باریک، قفسه‌های ورق‌خور و شبکهٔ فشردهٔ چهارستونه." },
 };
 
-export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, sofrehShopTheme];
+/** Circuit v5 (2026-12): a data sheet instead of a shop window. v4's own section definitions again; only the renderer and the starter differ. */
+export const circuitSheetTheme: ThemeDefinition = {
+  ...KIT_THEMES_V4.find((theme) => theme.key === "circuit")!,
+  version: 5,
+  meta: { name: "مدار", description: "دیجیتال و تکنولوژی: هیروی تیره با عددهای کالا، کارت‌های افقی با ستون مشخصات، جدول مقایسه و لیست قیمت." },
+};
+
+export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, circuitSheetTheme, sofrehShopTheme];

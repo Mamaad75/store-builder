@@ -20,6 +20,8 @@
   --button: .5rem;
   --gap: clamp(1.6rem, 3vw, 2.6rem);
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 .root a { text-decoration: none; }
 .root :is(ul, ol) { list-style: none; padding: 0; }
@@ -73,7 +75,7 @@
 .departments small { color: var(--muted); font-size: .85em; }
 
 /* ---------- page ---------- */
-.main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--gap); padding-block-end: clamp(2.5rem, 5vw, 4rem); min-height: 55vh; }
+.main { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--gap); padding-block-end: clamp(2.5rem, 5vw, 4rem); }
 .root .main:focus { outline: none; }
 /* below the first screens nothing is laid out until the shopper gets near it */
 .root[data-page="HOME"] .main > section:nth-of-type(n+4) { content-visibility: auto; contain-intrinsic-size: auto 24rem; }

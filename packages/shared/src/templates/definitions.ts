@@ -278,14 +278,16 @@ function sofrehShopDefinition(v4: TemplateDefinition): TemplateDefinition {
   };
 }
 
+/** Builds a starter section of a v5 theme: the section's own defaults, with this starter's copy on top. */
+const starterBlock = (key: KitKey) => (id: string, type: string, props: Record<string, unknown> = {}) =>
+  ({ id, type, props: { ...KIT_THEMES_V5.find((item) => item.key === key)!.sectionDefinitions.find((item) => item.type === type)!.defaults, ...props } }) as Section;
+
 /**
  * Bazaar v5: categories first, a slim promotion band instead of a big hero, two different product shelves and a board of departments.
  * Every section type exists in v4, so the published v4 keeps rendering as before and a v4 store can switch without losing content.
  */
 function bazaarStallDefinition(v4: TemplateDefinition): TemplateDefinition {
-  const theme = KIT_THEMES_V5.find((item) => item.key === "bazaar")!;
-  const block = (id: string, type: string, props: Record<string, unknown> = {}) =>
-    ({ id, type, props: { ...theme.sectionDefinitions.find((item) => item.type === type)!.defaults, ...props } }) as Section;
+  const block = starterBlock("bazaar");
   const story = "کالاهای روزمرهٔ خانه و کار را یک‌جا جمع کرده‌ایم تا خرید کوتاه‌تر شود. این متن را از بخش ویرایش تغییر دهید.";
   return {
     ...v4,
@@ -312,12 +314,42 @@ function bazaarStallDefinition(v4: TemplateDefinition): TemplateDefinition {
   };
 }
 
+/** Circuit v5: numbers first. A dark hero with the specs of a real product, an index of departments, spec rows, a comparison and a price list. */
+function circuitSheetDefinition(v4: TemplateDefinition): TemplateDefinition {
+  const block = starterBlock("circuit");
+  const story = "مشخصات هر کالا را کامل و یک‌شکل می‌نویسیم تا مقایسه ساده و انتخاب روشن باشد. این متن را از بخش ویرایش تغییر دهید.";
+  return {
+    ...v4,
+    version: 5,
+    settings: { ...v4.settings, primaryColor: "#1f55e0" },
+    pages: v4.pages.map((page) => {
+      if (page.type === "ABOUT") return { ...page, sections: page.sections.map((item) => item.type === "richText" ? { ...item, props: { ...item.props, title: "دربارهٔ فروشگاه", body: story } } as Section : item) };
+      if (page.type !== "HOME") return page;
+      const hero = page.sections.find((item) => item.type === "hero");
+      if (!hero || hero.type !== "hero") throw new Error("Missing circuit hero");
+      return { ...page, sections: [
+        { ...hero, props: { ...hero.props, title: "اول مشخصات، بعد خرید", subtitle: "لپ‌تاپ، موبایل و لوازم جانبی را با عدد و جدول انتخاب کنید.", buttonText: "دیدن همهٔ کالاها", buttonLink: "/products" } },
+        block("home-discovery", "circuit.discovery", { title: "از کجا شروع کنیم؟", limit: 6 }),
+        { id: "home-featured", type: "featuredProducts", props: { title: "پیشنهاد فروشگاه", limit: 4 } } as Section,
+        block("home-spotlight", "circuit.spotlight", { title: "کدام برای شما بهتر است؟", body: "ردیف‌های پررنگ، تفاوت کالاها را نشان می‌دهند.", limit: 3 }),
+        block("home-campaign", "circuit.campaign", { title: "میز کار خودتان را بچینید", body: "کیبورد، ماوس و هاب؛ وسایلی که کار هر روز را راحت‌تر می‌کنند.", category: "لوازم جانبی", action: "دیدن لوازم جانبی" }),
+        block("home-shelf", "circuit.shelf", { title: "لیست قیمت", limit: 8 }),
+        block("home-guide", "circuit.guide", { title: "پیش از خرید بررسی کنید", items: "درگاه‌ها|پیش از خرید لوازم جانبی، نوع درگاه دستگاه خود را در مشخصات ببینید.\nحافظه|عکس و بازی جای زیادی می‌گیرند؛ حافظه را کمی بیشتر از نیاز امروز انتخاب کنید.\nوزن|اگر دستگاه را هر روز همراه می‌برید، وزن آن را هم مقایسه کنید." }),
+        { id: "home-about", type: "imageText", props: { title: "دربارهٔ فروشگاه", body: story, imageId: null } } as Section,
+        block("home-highlights", "circuit.highlights", { title: "", items: "مشخصات کامل: در صفحهٔ هر کالا\nموجودی واقعی: پیش از خرید پیداست\nپرداخت امن: از درگاه بانکی\nپشتیبانی: از راه‌های تماس فروشگاه" }),
+        { id: "home-cta", type: "callToAction", props: { title: "کالای خود را پیدا نکردید؟", buttonText: "تماس با فروشگاه", buttonLink: "/contact" } } as Section,
+      ] };
+    }),
+  };
+}
+
 const LANDING_DEFINITIONS = LANDING_KEYS.map((key) => landingDefinition(PREVIOUS_DEFINITIONS.find((item) => item.key === key && item.version === 3)!, key));
 
 export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   ...PREVIOUS_DEFINITIONS,
   ...LANDING_DEFINITIONS,
   bazaarStallDefinition(LANDING_DEFINITIONS.find((item) => item.key === "bazaar")!),
+  circuitSheetDefinition(LANDING_DEFINITIONS.find((item) => item.key === "circuit")!),
   sofrehShopDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sofreh")!),
 ];
 

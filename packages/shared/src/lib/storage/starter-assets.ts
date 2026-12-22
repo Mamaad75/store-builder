@@ -101,6 +101,9 @@ export const STARTER_ASSETS = [
   // Bazaar v5 (2026-12): two more sample products
   ["bazaar-product-7.webp", 7718],
   ["bazaar-product-8.webp", 4936],
+  // Circuit v5 (2026-12): a second laptop and a second phone, so the comparison table has something to compare
+  ["circuit-product-7.webp", 7064],
+  ["circuit-product-8.webp", 3234],
 ] as const;
 
 const DIRECTORY = "/theme-demos/";
