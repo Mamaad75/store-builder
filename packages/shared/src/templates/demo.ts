@@ -243,8 +243,23 @@ const CIRCUIT_SHEET: Shop = {
   ],
 };
 
+/** Sormeh v5: two products per need, so the category words and the related products have something to show. */
+const SORMEH_KOHL: Shop = {
+  name: "استودیو سُرمه",
+  products: [
+    { category: "عطر", name: "ادوپرفیوم گل‌های بهاری", price: 1980000, stock: 12, description: "رایحه‌ای لطیف با نت‌های گل سفید و چوب صندل.", specs: [["حجم", "۵۰ میلی‌لیتر"], ["خانوادهٔ بویایی", "گلی"], ["نت آغازین", "شکوفهٔ پرتقال"], ["نت پایانی", "چوب صندل"]] },
+    { category: "لب", name: "رژ لب مخملی", price: 460000, stock: 9, description: "رنگ سرخ کلاسیک با پوشش مات و بافت سبک.", specs: [["رنگ", "سرخ کلاسیک"], ["پوشش", "مات"], ["وزن", "۳٫۵ گرم"]] },
+    { category: "مراقبت پوست", name: "کرم مرطوب‌کننده", price: 680000, compareAt: 760000, stock: 7, description: "کرم سبک برای رطوبت‌رسانی روزانه.", specs: [["حجم", "۵۰ میلی‌لیتر"], ["بافت", "کرمی سبک"], ["زمان مصرف", "صبح و شب"]] },
+    { category: "مراقبت پوست", name: "سرم صورت", price: 740000, stock: 6, description: "چند قطره پیش از کرم؛ سبک است و زود جذب می‌شود.", specs: [["حجم", "۳۰ میلی‌لیتر"], ["بافت", "روغنی سبک"], ["زمان مصرف", "شب"], ["ترتیب مصرف", "پیش از کرم"]] },
+    { category: "چشم و گونه", name: "ریمل حجم‌دهنده", price: 380000, stock: 14, description: "برس متراکم برای پوشش یک‌دست مژه‌ها.", specs: [["رنگ", "قهوه‌ای تیره"], ["برس", "متراکم"], ["حجم", "۱۰ میلی‌لیتر"]] },
+    { category: "چشم و گونه", name: "پالت رژگونه", price: 575000, stock: 0, description: "چهار رنگ هماهنگ، از هلویی تا گل‌بهی.", specs: [["رنگ", "۴ رنگ"], ["پوشش", "نیمه‌مات"], ["وزن", "۱۲ گرم"]] },
+    { category: "لب", name: "رژ لب ارغوانی", price: 460000, stock: 11, description: "همان بافت مخملی، با رنگی پررنگ برای عصر.", specs: [["رنگ", "ارغوانی"], ["پوشش", "مات"], ["وزن", "۳٫۵ گرم"]] },
+    { category: "عطر", name: "ادوپرفیوم باغ سبز", price: 2150000, stock: 5, description: "رایحه‌ای خنک با نت‌های برگ چای و ترنج.", specs: [["حجم", "۵۰ میلی‌لیتر"], ["خانوادهٔ بویایی", "سبز و خنک"], ["نت آغازین", "ترنج"], ["نت پایانی", "برگ چای"]] },
+  ],
+};
+
 /** The shops of the version 5 themes: several products per department, instead of one department per product. */
-const V5_SHOPS: Partial<Record<string, Shop>> = { sofreh: SOFREH_SHOP, bazaar: BAZAAR_STALL, circuit: CIRCUIT_SHEET };
+const V5_SHOPS: Partial<Record<string, Shop>> = { sofreh: SOFREH_SHOP, bazaar: BAZAAR_STALL, circuit: CIRCUIT_SHEET, sormeh: SORMEH_KOHL };
 
 export function loadThemeDemo(key: string, version?: number) {
   if (!Object.hasOwn(DEMOS, key)) return null;

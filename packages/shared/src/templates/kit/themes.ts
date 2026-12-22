@@ -161,4 +161,11 @@ export const circuitSheetTheme: ThemeDefinition = {
   meta: { name: "مدار", description: "دیجیتال و تکنولوژی: هیروی تیره با عددهای کالا، کارت‌های افقی با ستون مشخصات، جدول مقایسه و لیست قیمت." },
 };
 
-export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, circuitSheetTheme, sofrehShopTheme];
+/** Sormeh v5 (2026-12): a quiet beauty counter, everything on one centre line. v4's own section definitions; only the renderer and the starter differ. */
+export const sormehKohlTheme: ThemeDefinition = {
+  ...KIT_THEMES_V4.find((theme) => theme.key === "sormeh")!,
+  version: 5,
+  meta: { name: "سُرمه", description: "آرایشی، بهداشتی و عطر: لوگوی وسط، بنر نیم‌به‌نیم با قاب طاقی، شبکهٔ سه‌ستونهٔ خلوت و صفحهٔ محصول تک‌ستونه." },
+};
+
+export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, circuitSheetTheme, sormehKohlTheme, sofrehShopTheme];

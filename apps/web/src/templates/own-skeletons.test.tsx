@@ -17,7 +17,7 @@ function renderTheme(key: string, segments: string[] = [], change: Partial<Store
 const structures = (html: string) => [...html.matchAll(/data-structure="([^"]+)"/g)].map((m) => m[1]);
 
 /** What every theme with a skeleton of its own must keep. */
-describe.each(["bazaar", "circuit"])("%s has left the shared v4 layer", (key) => {
+describe.each(["bazaar", "circuit", "sormeh"])("%s has left the shared v4 layer", (key) => {
   const demo = loadPublicDemo(key)!;
 
   it("does not carry the shared landing layer", () => {
@@ -100,5 +100,51 @@ describe("circuit v5, the data sheet", () => {
   it("repeats the home page's service points in the footer of the other pages", () => {
     expect(render(["about"]).split("<footer")[1]).toContain("پرداخت امن");
     expect(render().split("<footer")[1]).not.toContain("پرداخت امن");
+  });
+});
+
+describe("sormeh v5, the stroke of kohl", () => {
+  const render = (segments: string[] = [], change: Partial<StorefrontData> = {}) => renderTheme("sormeh", segments, change);
+  const { products, store } = loadPublicDemo("sormeh")!.data;
+  const part = (html: string, name: string, end = "</section>") => html.split(`data-structure="${name}"`)[1]!.split(end)[0]!;
+
+  it("opens with a centred masthead and the half arch, then words, three products and one close up", () => {
+    expect(structures(render())).toEqual([
+      "centred-masthead", "half-arch-hero", "category-words", "borderless-trio", "hanging-arch", "close-up", "quiet-shelf", "advice-columns",
+      "service-line", "light-centred-footer",
+    ]);
+  });
+
+  it("puts the logo between the two sides of the first row, above the navigation", () => {
+    const header = render().split("<header")[1]!.split("</header>")[0]!;
+    const at = (text: string) => header.indexOf(text);
+    expect(at("باز کردن جستجو")).toBeLessThan(at("استودیو سُرمه"));
+    expect(at("استودیو سُرمه")).toBeLessThan(at('aria-label="منوی اصلی"'));
+  });
+
+  it("holds a product up close that the trio above does not already show", () => {
+    const html = render();
+    const name = /<h3>([^<]+)<\/h3>/.exec(part(html, "close-up"))![1]!;
+    expect(products.map((p) => p.name)).toContain(name);
+    expect(part(html, "borderless-trio", "</ul>")).not.toContain(name);
+    // with nothing in stock there is nothing to hold up
+    expect(render([], { products: products.map((p) => ({ ...p, stockQuantity: 0 })) })).not.toContain("close-up");
+  });
+
+  it("shows the product in one column: name, photo, price, words, specs", () => {
+    const html = part(render(["products", "product-1"]), "single-column-product", "</article>");
+    const order = [`>${products[0]!.name}</h1>`, "<img", formatNumberFa(products[0]!.price), products[0]!.description!, "<dl"].map((text) => html.indexOf(text));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("offers news only where the shop really has a channel, and never a sign-up form", () => {
+    const footer = (social: Partial<typeof store.social>, email = "") =>
+      render([], { store: { ...store, contact: { ...store.contact, email }, social: { instagram: "", telegram: "", whatsapp: "", ...social } } }).split("<footer")[1]!;
+    expect(footer({})).not.toContain("از تازه‌ها باخبر شوید");
+    const withChannels = footer({ instagram: "sormeh.studio" }, "shop@example.com");
+    expect(withChannels).toContain('href="https://www.instagram.com/sormeh.studio"');
+    expect(withChannels).toContain('href="mailto:shop@example.com?subject=');
+    expect(withChannels).not.toContain("<form");
   });
 });

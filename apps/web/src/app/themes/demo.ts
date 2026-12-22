@@ -7,7 +7,7 @@ export function loadPublicDemo(...args: Parameters<typeof load>) {
   if (!demo || demo.definition.version < 4) return demo;
   const store = demo.data.store;
   // version 5 of these themes has no comparison on the product page: their help text must not promise one
-  const compares = !(["bazaar", "circuit"].includes(demo.definition.key) && demo.definition.version >= 5);
+  const compares = !(["bazaar", "circuit", "sormeh"].includes(demo.definition.key) && demo.definition.version >= 5);
   return { ...demo, data: { ...demo.data, store: {
     ...store,
     contact: { ...store.contact, email: store.contact.email || "shop@example.com", address: store.contact.address || "نشانی نمونه، تهران، خیابان بهار" },

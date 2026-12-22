@@ -104,6 +104,9 @@ export const STARTER_ASSETS = [
   // Circuit v5 (2026-12): a second laptop and a second phone, so the comparison table has something to compare
   ["circuit-product-7.webp", 7064],
   ["circuit-product-8.webp", 3234],
+  // Sormeh v5 (2026-12): a second lipstick and a second perfume
+  ["sormeh-product-7.webp", 3804],
+  ["sormeh-product-8.webp", 7426],
 ] as const;
 
 const DIRECTORY = "/theme-demos/";

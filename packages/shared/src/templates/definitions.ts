@@ -314,6 +314,35 @@ function bazaarStallDefinition(v4: TemplateDefinition): TemplateDefinition {
   };
 }
 
+/** Sormeh v5: needs as words, three products at a time, one product close up. Every section type exists in v4, so a v4 store can switch. */
+function sormehKohlDefinition(v4: TemplateDefinition): TemplateDefinition {
+  const block = starterBlock("sormeh");
+  const story = "محصولات را با وسواس کنار هم گذاشته‌ایم تا انتخاب ساده بماند: چند عطر، چند رنگ و مراقبت روزانه. این متن را از بخش ویرایش تغییر دهید.";
+  return {
+    ...v4,
+    version: 5,
+    settings: { ...v4.settings, primaryColor: "#a62f5a" },
+    pages: v4.pages.map((page) => {
+      if (page.type === "ABOUT") return { ...page, sections: page.sections.map((item) => item.type === "richText" ? { ...item, props: { ...item.props, title: "دربارهٔ ما", body: story } } as Section : item) };
+      if (page.type !== "HOME") return page;
+      const hero = page.sections.find((item) => item.type === "hero");
+      if (!hero || hero.type !== "hero") throw new Error("Missing sormeh hero");
+      return { ...page, sections: [
+        { ...hero, props: { ...hero.props, title: "زیبایی، به سبک خودتان", subtitle: "عطر، رنگ و مراقبت روزانه؛ کم، دقیق و برای هر روز.", buttonText: "دیدن محصولات", buttonLink: "/products" } },
+        block("home-discovery", "sormeh.discovery", { title: "امروز دنبال چه هستید؟", limit: 6 }),
+        { id: "home-featured", type: "featuredProducts", props: { title: "محبوب این فصل", limit: 3 } } as Section,
+        block("home-campaign", "sormeh.campaign", { title: "چند دقیقه برای پوستتان", body: "یک سرم سبک و یک کرم روزانه برای شروع کافی است.", category: "مراقبت پوست", action: "دیدن مراقبت پوست" }),
+        block("home-spotlight", "sormeh.spotlight", { title: "از نزدیک", body: "", limit: 3 }),
+        block("home-shelf", "sormeh.shelf", { title: "همهٔ قفسه", limit: 8 }),
+        block("home-guide", "sormeh.guide", { title: "پیش از انتخاب", items: "رنگ رژ لب|رنگ را در نور روز ببینید؛ پوشش مات کمی تیره‌تر دیده می‌شود.\nعطر|نت آغازین زود می‌پرد؛ نت پایانی بویی است که روی پوست می‌ماند.\nمراقبت پوست|محصول تازه را اول روی بخش کوچکی از پوست امتحان کنید." }),
+        { id: "home-about", type: "imageText", props: { title: "دربارهٔ ما", body: story, imageId: null } } as Section,
+        block("home-highlights", "sormeh.highlights", { title: "", items: "مشخصات روشن: در صفحهٔ هر محصول\nموجودی واقعی: پیش از خرید پیداست\nپرداخت امن: از درگاه بانکی" }),
+        { id: "home-cta", type: "callToAction", props: { title: "برای انتخاب کمک می‌خواهید؟", buttonText: "از ما بپرسید", buttonLink: "/contact" } } as Section,
+      ] };
+    }),
+  };
+}
+
 /** Circuit v5: numbers first. A dark hero with the specs of a real product, an index of departments, spec rows, a comparison and a price list. */
 function circuitSheetDefinition(v4: TemplateDefinition): TemplateDefinition {
   const block = starterBlock("circuit");
@@ -350,6 +379,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   ...LANDING_DEFINITIONS,
   bazaarStallDefinition(LANDING_DEFINITIONS.find((item) => item.key === "bazaar")!),
   circuitSheetDefinition(LANDING_DEFINITIONS.find((item) => item.key === "circuit")!),
+  sormehKohlDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sormeh")!),
   sofrehShopDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sofreh")!),
 ];
 

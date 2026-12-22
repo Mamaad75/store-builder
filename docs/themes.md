@@ -153,6 +153,39 @@ first of the eight; the other themes follow one by one.
   Chrome records no LCP for the page.
 * **Rollout:** deploy web and API together, then run `pnpm db:seed` so new stores are offered version 5.
 
+### Sormeh v5: the stroke of kohl (2026-12-22)
+
+The third theme with a skeleton of its own. A quiet beauty counter: everything hangs on one centre line, products have no boxes, type is
+light. The one bold element is a stroke of kohl (sormeh means kohl) drawn over the arch of the hero.
+
+* **Same sections and data as v4.** `sormehKohlTheme` reuses v4's section definitions; no schema change and no migration. v1-v4 stay
+  registered, their tests are pinned to version 4.
+* **Code:** `apps/web/src/templates/sormeh/kohl.tsx` + `kohl.module.css`, no client JavaScript of its own.
+* **Skeleton:**
+
+| Part | v4 | v5 |
+| --- | --- | --- |
+| Header | shared layer | logo in the middle of the first row, search and cart at its sides, a short centred navigation below |
+| Top of home | rounded photo on a gradient | half words, half photo in an arch that stands on the edge of the hero |
+| Categories | arch tiles | large words on one line, no pictures |
+| Products | shared cards | three to a row (two on phones) without box or border, name and price centred; a last odd row stays on the centre line |
+| Campaign | shared | the arch upside down, hanging from the top edge |
+| One product | shared | "close up": a round photo with its specs on both sides; it prefers a product the row above does not show |
+| Product page | shared | one centred column: name, photo, price and buy button, words, specs |
+| Footer | shared | light and centred, opening with "hear about new products" |
+
+* **No newsletter form.** The brief asked for one, but the platform has no mailing list, and a form that stores nothing would mislead
+  visitors. The footer links to the store's Instagram, Telegram and e-mail instead, and is hidden when the store has none of them.
+* **Demo / sample content** (`SORMEH_KOHL`): 8 products in 4 categories. `sormeh-product-7/8.webp` are APPENDED to `STARTER_ASSETS`.
+* **Any brand colour:** the tint is mixed from the store's colour; the ink stays.
+* **Tests:** `own-skeletons.test.tsx` (structure, header order, close up, product order, footer channels, empty store) and
+  `skeletons.test.tsx`.
+* **Accessibility:** axe (WCAG 2.2 AA) is clean on five pages at 1440 and 390 px, also with a yellow brand colour; no horizontal overflow
+  at 320, 360, 768 and 1024 px.
+* **Screenshots:** [desktop home](storefront-refresh/sormeh/home-1440.webp), [mobile home](storefront-refresh/sormeh/home-390.webp),
+  [desktop listing](storefront-refresh/sormeh/products-1440.webp), [mobile listing](storefront-refresh/sormeh/products-390.webp),
+  [desktop product](storefront-refresh/sormeh/detail-1440.webp), [mobile product](storefront-refresh/sormeh/detail-390.webp).
+
 ### Circuit v5: the data sheet (2026-12-22)
 
 The second theme with a skeleton of its own. The idea is a technical data sheet: numbers first, ruled lines, almost no decoration.
