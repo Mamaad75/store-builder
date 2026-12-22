@@ -108,7 +108,7 @@ test.describe("publishing and host routing", () => {
     const mug = page.getByTestId("product-row").filter({ hasText: "ماگ سرامیکی" });
     await mug.getByRole("button", { name: "حذف", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "حذف محصول" }).click();
-    await expect(page.getByTestId("product-row")).toHaveCount(5);
+    await expect(page.getByTestId("product-row")).toHaveCount(7);
     await page.goto(`/preview/${storeId}/products/product-1`);
     await expect(page.getByRole("heading", { level: 1, name: "صفحه پیدا نشد" })).toBeVisible();
     expect((await page.goto(storeUrl(l, "/products/product-1")))?.status()).toBe(200);

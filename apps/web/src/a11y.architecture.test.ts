@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@store-builder/shared/templates/engine/color";
@@ -25,6 +25,22 @@ describe("storefront themes", () => {
         expect(decorative.test(rule.trim()) || onOwnPair, `${t}: ${rule.trim().slice(0, 80)}`).toBe(true);
       }
     }
+  });
+
+  it("scroll-driven entry animations never fade text: a reader who stops half way would be left with contrast below 4.5:1", () => {
+    const files = readdirSync(path.join(root, "src/templates"), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".css"));
+    let driven = 0;
+    for (const file of files) {
+      const source = read(path.join("src/templates", file)).replace(/\/\*[\s\S]*?\*\//g, "");
+      const frames = new Map([...source.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g)].map((m) => [m[1]!, m[2]!]));
+      for (const [, body] of source.matchAll(/\{([^{}]*animation-timeline:\s*view\(\)[^{}]*)\}/g)) {
+        const name = /animation:\s*([\w-]+)/.exec(body!)?.[1];
+        driven++;
+        expect(frames.get(name!), `${file}: @keyframes ${name}`).toBeDefined();
+        expect(frames.get(name!), `${file}: @keyframes ${name}`).not.toContain("opacity");
+      }
+    }
+    expect(driven).toBeGreaterThan(5); // the guard still finds them
   });
 
   it("finding 3: muted text reaches 4.5:1 on the page and on the alternate surface in every theme", () => {

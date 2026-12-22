@@ -14,7 +14,7 @@ test("finance: plan, referral code, first purchase with the 10% discount, the in
   await staff.goto("/platform/plans");
   await waitForHydration(staff, "main button");
   await staff.getByRole("button", { name: "پلن تازه" }).click();
-  await staff.getByLabel("نام پلن").fill("ماهانه");
+  await staff.getByRole("textbox", { name: "نام پلن" }).fill("ماهانه");
   await staff.getByLabel("قیمت (تومان)").fill("500000");
   await staff.getByLabel("مدت (روز)").fill("30");
   await staff.getByLabel("سقف محصولات").fill("100");

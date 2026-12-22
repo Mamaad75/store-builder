@@ -4,6 +4,13 @@ import { expect, test, waitForHydration } from "./helpers";
 
 const axeOf = (page: import("@playwright/test").Page, include: string) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).include(include).analyze();
 
+/** Picks a rating the way a shopper does: the star drawn over the radio button takes the pointer. */
+async function rate(page: import("@playwright/test").Page, stars: string) {
+  const radio = page.getByRole("radio", { name: new RegExp(`^${stars} ستاره`) });
+  await page.locator("label").filter({ has: radio }).click();
+  await expect(radio).toBeChecked();
+}
+
 /** Reviews end to end: a customer writes, the merchant approves and answers in the dashboard, the product page shows both. */
 test("reviews: customer writes, merchant approves and answers, the product page shows it", async ({ page, browser }) => {
   await apiSignUp(page);
@@ -22,7 +29,7 @@ test("reviews: customer writes, merchant approves and answers, the product page 
   expect(reg).toBeLessThan(300);
   await shop.reload();
   await expect(shop.getByLabel("متن نظر")).toBeVisible();
-  await shop.getByLabel("۴", { exact: true }).check();
+  await rate(shop, "۴");
   await shop.getByLabel("متن نظر").fill("چای خوش‌عطری بود و سریع رسید.");
   await shop.getByRole("button", { name: "ثبت نظر" }).click();
   await expect(shop.getByText("پس از تأیید فروشگاه نمایش داده می‌شود.")).toBeVisible();
@@ -59,7 +66,7 @@ test("reviews: customer writes, merchant approves and answers, the product page 
   expect((await axeOf(shop, "[data-reviews]")).violations.map((v) => v.id)).toEqual([]);
   // a second review of the same product is refused in words
   await expect(shop.getByLabel("متن نظر")).toBeVisible();
-  await shop.getByLabel("۵", { exact: true }).check();
+  await rate(shop, "۵");
   await shop.getByLabel("متن نظر").fill("نظر دوم من درباره همین چای");
   await shop.getByRole("button", { name: "ثبت نظر" }).click();
   await expect(shop.locator("[data-reviews] [role=alert]")).toContainText("قبلاً");

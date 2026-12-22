@@ -126,7 +126,7 @@
     .stage :is(.routes,.contact address) a:hover { transform:translateY(-4px); }
   }
 }
-@keyframes lift { from { opacity:.2; transform:translateY(12px); } }
+@keyframes lift { from { transform:translateY(12px); } }
 
 /* Catalogue controls and the large-image browsing mode */
 .stage[data-page="PRODUCTS"] [data-list-filters] { display:grid; gap:.75rem; padding:0; margin:0; }
@@ -352,7 +352,7 @@
   }
 }
 @keyframes resolvePhoto { from { scale:1.055; } to { scale:1; } }
-@keyframes riseIn { from { translate:0 18px; opacity:.75; } to { translate:0 0; opacity:1; } }
+@keyframes riseIn { from { translate:0 18px; } to { translate:0 0; } }
 
 /* Below the fold: keep the CTA copy and photograph on independent surfaces. */
 .stage[data-page="HOME"][data-landing-theme] main :is([data-home-block],[data-landing-section],[data-structure="brew-banner"]) {

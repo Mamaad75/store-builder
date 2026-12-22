@@ -258,7 +258,8 @@
   .edition .spotlightGrid li { scroll-snap-align:start; }
   .edition .spotlightGrid:has(li:only-child) { grid-auto-columns:100%; }
 }
-@keyframes rise { from { opacity:.25; transform:translateY(1.5rem); } to { opacity:1; transform:none; } }
+/* No opacity: these run with the scroll position, so half-entered text would stay below 4.5:1 for as long as the reader stops there. */
+@keyframes rise { from { transform:translateY(1.5rem); } to { transform:none; } }
 @keyframes develop { from { transform:scale(1.085); } to { transform:scale(1); } }
 @keyframes unfold { from { clip-path:inset(0 0 0 100%); } to { clip-path:inset(0); } }
 @media (prefers-reduced-motion:no-preference) {
@@ -334,7 +335,7 @@
     scroll-snap-align:start;
   }
 }
-@keyframes revealCard { from { transform:translateY(.9rem); opacity:.4; } }
+@keyframes revealCard { from { transform:translateY(.9rem); } }
 @keyframes revealPhoto { from { transform:scale(1.055); } }
 @media(prefers-reduced-motion:no-preference) {
   .edition[data-page="PRODUCTS"] main :is([data-structure],[data-bazaar-catalog]) > :is(li,article,figure) { animation:revealCard .4s ease-out backwards; }
@@ -509,7 +510,7 @@
     .edition :focus-within > :is(.directory span,.guide details,.productArt img,.spotlightLink figure) { animation:none; }
   }
 }
-@keyframes unfold { from { clip-path:inset(0 0 12% 0); opacity:.65; } to { clip-path:inset(0); opacity:1; } }
+@keyframes unfold { from { clip-path:inset(0 0 12% 0); } to { clip-path:inset(0); } }
 
 .edition[data-page="HOME"] [data-home-block] {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
