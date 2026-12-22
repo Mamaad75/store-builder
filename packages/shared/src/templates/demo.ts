@@ -193,21 +193,38 @@ const extendedProducts = {
   ]
 } satisfies Record<keyof typeof DEMOS, [string, string, number, string][]>;
 
+type Shop = { name: string; products: { category: string; name: string; price: number; compareAt?: number; stock: number; description: string; specs: [string, string][] }[] };
+
 /**
  * Sofreh v5 is an online coffee shop, not a café: its own starter catalog (beans with flavour notes and roast, brewing tools) and its
  * own drawn images (`sofreh-shop-*.webp`). One category per kind, not one per product.
  */
-const SOFREH_SHOP: { name: string; products: { category: string; name: string; price: number; description: string; specs: [string, string][] }[] } = {
+const SOFREH_SHOP: Shop = {
   name: "قهوه‌سرای سفره",
   products: [
-    { category: "قهوه", name: "اسپرسو بلند", price: 690000, description: "ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا برای اسپرسو و موکاپات؛ کرمای پایدار و بادی سنگین.", specs: [["نت‌های طعم", "شکلات تلخ، کارامل"], ["درجهٔ رست", "متوسط تا تیره"], ["وزن", "۲۵۰ گرم"]] },
-    { category: "قهوه", name: "عربیکا اتیوپی", price: 920000, description: "تک‌خاستگاه با رست روشن؛ اسیدیتهٔ روشن و رایحهٔ گل‌دار برای دم‌آوری دستی.", specs: [["نت‌های طعم", "گل یاس، لیمو"], ["درجهٔ رست", "روشن"], ["وزن", "۲۵۰ گرم"]] },
-    { category: "قهوه", name: "عربیکا برزیل", price: 820000, description: "تک‌خاستگاه با رست متوسط؛ شیرینی ملایم و بادی متعادل.", specs: [["نت‌های طعم", "فندق، کاکائو"], ["درجهٔ رست", "متوسط"], ["وزن", "۲۵۰ گرم"]] },
-    { category: "قهوه", name: "قهوهٔ ترک", price: 480000, description: "آسیاب پودری برای قهوه‌جوش و دم‌آوری سنتی.", specs: [["نت‌های طعم", "ادویه، شکلات"], ["درجهٔ رست", "تیره"], ["وزن", "۲۵۰ گرم"]] },
-    { category: "ابزار دم‌آوری", name: "موکاپات سه‌کاپ", price: 1450000, description: "قهوه‌جوش آلومینیومی برای اسپرسوی خانگی روی گاز.", specs: [["گنجایش", "۳ فنجان"], ["جنس", "آلومینیوم"]] },
-    { category: "آسیاب قهوه", name: "آسیاب دستی", price: 2350000, description: "آسیاب دستی با تیغهٔ فولادی و تنظیم درجهٔ آسیاب از پودری تا درشت.", specs: [["تیغه", "فولاد ضدزنگ"], ["ظرفیت", "۳۰ گرم"]] },
-    { category: "ابزار دم‌آوری", name: "دریپر سرامیکی", price: 590000, description: "دریپر مخروطی برای دم‌آوری دستی یک یا دو فنجان.", specs: [["جنس", "سرامیک"], ["مناسب", "۱ تا ۲ فنجان"]] },
-    { category: "لوازم سرو", name: "فنجان و نعلبکی", price: 320000, description: "فنجان سرامیکی لعاب‌دار برای کاپوچینو و لاته.", specs: [["گنجایش", "۲۰۰ میلی‌لیتر"], ["جنس", "سرامیک"]] },
+    { category: "قهوه", name: "اسپرسو بلند", price: 690000, stock: 24, description: "ترکیب ۷۰٪ عربیکا و ۳۰٪ روبوستا برای اسپرسو و موکاپات؛ کرمای پایدار و بادی سنگین.", specs: [["نت‌های طعم", "شکلات تلخ، کارامل"], ["درجهٔ رست", "متوسط تا تیره"], ["وزن", "۲۵۰ گرم"]] },
+    { category: "قهوه", name: "عربیکا اتیوپی", price: 920000, stock: 12, description: "تک‌خاستگاه با رست روشن؛ اسیدیتهٔ روشن و رایحهٔ گل‌دار برای دم‌آوری دستی.", specs: [["نت‌های طعم", "گل یاس، لیمو"], ["درجهٔ رست", "روشن"], ["وزن", "۲۵۰ گرم"]] },
+    { category: "قهوه", name: "عربیکا برزیل", price: 820000, stock: 9, description: "تک‌خاستگاه با رست متوسط؛ شیرینی ملایم و بادی متعادل.", specs: [["نت‌های طعم", "فندق، کاکائو"], ["درجهٔ رست", "متوسط"], ["وزن", "۲۵۰ گرم"]] },
+    { category: "قهوه", name: "قهوهٔ ترک", price: 480000, stock: 30, description: "آسیاب پودری برای قهوه‌جوش و دم‌آوری سنتی.", specs: [["نت‌های طعم", "ادویه، شکلات"], ["درجهٔ رست", "تیره"], ["وزن", "۲۵۰ گرم"]] },
+    { category: "ابزار دم‌آوری", name: "موکاپات سه‌کاپ", price: 1450000, stock: 6, description: "قهوه‌جوش آلومینیومی برای اسپرسوی خانگی روی گاز.", specs: [["گنجایش", "۳ فنجان"], ["جنس", "آلومینیوم"]] },
+    { category: "آسیاب قهوه", name: "آسیاب دستی", price: 2350000, stock: 4, description: "آسیاب دستی با تیغهٔ فولادی و تنظیم درجهٔ آسیاب از پودری تا درشت.", specs: [["تیغه", "فولاد ضدزنگ"], ["ظرفیت", "۳۰ گرم"]] },
+    { category: "ابزار دم‌آوری", name: "دریپر سرامیکی", price: 590000, stock: 0, description: "دریپر مخروطی برای دم‌آوری دستی یک یا دو فنجان.", specs: [["جنس", "سرامیک"], ["مناسب", "۱ تا ۲ فنجان"]] },
+    { category: "لوازم سرو", name: "فنجان و نعلبکی", price: 320000, stock: 15, description: "فنجان سرامیکی لعاب‌دار برای کاپوچینو و لاته.", specs: [["گنجایش", "۲۰۰ میلی‌لیتر"], ["جنس", "سرامیک"]] },
+  ],
+};
+
+/** Bazaar v5: a dense general store needs several products per department and some discounts to show its shelves and price tags. */
+const BAZAAR_STALL: Shop = {
+  name: "بازار روز",
+  products: [
+    { category: "آشپزخانه", name: "ماگ سرامیکی", price: 285000, stock: 12, description: "ماگ سنگی لعاب‌دار با دستهٔ راحت، برای چای و قهوهٔ روزانه.", specs: [["جنس", "سرامیک لعاب‌دار"], ["گنجایش", "۳۲۰ میلی‌لیتر"]] },
+    { category: "کالای دیجیتال", name: "هدفون بی‌سیم", price: 2450000, compareAt: 2890000, stock: 5, description: "هدفون دورگوشی با اتصال بی‌سیم و بالشتک‌های نرم.", specs: [["اتصال", "بلوتوث"], ["نوع", "دورگوشی"]] },
+    { category: "کیف و اکسسوری", name: "کیف پارچه‌ای", price: 420000, stock: 0, description: "کیف پارچه‌ای زیتونی برای خرید روزمره.", specs: [["جنس", "کتان ضخیم"], ["رنگ", "زیتونی"]] },
+    { category: "آشپزخانه", name: "کاسهٔ سرامیکی", price: 360000, compareAt: 450000, stock: 9, description: "کاسهٔ لعاب‌دار برای سرو روزمره.", specs: [["جنس", "سرامیک لعاب‌دار"], ["قطر", "۱۶ سانتی‌متر"]] },
+    { category: "نوشت‌افزار", name: "دفتر جلدسخت", price: 190000, stock: 20, description: "دفتر خط‌دار با جلد مقاوم برای یادداشت.", specs: [["قطع", "رقعی"], ["نوع برگه", "خط‌دار"]] },
+    { category: "دکور خانه", name: "ساعت رومیزی", price: 590000, compareAt: 690000, stock: 8, description: "ساعت جمع‌وجور برای میز کار.", specs: [["بدنه", "فلز"], ["نمایش", "عقربه‌ای"]] },
+    { category: "آشپزخانه", name: "کتری استیل", price: 1840000, stock: 4, description: "کتری لوله‌باریک برای چای و دم‌نوش.", specs: [["جنس", "استیل"], ["گنجایش", "۱ لیتر"]] },
+    { category: "کالای دیجیتال", name: "ماوس بی‌سیم", price: 780000, stock: 11, description: "ماوس سبک و خوش‌دست برای کار روزانه.", specs: [["اتصال", "بی‌سیم"], ["رنگ", "مشکی"]] },
   ],
 };
 
@@ -218,14 +235,15 @@ export function loadThemeDemo(key: string, version?: number) {
   const definition = TEMPLATE_DEFINITIONS.findLast((item) => item.key === key && (version === undefined || item.version === version));
   if (!definition) return null;
 
-  const shop = demoKey === "sofreh" && definition.version >= 5;
-  const filePrefix = shop ? "sofreh-shop" : key;
+  // The version 5 themes bring their own shop: several products per category, instead of one category per product.
+  const shop = definition.version < 5 ? null : demoKey === "sofreh" ? SOFREH_SHOP : demoKey === "bazaar" ? BAZAAR_STALL : null;
+  const filePrefix = shop === SOFREH_SHOP ? "sofreh-shop" : key;
   const banner = (shop || (definition.version === 4 && demoKey !== "sofreh"))
     ? { file: `${key}-hero.webp`, width: 620, height: 305 }
     : demoKey === "dookht" ? { file: "dookht-cover.webp", width: 1440, height: 960 } : { file: `${key}.webp`, width: 440, height: 440 };
   const image = { key: `stores/demo/${"0".repeat(32)}.webp`, width: banner.width, height: banner.height };
   const entries = shop
-    ? SOFREH_SHOP.products
+    ? shop.products
     : demo.products.map(([category, name, price], i) => ({ category, name, price, description: descriptions[demoKey][i] ?? "" })).concat(definition.version >= 4 ? extendedProducts[demoKey].map(([category, name, price, description]) => ({ category, name, price, description })) : []);
   // media keys: 32 hex characters (one digit repeated for products 1..9)
   const productImages = entries.map((_, i) => i + 1).map((index) => ({ key: `stores/demo/${String(index).repeat(32)}.webp`, width: 480, height: 480 }));
@@ -236,11 +254,12 @@ export function loadThemeDemo(key: string, version?: number) {
     slug: `product-${i + 1}`,
     name,
     price,
-    stockQuantity: shop ? [24, 12, 9, 30, 6, 4, 0, 15][i]! : [12, 3, 0, 6, 2, 8][i],
+    ...(shop?.products[i]!.compareAt ? { compareAtPrice: shop.products[i]!.compareAt } : {}),
+    stockQuantity: shop ? shop.products[i]!.stock : [12, 3, 0, 6, 2, 8][i],
     categoryId: shop ? categories[categoryNames.indexOf(entries[i]!.category)]!.id : categories[i]!.id,
     image: productImages[i],
     description,
-    specs: (shop ? SOFREH_SHOP.products[i]!.specs : extraSpecs[demoKey]?.[i] ?? []).map(([label, value]) => ({ label, value })),
+    specs: (shop ? shop.products[i]!.specs : extraSpecs[demoKey]?.[i] ?? []).map(([label, value]) => ({ label, value })),
   }));
   // Reserve distinct demo keys so starter media stays independent of the product catalog.
   const campaign = { key: `stores/demo/${"a".repeat(32)}.webp`, width: 306, height: 306 };
@@ -272,7 +291,7 @@ export function loadThemeDemo(key: string, version?: number) {
       schemaVersion: 1,
       template: { key, version: definition.version },
       store: {
-        name: shop ? SOFREH_SHOP.name : demo.name,
+        name: shop ? shop.name : demo.name,
         direction: definition.settings.direction,
         primaryColor: definition.settings.primaryColor,
         contact: definition.settings.contact,

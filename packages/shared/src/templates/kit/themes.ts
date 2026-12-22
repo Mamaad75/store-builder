@@ -144,4 +144,14 @@ export const sofrehShopTheme: ThemeDefinition = {
   meta: { name: "سفره", description: "فروشگاه آنلاین قهوه و تجهیزات: جست‌وجوی بزرگ، دسته‌های کاشی‌ای، کارت محصول با یادداشت‌های طعم و صفحهٔ خرید با انتخاب تنوع." },
 };
 
-export const KIT_THEMES_V5: readonly ThemeDefinition[] = [sofrehShopTheme];
+/**
+ * Bazaar v5 (2026-12, owner request: every theme its own skeleton): a dense marketplace that no longer uses the shared v4 landing layer.
+ * The section definitions are v4's own objects (nothing to migrate); only the renderer, the starter pages and the sample catalogue differ.
+ */
+export const bazaarStallTheme: ThemeDefinition = {
+  ...KIT_THEMES_V4.find((theme) => theme.key === "bazaar")!,
+  version: 5,
+  meta: { name: "بازار", description: "بازار پرکالا: جست‌وجوی بزرگ، ردیف دسته‌ها زیر سایبان، بنر باریک، قفسه‌های ورق‌خور و شبکهٔ فشردهٔ چهارستونه." },
+};
+
+export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, sofrehShopTheme];

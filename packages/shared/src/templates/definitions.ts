@@ -278,11 +278,46 @@ function sofrehShopDefinition(v4: TemplateDefinition): TemplateDefinition {
   };
 }
 
+/**
+ * Bazaar v5: categories first, a slim promotion band instead of a big hero, two different product shelves and a board of departments.
+ * Every section type exists in v4, so the published v4 keeps rendering as before and a v4 store can switch without losing content.
+ */
+function bazaarStallDefinition(v4: TemplateDefinition): TemplateDefinition {
+  const theme = KIT_THEMES_V5.find((item) => item.key === "bazaar")!;
+  const block = (id: string, type: string, props: Record<string, unknown> = {}) =>
+    ({ id, type, props: { ...theme.sectionDefinitions.find((item) => item.type === type)!.defaults, ...props } }) as Section;
+  const story = "کالاهای روزمرهٔ خانه و کار را یک‌جا جمع کرده‌ایم تا خرید کوتاه‌تر شود. این متن را از بخش ویرایش تغییر دهید.";
+  return {
+    ...v4,
+    version: 5,
+    settings: { ...v4.settings, primaryColor: "#a8121f" },
+    pages: v4.pages.map((page) => {
+      if (page.type === "ABOUT") return { ...page, sections: page.sections.map((item) => item.type === "richText" ? { ...item, props: { ...item.props, title: "دربارهٔ فروشگاه", body: story } } as Section : item) };
+      if (page.type !== "HOME") return page;
+      const hero = page.sections.find((item) => item.type === "hero");
+      if (!hero || hero.type !== "hero") throw new Error("Missing bazaar hero");
+      return { ...page, sections: [
+        block("home-discovery", "bazaar.discovery", { title: "دسته‌های بازار", limit: 10 }),
+        { ...hero, props: { ...hero.props, title: "خرید روزانه، همه از یک‌جا", subtitle: "از آشپزخانه تا میز کار، کالاهای هر روز را کنار هم ببینید.", buttonText: "دیدن همهٔ کالاها", buttonLink: "/products" } },
+        block("home-shelf", "bazaar.shelf", { title: "تازه‌ها", limit: 10 }),
+        block("home-promos", "bazaar.promos", { items: "آشپزخانه را تازه کنید | ماگ، کاسه و کتری برای هر روز | آشپزخانه\nمیز کار مرتب | هدفون و ماوس بی‌سیم | کالای دیجیتال" }),
+        { id: "home-featured", type: "featuredProducts", props: { title: "پرفروش‌ها", limit: 9 } } as Section,
+        block("home-category-rows", "bazaar.categoryRows", { categories: 3, limit: 4 }),
+        block("home-campaign", "bazaar.campaign", { title: "یک هدیهٔ کوچک، آماده در چند دقیقه", body: "ماگ، دفتر یا ساعت رومیزی؛ هدیه را از میان کالاهای موجود انتخاب کنید.", action: "انتخاب هدیه" }),
+        block("home-guide", "bazaar.guide", { title: "پیش از خرید", items: "انتخاب کالا|از دسته‌ها یا جست‌وجو شروع کنید و کالاها را با قیمت محدود کنید.\nبررسی مشخصات|مشخصات، موجودی و قیمت هر کالا در صفحهٔ خودش آمده است.\nثبت سفارش|نشانی را وارد کنید و روش ارسال و پرداخت را برگزینید." }),
+        { id: "home-about", type: "imageText", props: { title: "دربارهٔ فروشگاه", body: story, imageId: null } } as Section,
+        block("home-highlights", "bazaar.highlights", { title: "", items: "قیمت روشن: همان که در صفحهٔ کالا می‌بینید\nموجودی واقعی: پیش از خرید پیداست\nپرداخت امن: از درگاه بانکی\nپشتیبانی: از راه‌های تماس فروشگاه" }),
+      ] };
+    }),
+  };
+}
+
 const LANDING_DEFINITIONS = LANDING_KEYS.map((key) => landingDefinition(PREVIOUS_DEFINITIONS.find((item) => item.key === key && item.version === 3)!, key));
 
 export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   ...PREVIOUS_DEFINITIONS,
   ...LANDING_DEFINITIONS,
+  bazaarStallDefinition(LANDING_DEFINITIONS.find((item) => item.key === "bazaar")!),
   sofrehShopDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sofreh")!),
 ];
 

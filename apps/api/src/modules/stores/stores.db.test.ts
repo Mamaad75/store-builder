@@ -48,8 +48,8 @@ describe("createStore", () => {
       expect(draft.data.categories.map(({ name, slug }) => ({ name, slug }))).toEqual(
         demo.data.categories.map(({ name, slug }) => ({ name, slug })),
       );
-      // six sample products (sofreh v5, the coffee shop: eight, several sharing a category)
-      expect(draft.data.products).toHaveLength(key === "sofreh" ? 8 : 6);
+      // six sample products; the v5 themes bring eight, several sharing a category
+      expect(draft.data.products).toHaveLength(demo.data.template.version >= 5 ? 8 : 6);
       for (const [position, product] of draft.data.products.entries()) {
         const sample = demo.data.products[position]!;
         expect(product).toEqual({

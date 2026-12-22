@@ -98,6 +98,9 @@ export const STARTER_ASSETS = [
   ["sofreh-action.webp", 25068],
   ["golkhaneh-action.webp", 18608],
   ["khaneh-action.webp", 24872],
+  // Bazaar v5 (2026-12): two more sample products
+  ["bazaar-product-7.webp", 7718],
+  ["bazaar-product-8.webp", 4936],
 ] as const;
 
 const DIRECTORY = "/theme-demos/";

@@ -51,7 +51,7 @@ describe.each(LANDING_KEYS)("%s landing edition", (key) => {
 });
 
 it("filters the in-stock shelf and preserves the editor order", () => {
-  const demo = loadThemeDemo("bazaar")!;
+  const demo = loadThemeDemo("bazaar", 4)!;
   const view = buildView(demo.data, { basePath: "/theme", segments: [], mediaUrl: demo.mediaUrl });
   if (view.status !== "ok") throw new Error(view.status);
   const html = renderToStaticMarkup(<StorefrontRenderer template={view.template} ctx={view.ctx} />);
@@ -76,7 +76,7 @@ describe.each(LANDING_KEYS)("%s default story on existing stores", (key) => {
 });
 
 it("links available products from the campaign using the storefront base path", () => {
-  const demo = loadThemeDemo("bazaar")!;
+  const demo = loadThemeDemo("bazaar", 4)!;
   const view = buildView(demo.data, { basePath: "/theme", segments: [], mediaUrl: demo.mediaUrl });
   if (view.status !== "ok") throw new Error(view.status);
   const html = renderToStaticMarkup(<StorefrontRenderer template={view.template} ctx={view.ctx} />);

@@ -5,8 +5,11 @@ import { LANDING_KEYS } from "@store-builder/shared/templates/landing-content";
 import StorefrontRenderer from "./engine/StorefrontRenderer";
 import { buildView } from "./engine/view";
 
+/** Bazaar left the shared v4 layer in version 5 (stall.test.tsx); its published version 4 must keep every behaviour below. */
+const versionOf = (key: string) => (key === "bazaar" ? 4 : undefined);
+
 function render(key: string, segments: string[]) {
-  const demo = loadPublicDemo(key)!;
+  const demo = loadPublicDemo(key, versionOf(key))!;
   const view = buildView(demo.data, { basePath: "/sample", segments, mediaUrl: demo.mediaUrl });
   if (view.status !== "ok") throw new Error(view.status);
   const html = renderToStaticMarkup(<StorefrontRenderer template={view.template} ctx={view.ctx} />);
@@ -16,7 +19,7 @@ function render(key: string, segments: string[]) {
 
 describe.each(LANDING_KEYS)("%s storefront", key => {
   it("uses the starter cover and links to available alternatives", () => {
-    const demo = loadThemeDemo(key)!;
+    const demo = loadThemeDemo(key, versionOf(key))!;
     const cover = demo.data.images["hero-art"]!;
     expect(demo.mediaUrl(cover.key)).toBe("/theme-demos/" + key + "-hero.webp");
     const home = render(key, []);
@@ -37,7 +40,7 @@ describe.each(LANDING_KEYS)("%s storefront", key => {
     const faq = render(key, ["info","faq"]);
     expect(faq).toContain('data-info="faq"');
     expect(faq).toContain("محصول دلخواهم");
-    expect(loadThemeDemo(key)!.data.store.infoPages?.faq).toBeUndefined();
+    expect(loadThemeDemo(key, versionOf(key))!.data.store.infoPages?.faq).toBeUndefined();
   });
 
   it("offers image browsing and comparison inside the storefront path", () => {

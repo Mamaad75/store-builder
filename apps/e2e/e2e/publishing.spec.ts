@@ -49,7 +49,7 @@ test.describe("publishing and host routing", () => {
     const storeId = await createStoreViaUi(page, "بازار من", "bazaar", undefined, { useSampleContent: true });
     const dashboard = `/dashboard/stores/${storeId}`;
     await page.goto(`${dashboard}/products`);
-    await expect(page.getByTestId("product-row")).toHaveCount(6);
+    await expect(page.getByTestId("product-row")).toHaveCount(8);
 
     await page.goto(dashboard);
     await page.getByRole("link", { name: "ویرایش بخش‌های صفحهٔ خانه" }).click();

@@ -9,6 +9,7 @@ import { sormehTemplateV3 } from "./sormeh/studio";
 import { dookhtTemplateV3 } from "./dookht/studio";
 import { arcadeTemplateV3 } from "./arcade/studio";
 import { sofrehTemplateV3 } from "./sofreh/studio";
+import { bazaarTemplateV5 } from "./bazaar/stall";
 import { sofrehTemplateV5 } from "./sofreh/shop";
 import { golkhanehTemplateV3 } from "./golkhaneh/studio";
 import { khanehTemplateV3 } from "./khaneh/studio";
@@ -36,8 +37,8 @@ const TEMPLATES: readonly TemplateModule[] = [
   bazaarTemplateV2, circuitTemplateV2, sormehTemplateV2, dookhtTemplateV2, arcadeTemplateV2, sofrehTemplateV2, golkhanehTemplateV2, khanehTemplateV2,
   bazaarTemplateV3, circuitTemplateV3, sormehTemplateV3, dookhtTemplateV3, arcadeTemplateV3, sofrehTemplateV3, golkhanehTemplateV3, khanehTemplateV3,
   ...[bazaarTemplateV3, circuitTemplateV3, sormehTemplateV3, dookhtTemplateV3, arcadeTemplateV3, sofrehTemplateV3, golkhanehTemplateV3, khanehTemplateV3].map(editorialLanding),
-  // Sofreh v5 (2026-12): the online coffee shop redesign
-  sofrehTemplateV5,
+  // v5 (2026-12): themes with a skeleton of their own, without the shared v4 landing layer
+  bazaarTemplateV5, sofrehTemplateV5,
   generalTemplate, coffeeTemplate, fashionTemplate, appliancesTemplate,
 ];
 

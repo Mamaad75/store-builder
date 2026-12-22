@@ -119,6 +119,40 @@ that does not exist (discounts, ratings, cart) is invented, and nothing needs cl
 
 ## Business theme refresh
 
+### Bazaar v5: the market stall (2026-12-22)
+
+Owner request: every theme needs a layout of its own, not the same page in other colours. In version 4 the themes differ in the header and
+hero, but share everything below (`landing.tsx`, `Showroom.tsx`, `HomeDirectory.tsx`). Version 5 leaves that shared layer. Bazaar is the
+first of the eight; the other themes follow one by one.
+
+* **Same sections and data as v4.** `bazaarStallTheme` reuses v4's section definitions exactly: no schema change, no migration, and a v4
+  store that switches keeps its content. v1-v4 stay registered and render as before (their tests are pinned to version 4).
+* **Code:** `apps/web/src/templates/bazaar/stall.tsx` + `stall.module.css`. From the kit it takes only logic and small parts (price, safe
+  image, filter, sort, pager, icons, gallery). Header, home sections, grid, product page and footer are its own.
+* **Skeleton:**
+
+| Part | v4 | v5 |
+| --- | --- | --- |
+| Header | one row and a chip menu | large centred search with a department choice, then a department row that ends in a striped awning |
+| Top of home | large hero with side cards | round departments, then a slim band (168 px on desktop, never a big hero) |
+| Products on home | the same card in every section | a sliding card shelf, a three-row column list, and a board with one panel per department |
+| Listing | separate rounded cards | hairline grid without gaps: 4 columns, 3 on tablets, 2 on phones; the title and count come before the filters |
+| Product page | shared bottom part with comparison | gallery, details and a sticky buy panel in three columns; related shelf |
+| Footer | shared | dense four-column footer |
+
+* **Demo / sample content** (`BAZAAR_STALL`): 8 products in 5 departments, three of them with a price before discount. `sample-content.ts`
+  now copies `compareAtPrice` into new stores. `bazaar-product-7/8.webp` are APPENDED to `STARTER_ASSETS`.
+* **Any brand colour:** the awning, band and buttons use the store's primary colour with its computed text colour (checked with yellow).
+* **Tests:** `stall.test.tsx` checks the promised structure and an empty store. `skeletons.test.tsx` renders all eight current themes with
+  the SAME shop and compares the bare element tree of the header, main part and footer, so colour, font or wording cannot pass as a layout.
+* **Accessibility:** axe (WCAG 2.2 AA) is clean on five pages at 1440 and 390 px; no horizontal overflow at 320, 360, 768 and 1024 px.
+* **Screenshots:** [desktop home](storefront-refresh/bazaar/home-1440.webp), [mobile home](storefront-refresh/bazaar/home-390.webp),
+  [desktop listing](storefront-refresh/bazaar/products-1440.webp), [mobile listing](storefront-refresh/bazaar/products-390.webp),
+  [desktop product](storefront-refresh/bazaar/detail-1440.webp), [mobile product](storefront-refresh/bazaar/detail-390.webp).
+* **Speed:** a snapping row with inline padding needs the same `scroll-padding-inline`. Without it the row moves before the first paint and
+  Chrome records no LCP for the page.
+* **Rollout:** deploy web and API together, then run `pnpm db:seed` so new stores are offered version 5.
+
 ### Sofreh v5: online coffee shop (2026-12-12)
 
 Owner request: Sofreh sold like a café menu (opening hours, menu board, WhatsApp order), but the platform builds online shops. Version 5

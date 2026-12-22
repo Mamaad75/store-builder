@@ -33,8 +33,8 @@ export function prepareSampleContent(demo: Demo, storeId: string, ownerId: strin
     categoryIds.set(demoId, id);
     return { id, name, slug, position };
   });
-  const products = data.products.map(({ name, slug, description, price, stockQuantity, specs, categoryId, image }, position) => ({
-    name, slug, description, price, stockQuantity, specs, position,
+  const products = data.products.map(({ name, slug, description, price, compareAtPrice, stockQuantity, specs, categoryId, image }, position) => ({
+    name, slug, description, price, compareAtPrice: compareAtPrice ?? null, stockQuantity, specs, position,
     status: "ACTIVE" as const,
     searchKey: makeSearchKey(name),
     categoryId: categoryId ? categoryIds.get(categoryId) : null,
