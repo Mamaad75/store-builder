@@ -89,7 +89,7 @@ test.describe("publishing and host routing", () => {
 
     await page.goto(`/preview/${storeId}`);
     await expect(page.getByText("خرید از بازار من", { exact: true })).toBeVisible();
-    const banner = 'img[src="/theme-demos/bazaar.webp"]';
+    const banner = 'img[src="/theme-demos/bazaar-hero.webp"]';
     await expect.poll(() => page.locator(banner).first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
     const l = label();

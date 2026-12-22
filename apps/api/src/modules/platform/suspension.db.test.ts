@@ -65,7 +65,9 @@ async function liveStore(label: string, ownerId?: string) {
   await prisma.domain.create({ data: { storeId: store.id, kind: "SUBDOMAIN", host: label, verifiedAt: new Date() } });
   const method = await prisma.shippingMethod.create({ data: { storeId: store.id, name: "پیک", kind: "FLAT", price: 30_000, codEnabled: true, codFee: 0 } });
   const merchant = await sessionOf(owner.id);
-  await prisma.platformSetting.upsert({ where: { key: "payment" }, create: { key: "payment", value: { zarinpalEnabled: true, sandbox: true } }, update: {} });
+  // resetDb keeps platform settings: set the value, or a sandbox:false left by another test file makes the gateway answer 502 here
+  const payment = { zarinpalEnabled: true, sandbox: true };
+  await prisma.platformSetting.upsert({ where: { key: "payment" }, create: { key: "payment", value: payment }, update: { value: payment } });
   expect((await call(merchant, "PUT", `/stores/${store.id}/secrets/payment.zarinpal.merchant_id`, { value: MERCHANT_ID })).status).toBe(204);
   expect((await call(merchant, "PUT", `/stores/${store.id}/bank-cards`, { cards: [{ cardNumber: "6037991234567893", holderName: "علی رضایی" }] })).status).toBe(200);
   return { storeId: store.id, ownerId: owner.id, tea: tea.id, method: method.id, merchant, label };

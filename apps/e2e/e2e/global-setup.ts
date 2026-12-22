@@ -27,6 +27,9 @@ export async function resetDatabase(url: string): Promise<void> {
   const db = new PrismaClient({ datasources: { db: { url } } });
   try {
     await db.platformSetting.upsert({ where: { key: "registration" }, create: { key: "registration", value: { mode: "open" } }, update: { value: { mode: "open" } } });
+    // The pilot cap (10 stores on the whole platform) is on by default; the suites create far more stores than that in one database.
+    const pilot = { maxOrderTotalToman: null, maxStores: null, newOrdersPaused: false };
+    await db.platformSetting.upsert({ where: { key: "pilot" }, create: { key: "pilot", value: pilot }, update: { value: pilot } });
   } finally {
     await db.$disconnect();
   }
