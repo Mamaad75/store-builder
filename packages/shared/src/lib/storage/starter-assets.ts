@@ -110,6 +110,9 @@ export const STARTER_ASSETS = [
   // Dookht v5 (2026-12): black jeans and a green trench coat
   ["dookht-product-7.webp", 16614],
   ["dookht-product-8.webp", 5664],
+  // Arcade v5 (2026-12): an amber gift card and a blue subscription
+  ["arcade-product-7.webp", 7692],
+  ["arcade-product-8.webp", 8628],
 ] as const;
 
 const DIRECTORY = "/theme-demos/";

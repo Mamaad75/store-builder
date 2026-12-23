@@ -6,7 +6,7 @@ import StorefrontRenderer from "./engine/StorefrontRenderer";
 import { buildView } from "./engine/view";
 
 /** Themes that left the shared v4 layer in version 5 (own-skeletons.test.tsx); their published version 4 must keep every behaviour below. */
-const versionOf = (key: string) => (["bazaar", "circuit", "sormeh", "dookht"].includes(key) ? 4 : undefined);
+const versionOf = (key: string) => (["bazaar", "circuit", "sormeh", "dookht", "arcade"].includes(key) ? 4 : undefined);
 
 function render(key: string, segments: string[]) {
   const demo = loadPublicDemo(key, versionOf(key))!;

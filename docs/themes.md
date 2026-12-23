@@ -153,6 +153,39 @@ first of the eight; the other themes follow one by one.
   Chrome records no LCP for the page.
 * **Rollout:** deploy web and API together, then run `pnpm db:seed` so new stores are offered version 5.
 
+### Arcade v5: the ticket (2026-12-23)
+
+The fifth theme with a skeleton of its own. A console menu instead of a shop front: platforms stand in a column beside the page, and the one
+bold element is the ticket, a wide card with the facts of the code and a stub behind a perforation. Colour comes from the product photos; coin
+yellow only marks what is chosen.
+
+* **Same sections and data as v4.** `arcadeTicketTheme` reuses v4's section definitions; no schema change and no migration. v1-v4 stay
+  registered, their tests are pinned to version 4.
+* **Code:** `apps/web/src/templates/arcade/ticket.tsx` + `ticket.module.css`, no client JavaScript of its own.
+* **Skeleton:**
+
+| Part | v4 | v5 |
+| --- | --- | --- |
+| Header | bar on top, plus a plain list of platforms | the header IS the column beside the page: logo, cart, search, platforms with a game-menu cursor, pages. Up to 1080 px it becomes a bar with a strip of platforms |
+| Top of home | boxed hero with product cards | a low band, photo on one side, then one key per platform with the lowest price that can be bought now |
+| Products | small two-column cards | tickets: photo, facts (platform, region, amount) and a stub with stock and price; one to a row in the listing, two on the home page |
+| Delivery | numbered line | stairs, every step a level higher; also on the product page |
+| Campaign | shared | one big ticket in the brand colour, its stub is the link |
+| Stock shelf | shared strip | item slots: small squares like a game inventory |
+| Product page | shared | photo and facts side by side, a sticky panel as an upright ticket that repeats platform and region under "does it fit your account?" |
+| Footer | shared, with category photos | support first: every contact channel as a large key |
+
+* **Layout follows the page, not the screen:** the column takes 280 px, so tickets and the product page use container queries.
+* **"Does it fit your account?"** appears only when the product has a spec whose label contains پلتفرم, ریجن, منطقه or دستگاه.
+* **Contact page:** shows the channels itself, so the footer leaves them out there.
+* **Demo / sample content** (`ARCADE_TICKET`): 8 products on 4 platforms. `arcade-product-7/8.webp` are APPENDED to `STARTER_ASSETS`.
+* **Tests:** `own-skeletons.test.tsx` (structure, column, platform prices, ticket, panel and steps, contact channels, empty store).
+* **Accessibility:** axe (WCAG 2.2 AA) is clean on five pages at 1440 and 390 px, also with a yellow brand colour; no horizontal overflow and
+  no word broken in the middle at 14 widths from 320 to 1920 px.
+* **Screenshots:** [desktop home](storefront-refresh/arcade/home-1440.webp), [mobile home](storefront-refresh/arcade/home-390.webp),
+  [desktop listing](storefront-refresh/arcade/products-1440.webp), [mobile listing](storefront-refresh/arcade/products-390.webp),
+  [desktop product](storefront-refresh/arcade/detail-1440.webp), [mobile product](storefront-refresh/arcade/detail-390.webp).
+
 ### Dookht v5: the magazine (2026-12-22)
 
 The fourth theme with a skeleton of its own. A fashion magazine instead of a shelf: photos bleed to the edge, sizes are uneven, corners are

@@ -13,6 +13,7 @@ import { bazaarTemplateV5 } from "./bazaar/stall";
 import { circuitTemplateV5 } from "./circuit/sheet";
 import { sormehTemplateV5 } from "./sormeh/kohl";
 import { dookhtTemplateV5 } from "./dookht/issue";
+import { arcadeTemplateV5 } from "./arcade/ticket";
 import { sofrehTemplateV5 } from "./sofreh/shop";
 import { golkhanehTemplateV3 } from "./golkhaneh/studio";
 import { khanehTemplateV3 } from "./khaneh/studio";
@@ -41,7 +42,7 @@ const TEMPLATES: readonly TemplateModule[] = [
   bazaarTemplateV3, circuitTemplateV3, sormehTemplateV3, dookhtTemplateV3, arcadeTemplateV3, sofrehTemplateV3, golkhanehTemplateV3, khanehTemplateV3,
   ...[bazaarTemplateV3, circuitTemplateV3, sormehTemplateV3, dookhtTemplateV3, arcadeTemplateV3, sofrehTemplateV3, golkhanehTemplateV3, khanehTemplateV3].map(editorialLanding),
   // v5 (2026-12): themes with a skeleton of their own, without the shared v4 landing layer
-  bazaarTemplateV5, circuitTemplateV5, sormehTemplateV5, dookhtTemplateV5, sofrehTemplateV5,
+  bazaarTemplateV5, circuitTemplateV5, sormehTemplateV5, dookhtTemplateV5, arcadeTemplateV5, sofrehTemplateV5,
   generalTemplate, coffeeTemplate, fashionTemplate, appliancesTemplate,
 ];
 

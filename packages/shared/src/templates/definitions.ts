@@ -370,6 +370,33 @@ function dookhtIssueDefinition(v4: TemplateDefinition): TemplateDefinition {
   };
 }
 
+/** Arcade v5: platforms first, then tickets, the way from payment to activation and the codes in stock. Every section type exists in v4. */
+function arcadeTicketDefinition(v4: TemplateDefinition): TemplateDefinition {
+  const block = starterBlock("arcade");
+  return {
+    ...v4,
+    version: 5,
+    pages: v4.pages.map((page) => {
+      if (page.type !== "HOME") return page;
+      const hero = page.sections.find((item) => item.type === "hero");
+      const about = page.sections.find((item) => item.type === "imageText");
+      if (!hero || hero.type !== "hero" || !about) throw new Error("Missing arcade home blocks");
+      return { ...page, sections: [
+        { ...hero, props: { ...hero.props, title: "کد را بگیرید، بازی را شروع کنید", subtitle: "اعتبار، اشتراک و نسخهٔ دیجیتال؛ پلتفرم و ریجن هر کد پیش از خرید روی کارتش نوشته شده.", buttonText: "دیدن همهٔ کدها", buttonLink: "/products" } },
+        block("home-discovery", "arcade.discovery", { title: "روی چه چیزی بازی می‌کنید؟", limit: 8 }),
+        { id: "home-featured", type: "featuredProducts", props: { title: "کدهای منتخب", limit: 6 } } as Section,
+        block("home-steps", "arcade.steps"),
+        block("home-campaign", "arcade.campaign", { title: "کنسول را روشن کنید، بقیه‌اش با یک کد", body: "اعتبار و اشتراک کنسول، با ریجنی که روی هر کارت نوشته شده.", category: "کنسول", action: "کدهای کنسول" }),
+        block("home-available", "arcade.shelf", { title: "همین حالا موجود", availability: 1, limit: 6 }),
+        block("home-guide", "arcade.guide", { title: "پیش از انتخاب کد", items: "ریجن حساب|کشور یا منطقهٔ حساب خودتان را با ریجن نوشته‌شده روی کارت یکی کنید؛ کد ریجن دیگر روی حساب شما فعال نمی‌شود.\nپلتفرم|کد کنسول روی کامپیوتر کار نمی‌کند. دستگاهی را انتخاب کنید که با آن بازی می‌کنید.\nفعال‌سازی|کد را در بخش «استفاده از کد» همان پلتفرم وارد کنید و تا پایان فعال‌سازی نگهش دارید." }),
+        about,
+        block("home-highlights", "arcade.highlights", { title: "", items: "پلتفرم و ریجن: روی هر کارت\nموجودی: پیش از خرید پیداست\nپرداخت: از درگاه بانکی" }),
+        { id: "home-cta", type: "callToAction", props: { title: "کد فعال نشد؟", buttonText: "پیام به پشتیبانی", buttonLink: "/contact" } } as Section,
+      ] };
+    }),
+  };
+}
+
 /** Circuit v5: numbers first. A dark hero with the specs of a real product, an index of departments, spec rows, a comparison and a price list. */
 function circuitSheetDefinition(v4: TemplateDefinition): TemplateDefinition {
   const block = starterBlock("circuit");
@@ -408,6 +435,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   circuitSheetDefinition(LANDING_DEFINITIONS.find((item) => item.key === "circuit")!),
   sormehKohlDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sormeh")!),
   dookhtIssueDefinition(LANDING_DEFINITIONS.find((item) => item.key === "dookht")!),
+  arcadeTicketDefinition(LANDING_DEFINITIONS.find((item) => item.key === "arcade")!),
   sofrehShopDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sofreh")!),
 ];
 

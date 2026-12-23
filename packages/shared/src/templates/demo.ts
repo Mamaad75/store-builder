@@ -273,8 +273,23 @@ const DOOKHT_ISSUE: Shop = {
   ],
 };
 
+/** Arcade v5: departments are platforms, and every code carries the facts a buyer checks first (platform, region, amount or duration). */
+const ARCADE_TICKET: Shop = {
+  name: "آرکید دیجیتال",
+  products: [
+    { category: "کنسول", name: "گیفت‌کارت کنسول، ۲۰ دلاری", price: 2450000, stock: 12, description: "اعتبار خرید برای فروشگاه کنسول. فقط روی حسابی فعال می‌شود که ریجنش با ریجن کارت یکی باشد.", specs: [["پلتفرم", "کنسول"], ["ریجن", "آمریکا"], ["اعتبار", "۲۰ دلار"], ["نوع", "کد دیجیتال"]] },
+    { category: "کنسول", name: "اشتراک کنسول، یک‌ماهه", price: 690000, compareAt: 820000, stock: 9, description: "دسترسی یک‌ماهه به بازی آنلاین و کتابخانهٔ ماهانه، از روزی که کد را فعال کنید.", specs: [["پلتفرم", "کنسول"], ["ریجن", "ترکیه"], ["مدت", "یک ماه"], ["نوع", "اشتراک"]] },
+    { category: "موبایل", name: "بستهٔ آیتم بازی موبایل", price: 295000, stock: 0, description: "بستهٔ آیتم‌های داخل بازی که با شناسهٔ بازیکن فعال می‌شود.", specs: [["پلتفرم", "موبایل"], ["ریجن", "همهٔ ریجن‌ها"], ["نوع", "محتوای بازی"]] },
+    { category: "کامپیوتر", name: "نسخهٔ دیجیتال بازی", price: 935000, stock: 6, description: "نسخهٔ کامل بازی برای کامپیوتر؛ کد را در لانچر وارد و بازی را دانلود کنید.", specs: [["پلتفرم", "کامپیوتر"], ["ریجن", "اروپا"], ["حجم دانلود", "۶۰ گیگابایت"], ["نوع", "کد دیجیتال"]] },
+    { category: "کامپیوتر", name: "اشتراک کامپیوتر، سه‌ماهه", price: 1670000, stock: 4, description: "سه ماه دسترسی به کتابخانهٔ بازی‌های کامپیوتر.", specs: [["پلتفرم", "کامپیوتر"], ["ریجن", "همهٔ ریجن‌ها"], ["مدت", "سه ماه"], ["نوع", "اشتراک"]] },
+    { category: "کارت هدیه", name: "کارت هدیهٔ یک میلیونی", price: 1000000, stock: 20, description: "اعتبار خرید از همین فروشگاه، برای وقتی که نمی‌دانید دوستتان چه بازی می‌کند.", specs: [["اعتبار", "۱ میلیون تومان"], ["کاربرد", "همهٔ کالاها"], ["نوع", "کارت هدیه"]] },
+    { category: "کامپیوتر", name: "گیفت‌کارت کامپیوتر، ۱۰ دلاری", price: 1240000, compareAt: 1350000, stock: 15, description: "اعتبار کیف پول برای خرید بازی کامپیوتر.", specs: [["پلتفرم", "کامپیوتر"], ["ریجن", "آمریکا"], ["اعتبار", "۱۰ دلار"], ["نوع", "کد دیجیتال"]] },
+    { category: "موبایل", name: "اشتراک موبایل، یک‌ماهه", price: 380000, stock: 8, description: "یک ماه بازی موبایل بدون تبلیغ.", specs: [["پلتفرم", "موبایل"], ["ریجن", "همهٔ ریجن‌ها"], ["مدت", "یک ماه"], ["نوع", "اشتراک"]] },
+  ],
+};
+
 /** The shops of the version 5 themes: several products per department, instead of one department per product. */
-const V5_SHOPS: Partial<Record<string, Shop>> = { sofreh: SOFREH_SHOP, bazaar: BAZAAR_STALL, circuit: CIRCUIT_SHEET, sormeh: SORMEH_KOHL, dookht: DOOKHT_ISSUE };
+const V5_SHOPS: Partial<Record<string, Shop>> = { sofreh: SOFREH_SHOP, bazaar: BAZAAR_STALL, circuit: CIRCUIT_SHEET, sormeh: SORMEH_KOHL, dookht: DOOKHT_ISSUE, arcade: ARCADE_TICKET };
 
 export function loadThemeDemo(key: string, version?: number) {
   if (!Object.hasOwn(DEMOS, key)) return null;

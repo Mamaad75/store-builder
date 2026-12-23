@@ -175,4 +175,11 @@ export const dookhtIssueTheme: ThemeDefinition = {
   meta: { name: "دوخت", description: "پوشاک و مد: عکس تمام‌صفحه زیر هدر شفاف، تیترهای درشت، شبکهٔ مجله‌ای با اندازه‌های نابرابر و راهنمای سایز کنار عکس‌ها." },
 };
 
-export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, circuitSheetTheme, sormehKohlTheme, dookhtIssueTheme, sofrehShopTheme];
+/** Arcade v5 (2026-12): a console menu with tickets. v4's own section definitions; only the renderer and the starter differ. */
+export const arcadeTicketTheme: ThemeDefinition = {
+  ...KIT_THEMES_V4.find((theme) => theme.key === "arcade")!,
+  version: 5,
+  meta: { name: "آرکید", description: "بازی، گیفت‌کارت و اشتراک: ستون پلتفرم‌ها کنار صفحه، کارت‌های پهن بلیتی با مشخصات کد و مراحل دریافت پله‌پله." },
+};
+
+export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, circuitSheetTheme, sormehKohlTheme, dookhtIssueTheme, arcadeTicketTheme, sofrehShopTheme];

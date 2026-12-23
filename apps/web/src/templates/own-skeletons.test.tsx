@@ -17,7 +17,7 @@ function renderTheme(key: string, segments: string[] = [], change: Partial<Store
 const structures = (html: string) => [...html.matchAll(/data-structure="([^"]+)"/g)].map((m) => m[1]);
 
 /** What every theme with a skeleton of its own must keep. */
-describe.each(["bazaar", "circuit", "sormeh", "dookht"])("%s has left the shared v4 layer", (key) => {
+describe.each(["bazaar", "circuit", "sormeh", "dookht", "arcade"])("%s has left the shared v4 layer", (key) => {
   const demo = loadPublicDemo(key)!;
 
   it("does not carry the shared landing layer", () => {
@@ -197,5 +197,66 @@ describe("dookht v5, the magazine", () => {
     // the shop can remove the guide from its products page
     const without = pages.map((page) => ({ ...page, sections: page.sections.filter((section) => section.type !== "dookht.sizeGuide") }));
     expect(render(["products", "product-1"], { pages: without })).not.toContain("size-guide");
+  });
+});
+
+describe("arcade v5, the ticket", () => {
+  const render = (segments: string[] = [], change: Partial<StorefrontData> = {}, searchParams: Record<string, string> = {}) => renderTheme("arcade", segments, change, searchParams);
+  const { products, categories, pages, store } = loadPublicDemo("arcade")!.data;
+  const part = (html: string, name: string, end = "</section>") => html.split(`data-structure="${name}"`)[1]!.split(end)[0]!;
+
+  it("opens beside a column of platforms with a band and platform keys, then tickets, steps, one big ticket and item slots", () => {
+    expect(structures(render())).toEqual([
+      "platform-column", "platform-band", "platform-keys", "tickets", "level-steps", "big-ticket", "item-slots", "question-list", "status-line",
+      "support-footer",
+    ]);
+  });
+
+  it("marks the chosen platform in the column, and keeps the search words when another one is chosen", () => {
+    const column = part(render(["products"], {}, { category: categories[1]!.slug, q: "کنسول", sort: "cheap" }), "platform-column", "</header>");
+    const links = [...column.matchAll(/<a href="([^"]*)"( aria-current="page")?><span>([^<]+)<\/span>/g)].map((m) => ({ href: m[1]!, current: Boolean(m[2]), name: m[3]! }));
+    expect(links.map((link) => link.name)).toEqual(["همهٔ کالاها", ...categories.map((c) => c.name)]);
+    expect(links.filter((link) => link.current).map((link) => link.name)).toEqual([categories[1]!.name]);
+    for (const { href } of links) expect(href).toMatch(/[?;&]q=.*sort=cheap|sort=cheap.*q=/);
+    // the product page points at the platform of the product
+    expect(part(render(["products", "product-4"]), "platform-column", "</header>")).toMatch(/aria-current="true"><span>کامپیوتر</);
+  });
+
+  it("offers on each platform key only a price that can be bought now", () => {
+    const keys = (change: Partial<StorefrontData> = {}) => part(render([], change), "platform-keys");
+    expect(keys()).toContain(`از ${formatNumberFa(380000)}`); // the cheaper mobile product is sold out
+    expect(keys()).not.toContain(formatNumberFa(295000));
+    expect(keys({ products: products.map((p) => ({ ...p, stockQuantity: 0 })) })).not.toContain("تومان");
+  });
+
+  it("puts name, facts, stock and price on every ticket", () => {
+    const ticket = part(render(["products"]), "tickets", "</article>");
+    const order = [`>${products[0]!.name}</a>`, "<dt>ریجن</dt><dd>آمریکا</dd>", "موجود", formatNumberFa(products[0]!.price)].map((text) => ticket.indexOf(text));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("repeats platform and region beside the price, and shows the delivery steps of the shop", () => {
+    const html = part(render(["products", "product-1"]), "ticket-purchase", "</article>");
+    const panel = html.split("<aside")[1]!.split("</aside>")[0]!;
+    expect(panel).toContain("با حساب شما جور است؟");
+    expect([...panel.matchAll(/<dt>([^<]+)<\/dt>/g)].map((m) => m[1])).toEqual(["پلتفرم", "ریجن"]);
+    expect(html).toContain('data-structure="level-steps"');
+    // a product without such facts asks nothing, and a shop without the steps section shows none
+    const plain = render(["products", "product-1"], {
+      products: products.map((p) => ({ ...p, specs: [{ label: "رنگ", value: "آبی" }] })),
+      pages: pages.map((page) => ({ ...page, sections: page.sections.filter((section) => section.type !== "arcade.steps") })),
+    });
+    expect(plain).not.toContain("با حساب شما جور است؟");
+    expect(plain).not.toContain("level-steps");
+  });
+
+  it("shows the ways to reach the shop once: in the footer, or in the page on the contact page", () => {
+    const channels = (html: string) => html.match(/<address/g)?.length ?? 0;
+    expect(channels(render())).toBe(1);
+    expect(render().split("<footer")[1]).toContain("<address");
+    expect(channels(render(["contact"]))).toBe(1);
+    expect(render(["contact"]).split("<footer")[1]).not.toContain("<address");
+    expect(channels(render([], { store: { ...store, contact: { phone: "", email: "", address: "" }, social: { instagram: "", telegram: "", whatsapp: "" } } }))).toBe(0);
   });
 });

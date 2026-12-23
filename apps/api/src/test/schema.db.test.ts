@@ -11,7 +11,7 @@ describe("template seed", () => {
     const t = await prisma.template.findMany({ include: { versions: { orderBy: { version: "asc" } } }, orderBy: { key: "asc" } });
     expect(t.map((x) => x.key)).toEqual(["appliances", "arcade", "bazaar", "circuit", "coffee", "dookht", "fashion", "general", "golkhaneh", "khaneh", "sofreh", "sormeh"]);
     const mvp = new Set(["appliances", "coffee", "fashion", "general"]);
-    const v5 = new Set(["bazaar", "circuit", "sormeh", "dookht", "sofreh"]);
+    const v5 = new Set(["bazaar", "circuit", "sormeh", "dookht", "arcade", "sofreh"]);
     for (const x of t) {
       expect(x.versions.map((v) => v.version), x.key).toEqual(mvp.has(x.key) ? [1] : v5.has(x.key) ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]);
     }
@@ -21,7 +21,7 @@ describe("template seed", () => {
     await prisma.templateVersion.update({ where: { id: v.id }, data: { defaultSettings: { custom: true } } });
     await seedTemplates(prisma);
     expect(await prisma.templateVersion.count()).toBe(TEMPLATE_DEFINITIONS.length);
-    expect(TEMPLATE_DEFINITIONS.length).toBe(4 + 8 * 4 + 5); // + version 5 of bazaar, circuit, sormeh, dookht and sofreh
+    expect(TEMPLATE_DEFINITIONS.length).toBe(4 + 8 * 4 + 6); // + version 5 of bazaar, circuit, sormeh, dookht, arcade and sofreh
     const after = await prisma.templateVersion.findUniqueOrThrow({ where: { id: v.id } });
     expect(after.defaultSettings).toEqual({ custom: true });
   });
