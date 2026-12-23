@@ -258,8 +258,23 @@ const SORMEH_KOHL: Shop = {
   ],
 };
 
+/** Dookht v5: four departments of two, so "one complete outfit" can take a piece from each. */
+const DOOKHT_ISSUE: Shop = {
+  name: "خانهٔ دوخت",
+  products: [
+    { category: "کت و بارانی", name: "بارانی کمربنددار", price: 3490000, stock: 12, description: "بارانی کرم با کمربند قابل تنظیم و برش آزاد.", specs: [["جنس", "گاباردین"], ["برش", "آزاد"], ["آستر", "دارد"], ["شست‌وشو", "خشک‌شویی"]] },
+    { category: "بافت و پیراهن", name: "پلیور یقه‌گرد", price: 1450000, compareAt: 1750000, stock: 7, description: "پلیور نرم با یقهٔ گرد و بافت درشت.", specs: [["جنس", "پنبه و پشم"], ["برش", "راحت"], ["شست‌وشو", "با دست"]] },
+    { category: "بافت و پیراهن", name: "پیراهن کتان", price: 1690000, stock: 9, description: "پیراهن سبک کتانی برای پوشش روزمره.", specs: [["جنس", "کتان"], ["برش", "راسته"], ["شست‌وشو", "ماشین، ۳۰ درجه"]] },
+    { category: "شلوار", name: "جین راسته", price: 1950000, stock: 10, description: "شلوار جین با برش راسته و فاق متوسط.", specs: [["جنس", "دنیم"], ["برش", "راسته"], ["فاق", "متوسط"]] },
+    { category: "کیف و کفش", name: "کیف دوشی چرمی", price: 2490000, stock: 0, description: "کیف دوشی با بند قابل تنظیم و سگک برنجی.", specs: [["جنس", "چرم طبیعی"], ["بند", "قابل تنظیم"], ["ابعاد", "۲۴ در ۱۸ سانتی‌متر"]] },
+    { category: "کیف و کفش", name: "کتانی جیر روشن", price: 2750000, stock: 8, description: "کتانی سبک با رویهٔ جیر و کفی نرم.", specs: [["رویه", "جیر"], ["زیره", "لاستیک"], ["رنگ", "خاکی روشن"]] },
+    { category: "شلوار", name: "جین مشکی", price: 1980000, stock: 6, description: "همان برش راسته، با رنگ مشکی شسته.", specs: [["جنس", "دنیم"], ["برش", "راسته"], ["رنگ", "مشکی شسته"]] },
+    { category: "کت و بارانی", name: "بارانی سبز", price: 3590000, stock: 4, description: "بارانی دو ردیف دکمه به رنگ سبز ملایم.", specs: [["جنس", "گاباردین"], ["برش", "آزاد"], ["رنگ", "سبز ملایم"]] },
+  ],
+};
+
 /** The shops of the version 5 themes: several products per department, instead of one department per product. */
-const V5_SHOPS: Partial<Record<string, Shop>> = { sofreh: SOFREH_SHOP, bazaar: BAZAAR_STALL, circuit: CIRCUIT_SHEET, sormeh: SORMEH_KOHL };
+const V5_SHOPS: Partial<Record<string, Shop>> = { sofreh: SOFREH_SHOP, bazaar: BAZAAR_STALL, circuit: CIRCUIT_SHEET, sormeh: SORMEH_KOHL, dookht: DOOKHT_ISSUE };
 
 export function loadThemeDemo(key: string, version?: number) {
   if (!Object.hasOwn(DEMOS, key)) return null;
@@ -270,9 +285,11 @@ export function loadThemeDemo(key: string, version?: number) {
 
   const shop = definition.version < 5 ? null : V5_SHOPS[demoKey] ?? null;
   const filePrefix = shop === SOFREH_SHOP ? "sofreh-shop" : key;
-  const banner = (shop || (definition.version === 4 && demoKey !== "sofreh"))
+  // a hero that fills the page needs the large photo
+  const cover = { file: "dookht-cover.webp", width: 1440, height: 960 };
+  const banner = shop === DOOKHT_ISSUE ? cover : (shop || (definition.version === 4 && demoKey !== "sofreh"))
     ? { file: `${key}-hero.webp`, width: 620, height: 305 }
-    : demoKey === "dookht" ? { file: "dookht-cover.webp", width: 1440, height: 960 } : { file: `${key}.webp`, width: 440, height: 440 };
+    : demoKey === "dookht" ? cover : { file: `${key}.webp`, width: 440, height: 440 };
   const image = { key: `stores/demo/${"0".repeat(32)}.webp`, width: banner.width, height: banner.height };
   const entries = shop
     ? shop.products

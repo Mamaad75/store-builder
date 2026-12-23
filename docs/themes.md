@@ -153,6 +153,41 @@ first of the eight; the other themes follow one by one.
   Chrome records no LCP for the page.
 * **Rollout:** deploy web and API together, then run `pnpm db:seed` so new stores are offered version 5.
 
+### Dookht v5: the magazine (2026-12-22)
+
+The fourth theme with a skeleton of its own. A fashion magazine instead of a shelf: photos bleed to the edge, sizes are uneven, corners are
+sharp, and the one bold element is very large type. The running stitch (dookht means sewn) appears only as the underline of links.
+
+* **Same sections and data as v4.** `dookhtIssueTheme` reuses v4's section definitions; no schema change and no migration. v1-v4 stay
+  registered, their tests are pinned to version 4.
+* **Code:** `apps/web/src/templates/dookht/issue.tsx` + `issue.module.css`, no client JavaScript of its own.
+* **Skeleton:**
+
+| Part | v4 | v5 |
+| --- | --- | --- |
+| Header | dark bar over the hero | transparent over the cover photo, plain white where no cover follows; on phones the menu is a full-screen dark sheet |
+| Top of home | photo with a boxed text and product cards | one photo that fills the page, the title in very large type at its foot |
+| Categories | small tiles | tall photos that touch each other from edge to edge, like clothes on a rail (two columns on phones) |
+| Products | equal cards | an uneven spread: six places of 3, 4 and 5 columns with different heights that repeat; on phones one wide, two small |
+| Campaign | shared | a large headline on strips of paper that runs over the edge of the photo |
+| One outfit | shared | a collage of one available piece from each department, with their names and prices as credits |
+| Product page | shared | every photo at its own proportions in one column to the edge of the page; name, price, buy button and the open size guide stay in view beside it. On phones the panel follows the first photo |
+| Footer | shared, with category photos | one minimal dark row |
+
+* **Contrast on any photo:** the lower shade of the cover belongs to the text block, so it always reaches the top of the title; over a pure
+  white photo every word still passes (measured at six sizes, 320 to 1440 px). A shop without a photo gets a plain black cover. The campaign
+  headline carries its own paper.
+* **Demo / sample content** (`DOOKHT_ISSUE`): 8 products in 4 departments. `dookht-product-7/8.webp` are APPENDED to `STARTER_ASSETS`. The
+  cover uses `dookht-cover.webp` (1440x960), because the 620 px hero of v4 is too small for a full page.
+* **Size guide:** the existing `dookht.sizeGuide` section of the products page; a store that removes it has none on the product page either.
+* **Tests:** `own-skeletons.test.tsx` (structure, header with and without a cover, outfit, gallery and size guide, empty store) and
+  `skeletons.test.tsx`.
+* **Accessibility:** axe (WCAG 2.2 AA) is clean on five pages at 1440 and 390 px, also with a yellow brand colour; no horizontal overflow
+  at 320, 360, 768 and 1024 px.
+* **Screenshots:** [desktop home](storefront-refresh/dookht/home-1440.webp), [mobile home](storefront-refresh/dookht/home-390.webp),
+  [desktop listing](storefront-refresh/dookht/products-1440.webp), [mobile listing](storefront-refresh/dookht/products-390.webp),
+  [desktop product](storefront-refresh/dookht/detail-1440.webp), [mobile product](storefront-refresh/dookht/detail-390.webp).
+
 ### Sormeh v5: the stroke of kohl (2026-12-22)
 
 The third theme with a skeleton of its own. A quiet beauty counter: everything hangs on one centre line, products have no boxes, type is

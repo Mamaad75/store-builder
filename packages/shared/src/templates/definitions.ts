@@ -343,6 +343,33 @@ function sormehKohlDefinition(v4: TemplateDefinition): TemplateDefinition {
   };
 }
 
+/** Dookht v5: a cover, the departments as photos side by side, an uneven spread and one outfit. Every section type exists in v4. */
+function dookhtIssueDefinition(v4: TemplateDefinition): TemplateDefinition {
+  const block = starterBlock("dookht");
+  const story = "لباس را برای پوشیدن می‌دوزیم، نه برای یک فصل: برش ساده، پارچهٔ خوب و جزئیاتی که از نزدیک پیداست. این متن را از بخش ویرایش تغییر دهید.";
+  return {
+    ...v4,
+    version: 5,
+    pages: v4.pages.map((page) => {
+      if (page.type === "ABOUT") return { ...page, sections: page.sections.map((item) => item.type === "richText" ? { ...item, props: { ...item.props, title: "دربارهٔ ما", body: story } } as Section : item) };
+      if (page.type !== "HOME") return page;
+      const hero = page.sections.find((item) => item.type === "hero");
+      if (!hero || hero.type !== "hero") throw new Error("Missing dookht hero");
+      return { ...page, sections: [
+        { ...hero, props: { ...hero.props, title: "کمد این فصل", subtitle: "چند لباس که با هم جور درمی‌آیند، برای هر روز.", buttonText: "دیدن کلکسیون", buttonLink: "/products" } },
+        block("home-discovery", "dookht.discovery", { title: "از کمد بردارید", limit: 6 }),
+        { id: "home-featured", type: "featuredProducts", props: { title: "تازه از کارگاه", limit: 6 } } as Section,
+        block("home-campaign", "dookht.campaign", { title: "یک کیف، برای همهٔ این‌ها", body: "رنگ خرمایی کنار کرم، سرمه‌ای و خاکی می‌نشیند.", category: "کیف و کفش", action: "دیدن کیف و کفش" }),
+        block("home-spotlight", "dookht.spotlight", { title: "یک ست کامل", body: "از هر بخش یک تکه، کنار هم.", limit: 4 }),
+        block("home-guide", "dookht.guide", { title: "پیش از سفارش", items: "اندازه|یک لباس مشابه را صاف بخوابانید، دور سینه و قد را اندازه بگیرید و با جدول سایز مقایسه کنید.\nنگهداری|برچسب داخل لباس را ببینید؛ بافت را آویزان نکنید و کتان را کمی نم‌دار اتو بزنید." }),
+        { id: "home-about", type: "imageText", props: { title: "دربارهٔ ما", body: story, imageId: null } } as Section,
+        block("home-highlights", "dookht.highlights", { title: "", items: "جدول سایز: در صفحهٔ هر لباس\nموجودی: پیش از خرید پیداست\nپرداخت: از درگاه بانکی" }),
+        { id: "home-cta", type: "callToAction", props: { title: "در انتخاب سایز شک دارید؟", buttonText: "از ما بپرسید", buttonLink: "/contact" } } as Section,
+      ] };
+    }),
+  };
+}
+
 /** Circuit v5: numbers first. A dark hero with the specs of a real product, an index of departments, spec rows, a comparison and a price list. */
 function circuitSheetDefinition(v4: TemplateDefinition): TemplateDefinition {
   const block = starterBlock("circuit");
@@ -380,6 +407,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   bazaarStallDefinition(LANDING_DEFINITIONS.find((item) => item.key === "bazaar")!),
   circuitSheetDefinition(LANDING_DEFINITIONS.find((item) => item.key === "circuit")!),
   sormehKohlDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sormeh")!),
+  dookhtIssueDefinition(LANDING_DEFINITIONS.find((item) => item.key === "dookht")!),
   sofrehShopDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sofreh")!),
 ];
 

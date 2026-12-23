@@ -107,6 +107,9 @@ export const STARTER_ASSETS = [
   // Sormeh v5 (2026-12): a second lipstick and a second perfume
   ["sormeh-product-7.webp", 3804],
   ["sormeh-product-8.webp", 7426],
+  // Dookht v5 (2026-12): black jeans and a green trench coat
+  ["dookht-product-7.webp", 16614],
+  ["dookht-product-8.webp", 5664],
 ] as const;
 
 const DIRECTORY = "/theme-demos/";

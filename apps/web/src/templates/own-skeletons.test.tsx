@@ -17,7 +17,7 @@ function renderTheme(key: string, segments: string[] = [], change: Partial<Store
 const structures = (html: string) => [...html.matchAll(/data-structure="([^"]+)"/g)].map((m) => m[1]);
 
 /** What every theme with a skeleton of its own must keep. */
-describe.each(["bazaar", "circuit", "sormeh"])("%s has left the shared v4 layer", (key) => {
+describe.each(["bazaar", "circuit", "sormeh", "dookht"])("%s has left the shared v4 layer", (key) => {
   const demo = loadPublicDemo(key)!;
 
   it("does not carry the shared landing layer", () => {
@@ -146,5 +146,56 @@ describe("sormeh v5, the stroke of kohl", () => {
     expect(withChannels).toContain('href="https://www.instagram.com/sormeh.studio"');
     expect(withChannels).toContain('href="mailto:shop@example.com?subject=');
     expect(withChannels).not.toContain("<form");
+  });
+});
+
+describe("dookht v5, the magazine", () => {
+  const render = (segments: string[] = [], change: Partial<StorefrontData> = {}) => renderTheme("dookht", segments, change);
+  const { products, pages } = loadPublicDemo("dookht")!.data;
+  const part = (html: string, name: string, end = "</section>") => html.split(`data-structure="${name}"`)[1]!.split(end)[0]!;
+
+  it("opens with a full-page cover, then the rail, an uneven spread, a headline over a photo and one outfit", () => {
+    expect(structures(render())).toEqual([
+      "header-over-photo", "full-page-cover", "photo-rail", "uneven-spread", "headline-over-photo", "outfit-credits", "editor-notes", "fact-line",
+      "minimal-dark-footer",
+    ]);
+  });
+
+  it("lays the header over the photo only where a cover follows it", () => {
+    const withoutCover = pages.map((page) => (page.type === "HOME" ? { ...page, sections: page.sections.filter((section) => section.type !== "hero") } : page));
+    for (const html of [render(["products"]), render(["products", "product-1"]), render([], { pages: withoutCover })]) {
+      expect(html).toContain('data-structure="plain-header"');
+      expect(html).not.toContain("header-over-photo");
+    }
+  });
+
+  it("keeps the cover plain black when the shop has no photo yet", () => {
+    const bare = render([], { images: {}, products: products.map((p) => ({ ...p, image: null })) });
+    const cover = part(bare, "full-page-cover");
+    expect(cover).toContain("<h1");
+    expect(cover).not.toContain("<figure");
+    expect(part(render(), "full-page-cover")).toContain("<figure");
+  });
+
+  it("builds the outfit from one available piece of each department", () => {
+    const names = (change: Partial<StorefrontData> = {}) => [...part(render([], change), "outfit-credits").matchAll(/<li><a [^>]*>([^<]+)</g)].map((m) => m[1]!);
+    const departments = names().map((name) => products.find((p) => p.name === name)!.categoryId);
+    expect(new Set(departments).size).toBe(4);
+    expect(names()).not.toContain("کیف دوشی چرمی"); // sold out
+    // a shop with one department still fills the list, without repeating a product
+    const one = names({ products: products.map((p) => ({ ...p, categoryId: products[0]!.categoryId })) });
+    expect(new Set(one).size).toBe(4);
+  });
+
+  it("shows every photo of the product in one column, with the open size guide in the panel", () => {
+    const image = (digit: string) => ({ key: `stores/demo/${digit.repeat(32)}.webp`, width: 480, height: 600 });
+    const html = part(render(["products", "product-1"], { products: products.map((p) => ({ ...p, gallery: [image("2"), image("3")] })) }), "full-height-gallery", "</article>");
+    expect(html.match(/<img/g)).toHaveLength(3);
+    expect(html).toContain("تصویر ۳");
+    expect(html).toMatch(/data-structure="size-guide" open=""/);
+    expect(html.match(/<tbody>.*<\/tbody>/)![0].match(/<th scope="row">/g)).toHaveLength(4);
+    // the shop can remove the guide from its products page
+    const without = pages.map((page) => ({ ...page, sections: page.sections.filter((section) => section.type !== "dookht.sizeGuide") }));
+    expect(render(["products", "product-1"], { pages: without })).not.toContain("size-guide");
   });
 });

@@ -168,4 +168,11 @@ export const sormehKohlTheme: ThemeDefinition = {
   meta: { name: "سُرمه", description: "آرایشی، بهداشتی و عطر: لوگوی وسط، بنر نیم‌به‌نیم با قاب طاقی، شبکهٔ سه‌ستونهٔ خلوت و صفحهٔ محصول تک‌ستونه." },
 };
 
-export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, circuitSheetTheme, sormehKohlTheme, sofrehShopTheme];
+/** Dookht v5 (2026-12): a fashion magazine instead of a shelf. v4's own section definitions; only the renderer and the starter differ. */
+export const dookhtIssueTheme: ThemeDefinition = {
+  ...KIT_THEMES_V4.find((theme) => theme.key === "dookht")!,
+  version: 5,
+  meta: { name: "دوخت", description: "پوشاک و مد: عکس تمام‌صفحه زیر هدر شفاف، تیترهای درشت، شبکهٔ مجله‌ای با اندازه‌های نابرابر و راهنمای سایز کنار عکس‌ها." },
+};
+
+export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, circuitSheetTheme, sormehKohlTheme, dookhtIssueTheme, sofrehShopTheme];

@@ -24,7 +24,7 @@ describe("template registry / version resolution", () => {
       "bazaar@2", "circuit@2", "sormeh@2", "dookht@2", "arcade@2", "sofreh@2", "golkhaneh@2", "khaneh@2",
       "bazaar@3", "circuit@3", "sormeh@3", "dookht@3", "arcade@3", "sofreh@3", "golkhaneh@3", "khaneh@3",
       "bazaar@4", "circuit@4", "sormeh@4", "dookht@4", "arcade@4", "sofreh@4", "golkhaneh@4", "khaneh@4",
-      "bazaar@5", "circuit@5", "sormeh@5", "sofreh@5",
+      "bazaar@5", "circuit@5", "sormeh@5", "dookht@5", "sofreh@5",
       "general@1", "coffee@1", "fashion@1", "appliances@1",
     ]);
   });
