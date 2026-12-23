@@ -13,7 +13,7 @@ describe("template seed", () => {
     const mvp = new Set(["appliances", "coffee", "fashion", "general"]);
     const v5 = new Set(["bazaar", "circuit", "sormeh", "dookht", "arcade", "sofreh"]);
     for (const x of t) {
-      expect(x.versions.map((v) => v.version), x.key).toEqual(mvp.has(x.key) ? [1] : v5.has(x.key) ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]);
+      expect(x.versions.map((v) => v.version), x.key).toEqual(mvp.has(x.key) ? [1] : x.key === "sofreh" ? [1, 2, 3, 4, 5, 6] : v5.has(x.key) ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]);
     }
   });
   it("is idempotent and never overwrites an existing version", async () => {
@@ -21,7 +21,7 @@ describe("template seed", () => {
     await prisma.templateVersion.update({ where: { id: v.id }, data: { defaultSettings: { custom: true } } });
     await seedTemplates(prisma);
     expect(await prisma.templateVersion.count()).toBe(TEMPLATE_DEFINITIONS.length);
-    expect(TEMPLATE_DEFINITIONS.length).toBe(4 + 8 * 4 + 6); // + version 5 of bazaar, circuit, sormeh, dookht, arcade and sofreh
+    expect(TEMPLATE_DEFINITIONS.length).toBe(4 + 8 * 4 + 7); // + version 5 of bazaar, circuit, sormeh, dookht, arcade and sofreh, and version 6 of sofreh
     const after = await prisma.templateVersion.findUniqueOrThrow({ where: { id: v.id } });
     expect(after.defaultSettings).toEqual({ custom: true });
   });

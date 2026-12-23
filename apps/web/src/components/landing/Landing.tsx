@@ -42,7 +42,7 @@ const THEMES: { key: string; name: string; kind: string }[] = [
   { key: "circuit", name: "مدار", kind: "کالای دیجیتال" },
   { key: "sormeh", name: "سرمه", kind: "آرایشی و مراقبتی" },
   { key: "khaneh", name: "خانه", kind: "لوازم خانگی و دکور" },
-  { key: "sofreh", name: "سفره", kind: "کافه و خوراکی" },
+  { key: "sofreh", name: "سفره", kind: "قهوه و تجهیزات" },
   { key: "golkhaneh", name: "گلخانه", kind: "گل و گیاه" },
   { key: "arcade", name: "آرکید", kind: "گیفت‌کارت و اشتراک" },
 ];

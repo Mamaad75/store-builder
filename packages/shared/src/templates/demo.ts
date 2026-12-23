@@ -213,6 +213,21 @@ const SOFREH_SHOP: Shop = {
   ],
 };
 
+/** Sofreh v6: beans first (every coffee states its notes, roast and weight), then the tools to brew and the cups to serve them in. */
+const SOFREH_CLOTH: Shop = {
+  name: "قهوه‌سرای سفره",
+  products: [
+    { category: "دانهٔ قهوه", name: "ترکیب روزانه", price: 690000, compareAt: 760000, stock: 24, description: "ترکیب عربیکا و روبوستا با کرمای پایدار؛ برای اسپرسو، موکاپات و فنجان اول صبح.", specs: [["نت‌های طعم", "فندق، کارامل"], ["درجهٔ رست", "متوسط"], ["وزن", "۲۵۰ گرم"]] },
+    { category: "دانهٔ قهوه", name: "اتیوپی یرگاچف", price: 920000, stock: 12, description: "تک‌خاستگاه با رست روشن؛ عطر گل و اسیدیتهٔ شفاف، مناسب دریپر.", specs: [["نت‌های طعم", "یاس، لیمو"], ["درجهٔ رست", "روشن"], ["وزن", "۲۵۰ گرم"]] },
+    { category: "دانهٔ قهوه", name: "برزیل سانتوس", price: 820000, stock: 9, description: "تک‌خاستگاه با شیرینی ملایم و بادی گرد؛ با شیر هم طعمش می‌ماند.", specs: [["نت‌های طعم", "کاکائو، بادام"], ["درجهٔ رست", "متوسط تا تیره"], ["وزن", "۲۵۰ گرم"]] },
+    { category: "دانهٔ قهوه", name: "اسپرسو تیره", price: 1280000, stock: 30, description: "رست تیره و بادی سنگین برای کسانی که قهوهٔ پررنگ می‌خواهند.", specs: [["نت‌های طعم", "شکلات تلخ، ادویه"], ["درجهٔ رست", "تیره"], ["وزن", "۵۰۰ گرم"]] },
+    { category: "دم‌آوری", name: "دریپر شیشه‌ای", price: 640000, stock: 7, description: "دریپر مخروطی شیشه‌ای با شیارهای بلند برای جریان یکنواخت آب.", specs: [["گنجایش", "۱ تا ۲ فنجان"], ["جنس", "شیشهٔ نسوز"]] },
+    { category: "دم‌آوری", name: "کتری گردن‌باریک", price: 2350000, compareAt: 2600000, stock: 4, description: "کتری استیل با دهانهٔ باریک برای ریختن آرام و کنترل‌شدهٔ آب.", specs: [["گنجایش", "۹۰۰ میلی‌لیتر"], ["جنس", "استیل ضدزنگ"]] },
+    { category: "فنجان و ماگ", name: "فنجان و نعلبکی", price: 420000, stock: 15, description: "فنجان سرامیکی لعاب‌دار با نعلبکی، برای کاپوچینو و لاته.", specs: [["گنجایش", "۱۸۰ میلی‌لیتر"], ["جنس", "سرامیک"]] },
+    { category: "فنجان و ماگ", name: "ماگ سرامیکی", price: 285000, stock: 0, description: "ماگ لعاب‌دار با دستهٔ بزرگ برای قهوهٔ دمی.", specs: [["گنجایش", "۳۲۰ میلی‌لیتر"], ["جنس", "سرامیک"]] },
+  ],
+};
+
 /** Bazaar v5: a dense general store needs several products per department and some discounts to show its shelves and price tags. */
 const BAZAAR_STALL: Shop = {
   name: "بازار روز",
@@ -298,8 +313,8 @@ export function loadThemeDemo(key: string, version?: number) {
   const definition = TEMPLATE_DEFINITIONS.findLast((item) => item.key === key && (version === undefined || item.version === version));
   if (!definition) return null;
 
-  const shop = definition.version < 5 ? null : V5_SHOPS[demoKey] ?? null;
-  const filePrefix = shop === SOFREH_SHOP ? "sofreh-shop" : key;
+  const shop = definition.version < 5 ? null : demoKey === "sofreh" && definition.version >= 6 ? SOFREH_CLOTH : V5_SHOPS[demoKey] ?? null;
+  const filePrefix = shop === SOFREH_SHOP ? "sofreh-shop" : shop === SOFREH_CLOTH ? "sofreh-menu" : key;
   // a hero that fills the page needs the large photo
   const cover = { file: "dookht-cover.webp", width: 1440, height: 960 };
   const banner = shop === DOOKHT_ISSUE ? cover : (shop || (definition.version === 4 && demoKey !== "sofreh"))

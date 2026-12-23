@@ -17,11 +17,11 @@ function renderTheme(key: string, segments: string[] = [], change: Partial<Store
 const structures = (html: string) => [...html.matchAll(/data-structure="([^"]+)"/g)].map((m) => m[1]);
 
 /** What every theme with a skeleton of its own must keep. */
-describe.each(["bazaar", "circuit", "sormeh", "dookht", "arcade"])("%s has left the shared v4 layer", (key) => {
+describe.each(["bazaar", "circuit", "sormeh", "dookht", "arcade", "sofreh"])("%s has left the shared v4 layer", (key) => {
   const demo = loadPublicDemo(key)!;
 
   it("does not carry the shared landing layer", () => {
-    expect(demo.data.template).toEqual({ key, version: 5 });
+    expect(demo.data.template).toEqual({ key, version: key === "sofreh" ? 6 : 5 });
     const pages = PAGES.map((segments) => renderTheme(key, segments)).join("");
     for (const marker of ["data-catalog-tools", "مقایسه محصولات", "data-related="]) expect(pages).not.toContain(marker);
   });
@@ -258,5 +258,68 @@ describe("arcade v5, the ticket", () => {
     expect(channels(render(["contact"]))).toBe(1);
     expect(render(["contact"]).split("<footer")[1]).not.toContain("<address");
     expect(channels(render([], { store: { ...store, contact: { phone: "", email: "", address: "" }, social: { instagram: "", telegram: "", whatsapp: "" } } }))).toBe(0);
+  });
+});
+
+describe("sofreh v6, the cloth", () => {
+  const render = (segments: string[] = [], change: Partial<StorefrontData> = {}, searchParams: Record<string, string> = {}) => renderTheme("sofreh", segments, change, searchParams);
+  const { products, categories, pages, store } = loadPublicDemo("sofreh")!.data;
+  const part = (html: string, name: string, end = "</section>") => html.split(`data-structure="${name}"`)[1]!.split(end)[0]!;
+
+  it("sells beans and coffee equipment: every sample product states what a coffee buyer asks", () => {
+    expect(categories.map((c) => c.name)).toEqual(["دانهٔ قهوه", "دم‌آوری", "فنجان و ماگ"]);
+    for (const p of products.filter((item) => item.categoryId === categories[0]!.id)) expect(p.specs.map((row) => row.label)).toEqual(["نت‌های طعم", "درجهٔ رست", "وزن"]);
+  });
+
+  it("opens with a band and the chapters, then the dotted list, a starter set, half a plate, recipes and the hours board", () => {
+    expect(structures(render())).toEqual([
+      "order-line", "roast-band", "chapter-words", "dotted-list", "starter-set", "half-plate", "recipe-columns", "hours-board", "dotted-notes", "plain-question",
+      "address-footer",
+    ]);
+  });
+
+  it("runs every line from the name to its price, with the unit heard but written once", () => {
+    const line = part(render(["products"]), "dotted-list", "</article>");
+    const order = [`>${products[0]!.name}</a>`, "<del>", `<strong>${formatNumberFa(products[0]!.price)}<span`, "رست متوسط", "٪ تخفیف"].map((text) => line.indexOf(text));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(line).toMatch(/<span class="[^"]*"> تومان<\/span>/);
+  });
+
+  it("groups the list by category, and stops grouping when the shopper sorts it", () => {
+    const heads = (html: string) => [...part(html, "cloth-catalog").matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
+    expect(heads(render(["products"]))).toEqual(categories.map((c) => c.name));
+    expect(heads(render(["products"], {}, { sort: "cheap" }))).toEqual([]);
+  });
+
+  it("adds up one product in stock from each category", () => {
+    const first = categories.map((c) => products.find((p) => p.categoryId === c.id && p.stockQuantity > 0)!);
+    expect(part(render(), "starter-set")).toContain(formatNumberFa(first.reduce((sum, p) => sum + p.price, 0)));
+    expect(render([], { products: products.map((p) => ({ ...p, stockQuantity: 0 })) })).not.toContain("starter-set");
+  });
+
+  it("shows the roast scale and the shop's recipes beside a coffee, and neither beside a kettle", () => {
+    const coffee = render(["products", "product-4"]);
+    expect(coffee).toContain('aria-label="درجهٔ رست: تیره"');
+    expect(coffee).toMatch(/data-level="5" data-on="true"/);
+    expect(coffee).toContain("recipe-columns");
+    const kettle = render(["products", "product-6"]);
+    expect(kettle).not.toContain("درجهٔ رست");
+    expect(kettle).not.toContain("recipe-columns");
+    const noGuide = pages.map((page) => ({ ...page, sections: page.sections.filter((section) => section.type !== "sofreh.guide") }));
+    expect(render(["products", "product-4"], { pages: noGuide })).not.toContain("recipe-columns");
+  });
+
+  it("offers phone and WhatsApp in the header only when the shop has them, and the address with a safe map link", () => {
+    const header = part(render(), "order-line", "</header>");
+    expect(header).toContain('href="tel:');
+    expect(header).toContain('href="https://wa.me/989120000000"');
+    const bare = { store: { ...store, contact: { phone: "", email: "", address: "" }, social: { instagram: "", telegram: "", whatsapp: "" } } };
+    expect(part(render([], bare), "order-line", "</header>")).not.toMatch(/tel:|wa\.me/);
+    expect(render([], bare)).not.toContain("google.com/maps");
+    const hostile = render([], { store: { ...store, contact: { ...store.contact, address: 'تهران "&q=x#' } } });
+    expect(hostile).toContain(`query=${encodeURIComponent('تهران "&q=x#')}"`);
+    // the contact page shows the address itself, so the footer does not repeat it
+    expect(render(["contact"]).match(/google\.com\/maps/g)).toHaveLength(1);
   });
 });

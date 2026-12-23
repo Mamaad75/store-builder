@@ -113,6 +113,15 @@ export const STARTER_ASSETS = [
   // Arcade v5 (2026-12): an amber gift card and a blue subscription
   ["arcade-product-7.webp", 7692],
   ["arcade-product-8.webp", 8628],
+  // Sofreh v6 (2026-12): photos of beans, brewing tools and cups
+  ["sofreh-menu-product-1.webp", 9808],
+  ["sofreh-menu-product-2.webp", 9902],
+  ["sofreh-menu-product-3.webp", 7812],
+  ["sofreh-menu-product-4.webp", 6210],
+  ["sofreh-menu-product-5.webp", 10368],
+  ["sofreh-menu-product-6.webp", 7588],
+  ["sofreh-menu-product-7.webp", 8310],
+  ["sofreh-menu-product-8.webp", 6590],
 ] as const;
 
 const DIRECTORY = "/theme-demos/";

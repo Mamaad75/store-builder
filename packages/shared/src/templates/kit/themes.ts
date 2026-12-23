@@ -183,3 +183,15 @@ export const arcadeTicketTheme: ThemeDefinition = {
 };
 
 export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, circuitSheetTheme, sormehKohlTheme, dookhtIssueTheme, arcadeTicketTheme, sofrehShopTheme];
+
+/**
+ * Sofreh v6 (2026-12, owner: "about selling coffee beans or coffee equipment"): still v5's coffee shop, laid out as a printed list on a
+ * cloth. Only the renderer, the starter pages and the sample catalogue differ; the section definitions are v4's own objects.
+ */
+export const sofrehClothTheme: ThemeDefinition = {
+  ...sofrehShopTheme,
+  version: 6,
+  meta: { name: "سفره", description: "دانهٔ قهوه و تجهیزات: فهرست نقطه‌چین با عکس‌های گرد روی یک سفره، درجهٔ رست کنار هر قهوه، تلفن و واتساپ در هدر و تابلوی ساعت." },
+};
+
+export const KIT_THEMES_V6: readonly ThemeDefinition[] = [sofrehClothTheme];

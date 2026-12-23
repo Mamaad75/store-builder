@@ -397,6 +397,39 @@ function arcadeTicketDefinition(v4: TemplateDefinition): TemplateDefinition {
   };
 }
 
+/** Sofreh v6: beans and brewing tools as a list with dotted leaders, a starter set, recipes and a board with the hours for phone orders. */
+function sofrehClothDefinition(v4: TemplateDefinition): TemplateDefinition {
+  const block = starterBlock("sofreh");
+  const story = "دانه‌ها را در دسته‌های کوچک برشته می‌کنیم و کنارشان فقط ابزاری را می‌گذاریم که خودمان با آن قهوه دم می‌کنیم. این متن را از بخش ویرایش تغییر دهید.";
+  const hours = { title: "ساعت سفارش تلفنی", items: "شنبه تا چهارشنبه: ۹ تا ۲۱\nپنجشنبه: ۹ تا ۱۸\nجمعه: تعطیل", note: "سفارش از سایت همیشه باز است." };
+  return {
+    ...v4,
+    version: 6,
+    settings: { ...v4.settings, primaryColor: "#7a2e1d" },
+    pages: v4.pages.map((page) => {
+      if (page.type === "HOME") {
+        const hero = page.sections.find((item) => item.type === "hero");
+        if (!hero || hero.type !== "hero") throw new Error("Missing sofreh hero");
+        return { ...page, sections: [
+          { ...hero, props: { ...hero.props, title: "سفرهٔ قهوه را بچینید", subtitle: "دانهٔ برشته، دریپر، کتری و فنجان؛ همه در یک فهرست، با قیمت و درجهٔ رست.", buttonText: "دیدن فهرست", buttonLink: "/products" } },
+          block("home-discovery", "sofreh.discovery", { title: "از کجا شروع کنیم؟", limit: 6 }),
+          { id: "home-featured", type: "featuredProducts", props: { title: "فهرست قهوه و ابزار", limit: 8 } } as Section,
+          block("home-spotlight", "sofreh.spotlight", { title: "برای اولین فنجان خانگی", body: "از هر دسته یک قلم؛ دانه، ابزار دم‌آوری و فنجان.", limit: 3 }),
+          block("home-campaign", "sofreh.campaign", { title: "کافه را به آشپزخانه بیاورید", body: "با یک دریپر و یک کتری گردن‌باریک، دم‌آوری دستی در خانه شدنی است.", category: "دم‌آوری", action: "ابزار دم‌آوری" }),
+          block("home-guide", "sofreh.guide", { title: "چطور دم کنیم؟", items: "دریپر|۱۵ گرم قهوهٔ آسیاب متوسط، ۲۵۰ گرم آب ۹۳ درجه، حدود سه دقیقه.\nفرنچ‌پرس|۳۰ گرم قهوهٔ آسیاب درشت، ۴۵۰ گرم آب، چهار دقیقه صبر و فشار آرام.\nموکاپات|آسیاب متوسط رو به ریز، آب داغ در مخزن و حرارت ملایم.\nقهوه‌جوش|۷ گرم قهوهٔ پودری در ۷۰ گرم آب سرد؛ پیش از جوشیدن بردارید." }),
+          block("home-hours", "sofreh.hours", hours),
+          { id: "home-about", type: "imageText", props: { title: "از دانه تا فنجان", body: story, imageId: null } } as Section,
+          block("home-highlights", "sofreh.highlights", { title: "", items: "درجهٔ رست: کنار نام هر قهوه\nوزن خالص: روی هر پاکت\nسفارش تلفنی: در ساعت‌های تابلو" }),
+          { id: "home-cta", type: "callToAction", props: { title: "نمی‌دانید کدام دانه به ذائقه‌تان می‌خورد؟", buttonText: "از ما بپرسید", buttonLink: "/contact" } } as Section,
+        ] };
+      }
+      if (page.type === "ABOUT") return { ...page, sections: page.sections.map((item) => item.type === "richText" ? { ...item, props: { ...item.props, title: "دربارهٔ ما", body: story } } as Section : item) };
+      if (page.type === "CONTACT") return { ...page, sections: page.sections.map((item) => item.type === "sofreh.hours" ? { ...item, props: hours } as Section : item) };
+      return page;
+    }),
+  };
+}
+
 /** Circuit v5: numbers first. A dark hero with the specs of a real product, an index of departments, spec rows, a comparison and a price list. */
 function circuitSheetDefinition(v4: TemplateDefinition): TemplateDefinition {
   const block = starterBlock("circuit");
@@ -437,6 +470,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   dookhtIssueDefinition(LANDING_DEFINITIONS.find((item) => item.key === "dookht")!),
   arcadeTicketDefinition(LANDING_DEFINITIONS.find((item) => item.key === "arcade")!),
   sofrehShopDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sofreh")!),
+  sofrehClothDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sofreh")!),
 ];
 
 export const templateDefinitionSchema = z.object({

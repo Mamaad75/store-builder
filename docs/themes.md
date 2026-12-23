@@ -153,6 +153,42 @@ first of the eight; the other themes follow one by one.
   Chrome records no LCP for the page.
 * **Rollout:** deploy web and API together, then run `pnpm db:seed` so new stores are offered version 5.
 
+### Sofreh v6: the cloth (2026-12-23)
+
+The sixth theme with a skeleton of its own. Version 5 (below) had turned Sofreh from a café into an online coffee shop; the owner confirmed
+that it stays "about selling coffee beans or coffee equipment". Version 6 keeps that shop and lays it out as a printed list on a *sofreh*: a
+white cloth with a woven stripe in the shop's colour and a fringe, round photos like dishes, dotted leaders from every name to its price.
+
+* **Same sections and data as v4 and v5.** `sofrehClothTheme` (`KIT_THEMES_V6`) reuses the section definitions; no schema change and no
+  migration. v5 is published, so it was not touched; v1-v5 stay registered.
+* **Code:** `apps/web/src/templates/sofreh/cloth.tsx` + `cloth.module.css`, no client JavaScript of its own.
+* **Skeleton:**
+
+| Part | v5 | v6 |
+| --- | --- | --- |
+| Header | sticky, wide search, category menu | one simple line: name, pages, phone number and a WhatsApp order key (own row on phones) |
+| Hero | tall dark panel with counts | short dark-roast band; a round photo hangs over its edge |
+| Categories | tiles | large words, like the chapters of a list |
+| Products | grid of four-column cards | dotted list grouped by category: two columns at home, one long column with the category beside it in the listing |
+| Set | product strip | "starter set": one product in stock of every category, with plus signs and their real sum |
+| Brew guide | shared panel | recipes side by side; repeated on the product page of a coffee |
+| Hours | contact page only | dark board with leaders and the two order keys |
+| Product page | panels and tables | compact: one cloth with a round photo, roast scale (five beans, light to dark), price on a leader |
+| Footer | dark columns | the address first with a map link, contact ways, categories with leaders |
+
+* **Roast** is read from a spec whose label contains رست or برشت; other products show no scale and no recipes.
+* **Prices:** the unit is written once above the list and stays in the text for screen readers.
+* **Map link** is built in the theme from a fixed address (`google.com/maps/search`) and the encoded shop address; it opens only on a click.
+* **Demo / sample content** (`SOFREH_CLOTH`): 8 products in 3 categories (beans, brewing, cups). `sofreh-menu-product-1..8.webp` are photos
+  made from the project's own pictures (the bag was recoloured) and are APPENDED to `STARTER_ASSETS`. The public demo adds a sample phone
+  and WhatsApp number (all zeros).
+* **Tests:** `own-skeletons.test.tsx` (structure, line order, grouping, set, roast and recipes, order keys, map link, empty store).
+* **Accessibility:** axe (WCAG 2.2 AA) is clean on five pages at 1440 and 390 px and on three at 768 and 1024 px; no horizontal overflow and
+  no word broken in the middle at 14 widths from 320 to 1920 px.
+* **Screenshots:** [desktop home](storefront-refresh/sofreh/home-1440.webp), [mobile home](storefront-refresh/sofreh/home-390.webp),
+  [desktop listing](storefront-refresh/sofreh/products-1440.webp), [mobile listing](storefront-refresh/sofreh/products-390.webp),
+  [desktop product](storefront-refresh/sofreh/detail-1440.webp), [mobile product](storefront-refresh/sofreh/detail-390.webp).
+
 ### Arcade v5: the ticket (2026-12-23)
 
 The fifth theme with a skeleton of its own. A console menu instead of a shop front: platforms stand in a column beside the page, and the one
