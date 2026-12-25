@@ -182,7 +182,14 @@ export const arcadeTicketTheme: ThemeDefinition = {
   meta: { name: "آرکید", description: "بازی، گیفت‌کارت و اشتراک: ستون پلتفرم‌ها کنار صفحه، کارت‌های پهن بلیتی با مشخصات کد و مراحل دریافت پله‌پله." },
 };
 
-export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, circuitSheetTheme, sormehKohlTheme, dookhtIssueTheme, arcadeTicketTheme, sofrehShopTheme];
+/** Golkhaneh v5 (2026-12): the front of a glasshouse, shopped by occasion. v4's own section definitions; only the renderer and the starter differ. */
+export const golkhanehGlassTheme: ThemeDefinition = {
+  ...KIT_THEMES_V4.find((theme) => theme.key === "golkhaneh")!,
+  version: 5,
+  meta: { name: "گلخانه", description: "گل و گیاه: مهلت ارسال بالای صفحه، پنجرهٔ طاقی با عکس‌های ورق‌خور، خرید بر اساس مناسبت و کارت پیام با متن آماده در صفحهٔ هر گل." },
+};
+
+export const KIT_THEMES_V5: readonly ThemeDefinition[] = [bazaarStallTheme, circuitSheetTheme, sormehKohlTheme, dookhtIssueTheme, arcadeTicketTheme, sofrehShopTheme, golkhanehGlassTheme];
 
 /**
  * Sofreh v6 (2026-12, owner: "about selling coffee beans or coffee equipment"): still v5's coffee shop, laid out as a printed list on a

@@ -17,7 +17,7 @@ function renderTheme(key: string, segments: string[] = [], change: Partial<Store
 const structures = (html: string) => [...html.matchAll(/data-structure="([^"]+)"/g)].map((m) => m[1]);
 
 /** What every theme with a skeleton of its own must keep. */
-describe.each(["bazaar", "circuit", "sormeh", "dookht", "arcade", "sofreh"])("%s has left the shared v4 layer", (key) => {
+describe.each(["bazaar", "circuit", "sormeh", "dookht", "arcade", "sofreh", "golkhaneh"])("%s has left the shared v4 layer", (key) => {
   const demo = loadPublicDemo(key)!;
 
   it("does not carry the shared landing layer", () => {
@@ -321,5 +321,69 @@ describe("sofreh v6, the cloth", () => {
     expect(hostile).toContain(`query=${encodeURIComponent('تهران "&q=x#')}"`);
     // the contact page shows the address itself, so the footer does not repeat it
     expect(render(["contact"]).match(/google\.com\/maps/g)).toHaveLength(1);
+  });
+});
+
+describe("golkhaneh v5, the glasshouse", () => {
+  const render = (segments: string[] = [], change: Partial<StorefrontData> = {}, searchParams: Record<string, string> = {}) => renderTheme("golkhaneh", segments, change, searchParams);
+  const { products, categories, pages, store } = loadPublicDemo("golkhaneh")!.data;
+  const part = (html: string, name: string, end = "</section>") => html.split(`data-structure="${name}"`)[1]!.split(end)[0]!;
+
+  it("opens with the window, the wall of occasions and pairs of arches, then the clock, written cards, a table flower and care notes", () => {
+    expect(structures(render())).toEqual([
+      "deadline-bar", "glasshouse-window", "occasion-wall", "arch-pairs", "deadline-clock", "written-cards", "table-flower", "care-notes", "evening-bouquet",
+      "garden-footer",
+    ]);
+  });
+
+  it("says the whole delivery promise above the header on every page, and nothing when the shop removed it", () => {
+    for (const segments of PAGES) {
+      const header = part(render(segments), "deadline-bar", "</header>");
+      expect(header.indexOf("<strong>ارسال همان روز</strong><span>تا ساعت ۱۸</span>")).toBeGreaterThan(0);
+      expect(header.indexOf("تا ساعت ۱۸")).toBeLessThan(header.indexOf("<nav"));
+    }
+    const quiet = pages.map((page) => ({ ...page, sections: page.sections.filter((section) => section.type !== "golkhaneh.delivery") }));
+    expect(render([], { pages: quiet })).not.toContain("ارسال همان روز");
+  });
+
+  it("points the clock at the hour the shop wrote", () => {
+    const withBadge = (badge: string) => pages.map((page) => ({ ...page, sections: page.sections.map((section) => section.type === "golkhaneh.delivery" ? { ...section, props: { ...section.props, badge } } as typeof section : section) }));
+    expect(part(render([], { pages: withBadge("تا ساعت ۱۶") }), "deadline-clock")).toContain('stroke-width="5" stroke-linecap="round" transform="rotate(120 50 50)"');
+    expect(part(render([], { pages: withBadge("پیش از ظهر") }), "deadline-clock")).not.toContain("<circle cx=\"50\" cy=\"50\" r=\"47\"");
+  });
+
+  it("slides one flower in stock of every occasion behind the glass, each reachable by a link", () => {
+    const hero = part(render(), "glasshouse-window");
+    const targets = [...hero.matchAll(/<figure id="([^"]+)"/g)].map((m) => m[1]);
+    expect(targets).toHaveLength(categories.length + 1); // the shop's own photo first
+    expect([...hero.matchAll(/href="#([^"]+)"/g)].map((m) => m[1])).toEqual(targets);
+    expect(hero).not.toContain(products.find((p) => p.stockQuantity === 0)!.name);
+    expect(hero.match(/fetchPriority="high"/gi)).toHaveLength(1);
+  });
+
+  it("lists two arches to a row and names the fact it shows", () => {
+    const list = part(render(["products"]), "arch-catalog");
+    expect(list.match(/<article/g)).toHaveLength(products.length);
+    expect(list).toContain("نور: غیرمستقیم");
+    expect(render(["products"], {}, { category: categories[0]!.slug })).toContain(`<small>گل برای</small> ${categories[0]!.name}</h1>`);
+  });
+
+  it("writes a card for the chosen occasion: the flower's own occasion is chosen, and WhatsApp carries the words", () => {
+    const card = part(render(["products", "product-7"]), "message-card", "</fieldset>");
+    expect(card.match(/type="radio"/g)).toHaveLength(6);
+    expect(card.match(/checked=""/g)).toHaveLength(1);
+    expect(card).toMatch(/checked=""[^>]*\/><label[^>]*>عاشقانه<\/label>/);
+    const links = [...card.matchAll(/href="https:\/\/wa\.me\/989120000000\?text=([^"]+)"/g)].map((m) => decodeURIComponent(m[1]!));
+    expect(links).toHaveLength(6);
+    expect(links[0]).toContain("سفارش «دسته‌گل رز قرمز»");
+    expect(links[0]).toContain("متن کارت (تولد): تولدت مبارک!");
+  });
+
+  it("still offers the words without WhatsApp, and no card for a flower that is out of stock", () => {
+    const bare = { store: { ...store, contact: { phone: "", email: "", address: "" }, social: { instagram: "", telegram: "", whatsapp: "" } } };
+    const card = part(render(["products", "product-1"], bare), "message-card", "</fieldset>");
+    expect(card).not.toContain("wa.me");
+    expect(card).toContain("هنگام سفارش به فروشگاه بگویید");
+    expect(render(["products", "product-5"])).not.toContain("message-card");
   });
 });

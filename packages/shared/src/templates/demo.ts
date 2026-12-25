@@ -303,8 +303,23 @@ const ARCADE_TICKET: Shop = {
   ],
 };
 
+/** Golkhaneh v5: departments are occasions; a bouquet says how long it lasts, a plant what it needs. */
+const GOLKHANEH_GLASS: Shop = {
+  name: "گلخانهٔ بهار",
+  products: [
+    { category: "تولد", name: "دسته‌گل رز هلویی", price: 1290000, stock: 12, description: "دوازده شاخه رز هلویی با برگ اکالیپتوس و روبان ساتن.", specs: [["گل‌ها", "رز، اکالیپتوس"], ["اندازه", "۱۲ شاخه"], ["ماندگاری در گلدان", "۵ تا ۷ روز"]] },
+    { category: "تشکر", name: "باکس گل فصل", price: 1680000, compareAt: 1850000, stock: 5, description: "ادریسی صورتی و رز سفید در جعبهٔ مقوایی با روبان؛ گلدان لازم ندارد.", specs: [["گل‌ها", "ادریسی، رز"], ["اندازه", "جعبهٔ ۲۵ سانتی‌متری"], ["ماندگاری", "۴ تا ۶ روز"]] },
+    { category: "خانهٔ نو", name: "گلدان مونسترا", price: 540000, stock: 7, description: "گیاه برگ‌درشت و کم‌توقع با گلدان سرامیکی، برای گوشهٔ روشن خانه.", specs: [["نور", "غیرمستقیم"], ["آبیاری", "هفته‌ای یک بار"], ["ارتفاع", "۵۰ سانتی‌متر"]] },
+    { category: "عاشقانه", name: "لالهٔ صورتی", price: 980000, stock: 9, description: "ده شاخه لالهٔ صورتی در کاغذ مات؛ غنچه‌ها در گلدان باز می‌شوند.", specs: [["گل‌ها", "لاله"], ["اندازه", "۱۰ شاخه"], ["ماندگاری در گلدان", "۴ تا ۶ روز"]] },
+    { category: "خانهٔ نو", name: "ارکیدهٔ سفید", price: 1450000, stock: 0, description: "ارکیدهٔ دوشاخه با گلدان سفید؛ گل‌هایش چند هفته می‌مانند.", specs: [["نور", "غیرمستقیم"], ["آبیاری", "هر ده روز"], ["ارتفاع", "۶۰ سانتی‌متر"]] },
+    { category: "تشکر", name: "دسته‌گل ادریسی آبی", price: 1120000, stock: 6, description: "ادریسی آبی در کاغذ مات و روبان هم‌رنگ.", specs: [["گل‌ها", "ادریسی"], ["اندازه", "۵ شاخه"], ["ماندگاری در گلدان", "۵ تا ۷ روز"]] },
+    { category: "عاشقانه", name: "دسته‌گل رز قرمز", price: 1390000, stock: 15, description: "دوازده شاخه رز قرمز با برگ اکالیپتوس و روبان زرشکی.", specs: [["گل‌ها", "رز، اکالیپتوس"], ["اندازه", "۱۲ شاخه"], ["ماندگاری در گلدان", "۵ تا ۷ روز"]] },
+    { category: "تولد", name: "لالهٔ زرد", price: 890000, compareAt: 980000, stock: 8, description: "ده شاخه لالهٔ زرد در کاغذ شیری؛ روشن و سبک.", specs: [["گل‌ها", "لاله"], ["اندازه", "۱۰ شاخه"], ["ماندگاری در گلدان", "۴ تا ۶ روز"]] },
+  ],
+};
+
 /** The shops of the version 5 themes: several products per department, instead of one department per product. */
-const V5_SHOPS: Partial<Record<string, Shop>> = { sofreh: SOFREH_SHOP, bazaar: BAZAAR_STALL, circuit: CIRCUIT_SHEET, sormeh: SORMEH_KOHL, dookht: DOOKHT_ISSUE, arcade: ARCADE_TICKET };
+const V5_SHOPS: Partial<Record<string, Shop>> = { sofreh: SOFREH_SHOP, bazaar: BAZAAR_STALL, circuit: CIRCUIT_SHEET, sormeh: SORMEH_KOHL, dookht: DOOKHT_ISSUE, arcade: ARCADE_TICKET, golkhaneh: GOLKHANEH_GLASS };
 
 export function loadThemeDemo(key: string, version?: number) {
   if (!Object.hasOwn(DEMOS, key)) return null;
@@ -317,7 +332,8 @@ export function loadThemeDemo(key: string, version?: number) {
   const filePrefix = shop === SOFREH_SHOP ? "sofreh-shop" : shop === SOFREH_CLOTH ? "sofreh-menu" : key;
   // a hero that fills the page needs the large photo
   const cover = { file: "dookht-cover.webp", width: 1440, height: 960 };
-  const banner = shop === DOOKHT_ISSUE ? cover : (shop || (definition.version === 4 && demoKey !== "sofreh"))
+  // a tall window needs a tall bunch, not the wide banner
+  const banner = shop === DOOKHT_ISSUE ? cover : shop === GOLKHANEH_GLASS ? { file: "golkhaneh.webp", width: 440, height: 440 } : (shop || (definition.version === 4 && demoKey !== "sofreh"))
     ? { file: `${key}-hero.webp`, width: 620, height: 305 }
     : demoKey === "dookht" ? cover : { file: `${key}.webp`, width: 440, height: 440 };
   const image = { key: `stores/demo/${"0".repeat(32)}.webp`, width: banner.width, height: banner.height };

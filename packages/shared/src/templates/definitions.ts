@@ -459,6 +459,32 @@ function circuitSheetDefinition(v4: TemplateDefinition): TemplateDefinition {
   };
 }
 
+/** Golkhaneh v5: categories are occasions, and every flower can carry a card. */
+function golkhanehGlassDefinition(v4: TemplateDefinition): TemplateDefinition {
+  const block = starterBlock("golkhaneh");
+  return {
+    ...v4,
+    version: 5,
+    pages: v4.pages.map((page) => {
+      if (page.type !== "HOME") return page;
+      const hero = page.sections.find((item) => item.type === "hero");
+      const about = page.sections.find((item) => item.type === "imageText");
+      if (!hero || hero.type !== "hero" || !about) throw new Error("Missing golkhaneh home blocks");
+      return { ...page, sections: [
+        { ...hero, props: { ...hero.props, title: "گلی که حرف شما را می‌زند", subtitle: "مناسبت را انتخاب کنید، گل را بردارید و متن کارتش را خودتان بنویسید.", buttonText: "انتخاب گل", buttonLink: "/products" } },
+        block("home-discovery", "golkhaneh.discovery", { title: "برای چه مناسبتی؟", limit: 8 }),
+        { id: "home-featured", type: "featuredProducts", props: { title: "گل‌های این هفته", limit: 4 } } as Section,
+        block("home-delivery", "golkhaneh.delivery"),
+        block("home-spotlight", "golkhaneh.spotlight", { title: "روی کارت چه بنویسیم؟", body: "در صفحهٔ هر گل مناسبت را انتخاب کنید؛ متن آماده را بردارید یا به دلخواه عوضش کنید.", limit: 3 }),
+        block("home-campaign", "golkhaneh.campaign", { title: "گل، بدون مناسبت", body: "یک دسته لاله روی میز، حال یک هفتهٔ معمولی را عوض می‌کند.", category: "", action: "دیدن همهٔ گل‌ها" }),
+        block("home-guide", "golkhaneh.guide", { title: "تا گل بیشتر بماند", items: "روز اول|ته ساقه‌ها را دو سانتی‌متر مورب ببرید و برگ‌های زیر آب را جدا کنید.\nهر دو روز|آب گلدان را عوض کنید و گلدان را بشویید.\nجای گلدان|دور از آفتاب مستقیم، بخاری و ظرف میوه.\nگیاه گلدانی|وقتی دو سانتی‌متر بالای خاک خشک شد آب بدهید، نه زودتر." }),
+        about,
+        { id: "home-cta", type: "callToAction", props: { title: "سفارش خاصی در ذهن دارید؟", buttonText: "با گل‌فروش حرف بزنید", buttonLink: "/contact" } } as Section,
+      ] };
+    }),
+  };
+}
+
 const LANDING_DEFINITIONS = LANDING_KEYS.map((key) => landingDefinition(PREVIOUS_DEFINITIONS.find((item) => item.key === key && item.version === 3)!, key));
 
 export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
@@ -471,6 +497,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   arcadeTicketDefinition(LANDING_DEFINITIONS.find((item) => item.key === "arcade")!),
   sofrehShopDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sofreh")!),
   sofrehClothDefinition(LANDING_DEFINITIONS.find((item) => item.key === "sofreh")!),
+  golkhanehGlassDefinition(LANDING_DEFINITIONS.find((item) => item.key === "golkhaneh")!),
 ];
 
 export const templateDefinitionSchema = z.object({

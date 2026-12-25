@@ -153,6 +153,42 @@ first of the eight; the other themes follow one by one.
   Chrome records no LCP for the page.
 * **Rollout:** deploy web and API together, then run `pnpm db:seed` so new stores are offered version 5.
 
+### Golkhaneh v5: the glasshouse (2026-12-23)
+
+The seventh theme with a skeleton of its own: the front of a glasshouse, shopped by occasion. The one bold element is the **window**: an
+arch with a fanlight and glazing bars, and flowers that slide behind the glass.
+
+* **Same sections and data as v4.** `golkhanehGlassTheme` (in `KIT_THEMES_V5`) reuses v4's section definitions; no schema change and no
+  migration. v1-v4 stay registered.
+* **Code:** `apps/web/src/templates/golkhaneh/glass.tsx` + `glass.module.css`, words for the card in `card-texts.ts`. No client JavaScript of
+  its own.
+* **Skeleton:**
+
+| Part | v4 | v5 |
+| --- | --- | --- |
+| Top | a badge that read only "until 18" | a bar above the header on every page with the whole promise ("same-day delivery · until 18"), from the shop's own delivery section |
+| Hero | text beside an arched photo strip | words, the window, and a list of names: one flower in stock per occasion, by swipe, keyboard or link (scroll snapping) |
+| Categories | small links with one icon | "for which occasion?": a wall of large photos, edge to edge |
+| Products | arched pairs in boxes | two columns of large arches; on the home page the second column stands lower, like two sides of a path |
+| Delivery | text box | a clock whose hand points at the hour the shop wrote |
+| Gift card | a hint in a closed panel | written cards at home; on the product page the chosen occasion changes the words |
+| Product page | details in a card | large arch, facts in a row, message card, care notes, a row of related flowers |
+| Footer | boxes | a soft green rise with the shop's name, occasions, pages and contact ways |
+
+* **Message card:** radio buttons and CSS. The occasion of the flower's own category is chosen at first (`occasionOf`, by keywords in the
+  category name). The WhatsApp order link carries the words; on a live shop with a cart the text says to put them in the order's existing
+  note field. Nothing new is stored.
+* **No mark on the visible flower in the list:** Chrome (2026-12) computes `view-timeline` on the inline axis backwards in a right-to-left
+  scroller, so a CSS-only mark pointed at the wrong name and was left out.
+* **Demo / sample content** (`GOLKHANEH_GLASS`): 8 products in 4 occasions. `golkhaneh-product-7/8.webp` (red roses, yellow tulips) are
+  recoloured from the project's own photos and APPENDED to `STARTER_ASSETS`. The public demo adds a sample phone and WhatsApp number (zeros).
+* **Tests:** `own-skeletons.test.tsx` (structure, bar, clock, window, arches, card, empty store) and `card-texts.test.ts`.
+* **Accessibility:** axe (WCAG 2.2 AA) is clean on five pages at 1440, 768 and 390 px and on three at 1024 px; no horizontal overflow and no
+  word broken in the middle at 14 widths from 320 to 1920 px.
+* **Screenshots:** [desktop home](storefront-refresh/golkhaneh/home-1440.webp), [mobile home](storefront-refresh/golkhaneh/home-390.webp),
+  [desktop listing](storefront-refresh/golkhaneh/products-1440.webp), [mobile listing](storefront-refresh/golkhaneh/products-390.webp),
+  [desktop product](storefront-refresh/golkhaneh/detail-1440.webp), [mobile product](storefront-refresh/golkhaneh/detail-390.webp).
+
 ### Sofreh v6: the cloth (2026-12-23)
 
 The sixth theme with a skeleton of its own. Version 5 (below) had turned Sofreh from a café into an online coffee shop; the owner confirmed

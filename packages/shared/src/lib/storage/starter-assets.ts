@@ -122,6 +122,9 @@ export const STARTER_ASSETS = [
   ["sofreh-menu-product-6.webp", 7588],
   ["sofreh-menu-product-7.webp", 8310],
   ["sofreh-menu-product-8.webp", 6590],
+  // Golkhaneh v5 (2026-12): red roses and yellow tulips
+  ["golkhaneh-product-7.webp", 18072],
+  ["golkhaneh-product-8.webp", 9946],
 ] as const;
 
 const DIRECTORY = "/theme-demos/";
