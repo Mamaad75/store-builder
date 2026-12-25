@@ -185,10 +185,15 @@ describe("invitations and staff changes (D23-2)", () => {
 });
 
 describe("audit log (D23-3)", () => {
+  /** The interceptor records an event after the response is sent, so wait for each one: otherwise the list is read too early, or two events swap places. */
+  const recorded = (storeId: string, count: number) => expect.poll(() => prisma.auditEvent.count({ where: { storeId } })).toBe(count);
+
   it("records sensitive writes with the REAL actor (the staff member, not the owner) and serves them newest first to owner and manager", async () => {
     const { storeId, o, s, staff } = await team("OPERATOR");
     await s("POST", `/stores/${storeId}/products`, product);
+    await recorded(storeId, 3); // invited, joined, product
     await o("PATCH", `/stores/${storeId}`, { name: "نام تازه" });
+    await recorded(storeId, 4);
     const log = (await o("GET", `/stores/${storeId}/audit`)).json as { action: string; actorUsername: string }[];
     expect(log.map((e) => e.action)).toEqual(["store.settings_updated", "product.created", "staff.joined", "staff.invited"]);
     expect(log[1]!.actorUsername).toBe(staff.username);
@@ -201,6 +206,7 @@ describe("audit log (D23-3)", () => {
   it("the audit list is bounded and paginates with a cursor", async () => {
     const { storeId, o } = await team("OPERATOR");
     for (let i = 0; i < 5; i++) await o("POST", `/stores/${storeId}/products`, { ...product, name: `محصول ${i}` });
+    await recorded(storeId, 7); // invited, joined and five products
     const first = (await o("GET", `/stores/${storeId}/audit?limit=3`)).json as { createdAt: string }[];
     expect(first).toHaveLength(3);
     const next = (await o("GET", `/stores/${storeId}/audit?limit=3&before=${encodeURIComponent(first[2]!.createdAt)}`)).json as unknown[];
